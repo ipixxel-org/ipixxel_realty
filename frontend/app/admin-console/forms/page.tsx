@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Check,
   CheckCircle2,
   Code2,
   Copy,
@@ -34,7 +33,8 @@ import { ListPager, usePagedRows } from "@/components/ui/list-pager";
 import { Reveal } from "@/components/superadmin/reveal";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { embedSnippet, iframeSnippet, shortcodeSnippet, type FormDefinition } from "@/lib/openpage/forms-store";
+import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import type { FormDefinition } from "@/lib/openpage/forms-store";
 import {
   createFormDef,
   deleteFormDef,
@@ -70,8 +70,6 @@ export default function SuperAdminFormsPage() {
 
   // Modals
   const [embedFor, setEmbedFor] = useState<BackedForm | null>(null);
-  const [embedTab, setEmbedTab] = useState<"html" | "iframe" | "shortcode" | "id">("html");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [deleteFor, setDeleteFor] = useState<BackedForm | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -164,11 +162,9 @@ export default function SuperAdminFormsPage() {
     }
   }
 
-  const copySnippet = (text: string, key: string) => {
+  const copySnippet = (text: string) => {
     void navigator.clipboard.writeText(text);
-    setCopiedKey(key);
     toast.success("Copied to clipboard");
-    setTimeout(() => setCopiedKey(null), 2200);
   };
 
   return (
@@ -699,7 +695,7 @@ export default function SuperAdminFormsPage() {
                           fontSize: 11,
                           cursor: "pointer",
                         }}
-                        onClick={() => copySnippet(form.embed?.id || form.id, form.backendId)}
+                        onClick={() => copySnippet(form.embed?.id || form.id)}
                         title="Click to copy ID"
                       >
                         {form.embed?.id || form.id}
@@ -794,7 +790,7 @@ export default function SuperAdminFormsPage() {
               onEmbed={() => setEmbedFor(form)}
               onDuplicate={() => duplicate(form.backendId)}
               onDelete={() => setDeleteFor(form)}
-              onCopyId={() => copySnippet(form.embed?.id || form.id, form.backendId)}
+              onCopyId={() => copySnippet(form.embed?.id || form.id)}
             />
           ))}
         </div>
@@ -806,7 +802,7 @@ export default function SuperAdminFormsPage() {
         open={!!embedFor}
         onClose={() => setEmbedFor(null)}
         title={embedFor ? `Embed “${embedFor.name}”` : "Embed Form"}
-        description="Drop this lead form on any landing page or external website."
+        description="Use this form on your landing pages, or on an external website you've verified."
         size="lg"
         footer={
           <button type="button" className="btn btn-primary" onClick={() => setEmbedFor(null)}>
@@ -815,109 +811,7 @@ export default function SuperAdminFormsPage() {
         }
       >
         {embedFor && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {/* Tab switcher */}
-            <div
-              style={{
-                display: "inline-flex",
-                background: "var(--surface-2, #f8fafc)",
-                padding: 3,
-                borderRadius: 10,
-                border: "1px solid var(--line-2)",
-              }}
-            >
-              {[
-                { id: "html", label: "HTML Script Tag" },
-                { id: "iframe", label: "iFrame Code" },
-                { id: "shortcode", label: "React Shortcode" },
-                { id: "id", label: "Embed ID Only" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setEmbedTab(tab.id as any)}
-                  style={{
-                    border: "none",
-                    background: embedTab === tab.id ? "var(--surface)" : "transparent",
-                    color: embedTab === tab.id ? "var(--ink)" : "var(--muted)",
-                    fontWeight: embedTab === tab.id ? 700 : 500,
-                    fontSize: 12.5,
-                    padding: "6px 14px",
-                    borderRadius: 8,
-                    cursor: "pointer",
-                    boxShadow: embedTab === tab.id ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
-                    transition: "all 0.15s ease",
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Snippet box */}
-            <div
-              style={{
-                background: "#0f172a",
-                borderRadius: 12,
-                padding: 16,
-                position: "relative",
-              }}
-            >
-              <pre
-                style={{
-                  margin: 0,
-                  color: "#38bdf8",
-                  fontFamily: "var(--font-mono), monospace",
-                  fontSize: 12.5,
-                  lineHeight: 1.6,
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-all",
-                  maxHeight: 160,
-                  overflowY: "auto",
-                }}
-              >
-                {embedTab === "html"
-                  ? embedSnippet(embedFor.embed?.id || embedFor.id)
-                  : embedTab === "iframe"
-                    ? iframeSnippet(embedFor.embed?.id || embedFor.id)
-                    : embedTab === "shortcode"
-                      ? shortcodeSnippet(embedFor.embed?.id || embedFor.id)
-                      : embedFor.embed?.id || embedFor.id}
-              </pre>
-
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  const text =
-                    embedTab === "html"
-                      ? embedSnippet(embedFor.embed?.id || embedFor.id)
-                      : embedTab === "iframe"
-                        ? iframeSnippet(embedFor.embed?.id || embedFor.id)
-                        : embedTab === "shortcode"
-                          ? shortcodeSnippet(embedFor.embed?.id || embedFor.id)
-                          : embedFor.embed?.id || embedFor.id;
-                  copySnippet(text, "modal-snippet");
-                }}
-                style={{
-                  position: "absolute",
-                  top: 12,
-                  right: 12,
-                  background: "rgba(255,255,255,0.15)",
-                  color: "#ffffff",
-                  border: "none",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                {copiedKey === "modal-snippet" ? <Check size={13} /> : <Copy size={13} />}
-                {copiedKey === "modal-snippet" ? "Copied" : "Copy Code"}
-              </button>
-            </div>
-          </div>
+          <EmbedCodePanel key={embedFor.backendId} scope="admin" form={embedFor} canEdit />
         )}
       </Modal>
 

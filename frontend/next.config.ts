@@ -51,10 +51,10 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Explicitly allow embedding for /embed routes across any domain
+        // Which websites may embed a form is decided per form: proxy.ts sets
+        // the frame-ancestors header of /embed routes.
         source: "/embed/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors *" },
           { key: "Access-Control-Allow-Origin", value: "*" },
           { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
         ],

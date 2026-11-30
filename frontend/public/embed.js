@@ -19,6 +19,8 @@
     iframe.style.minHeight = "720px";
     iframe.style.border = "0";
     iframe.loading = "lazy";
+    // Tells the form which website it's on (the origin only), so it can open.
+    iframe.referrerPolicy = "origin";
     iframe.setAttribute("allow", "fullscreen");
     // Auto-resize via postMessage if the embed posts its height
     window.addEventListener("message", function (e) {
@@ -50,6 +52,7 @@
       iframe.style.width = "100%";
       iframe.style.minHeight = "720px";
       iframe.style.border = "0";
+      iframe.referrerPolicy = "origin";
       el.innerHTML = "";
       el.appendChild(iframe);
       el.dataset.prestateMounted = "1";
