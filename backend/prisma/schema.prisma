@@ -1791,11 +1791,37 @@ model LeadForm {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  organisation Organisation? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  organisation Organisation?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  embedDomains FormEmbedDomain[]
 
   @@index([orgId])
   @@index([updatedAt])
   @@map("lead_forms")
+  @@schema("templates")
+}
+
+// The outside website a form may be embedded on: one per form (enforced in
+// FormEmbedService.add), never changed or removed afterwards. The owner proves
+// control of it by serving a TXT file at the site root; its secret is derived
+// from the form, domain and `token`, so every form has its own file. Only the
+// exact hosts that served it (verifiedHosts) may frame the form. orgId copies
+// the form's owner (null = Super Admin).
+model FormEmbedDomain {
+  id            String    @id @default(uuid())
+  formId        String    @map("form_id")
+  orgId         String?   @map("org_id")
+  domain        String
+  token         String
+  verifiedHosts String[]  @default([]) @map("verified_hosts")
+  verifiedAt    DateTime? @map("verified_at")
+  lastCheckedAt DateTime? @map("last_checked_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  form LeadForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, domain])
+  @@index([orgId, domain])
+  @@map("form_embed_domains")
   @@schema("templates")
 }
 

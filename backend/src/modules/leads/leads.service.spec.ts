@@ -1,8 +1,13 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LeadsService } from './leads.service';
 import { PrismaService } from '../../database/prisma.service';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
+import { signEmbedToken } from '../../common/utils/form-embed.util';
 
 function actor(overrides: Partial<JwtPayload> = {}): JwtPayload {
   return { sub: 'user-1', orgId: 'org-1', roles: ['admin'], ...overrides };
@@ -374,19 +379,13 @@ describe('LeadsService', () => {
     });
 
     it('tags embed captures and dedupes them only within the same embedded form', async () => {
-      (prisma as unknown as { leadForm: { findFirst: jest.Mock } }).leadForm = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'form-1',
-          orgId: 'org-42',
-          name: 'Terra Alegria Phase 2',
-          content: {},
-        }),
-      };
+      mockEmbedForm();
       prisma.lead.findMany.mockResolvedValue([]);
       prisma.lead.create.mockResolvedValue({ id: 'lead-embed' });
 
       await service.createFromPublic({
-        landingPageId: 'embed_emb_abc',
+        landingPageId: 'embed_form-1',
+        embedToken: embedToken('https://abc.com'),
         data: { name: 'Subham', phone: '9990002222' },
       });
 
@@ -400,6 +399,169 @@ describe('LeadsService', () => {
       expect(created.data).toEqual(
         expect.objectContaining({ embedFormId: 'form-1', captureChannel: 'external_embed' }),
       );
+      expect(created.data.embedHost).toBe('abc.com');
+    });
+
+    /** Form 'form-1', verified on abc.com. */
+    function mockEmbedForm(orgId: string | null = 'org-42') {
+      process.env.JWT_SECRET = 'test-secret';
+      Object.assign(prisma, {
+        leadForm: {
+          findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+            Promise.resolve(
+              where.id === 'form-1'
+                ? { id: 'form-1', orgId, name: 'Terra Alegria Phase 2', content: {} }
+                : null,
+            ),
+          ),
+          findMany: jest.fn().mockResolvedValue([]),
+        },
+        formEmbedDomain: {
+          findMany: jest.fn().mockResolvedValue([{ verifiedHosts: ['abc.com'] }]),
+        },
+        organisation: { findUnique: jest.fn().mockResolvedValue(null) },
+      });
+    }
+
+    const embedToken = (parent: string) =>
+      signEmbedToken({ formId: 'form-1', kind: 'form', parent });
+
+    describe('embedded form security', () => {
+      const PROJECT = '11111111-1111-4111-8111-111111111111';
+      const UNIT = '22222222-2222-4222-8222-222222222222';
+      const data = { name: 'Subham', phone: '9990002222' };
+
+      beforeEach(() => {
+        mockEmbedForm();
+        prisma.lead.findMany.mockResolvedValue([]);
+        prisma.lead.create.mockResolvedValue({ id: 'lead-embed' });
+        // A live project of another organisation, to try to slip a lead into.
+        prisma.project.findUnique.mockResolvedValue({
+          orgId: 'org-other',
+          status: 'active',
+          name: 'Other',
+        });
+      });
+
+      afterEach(() => {
+        delete process.env.TURNSTILE_SECRET_KEY;
+      });
+
+      it('refuses a submission without a token', async () => {
+        await expect(
+          service.createFromPublic({ landingPageId: 'embed_form-1', data }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(prisma.lead.create).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['landingPageId', { landingPageId: 'embed_unknown' }],
+        ['padded landingPageId', { landingPageId: '  embed_unknown' }],
+        ['slug', { slug: 'embed_unknown' }],
+      ])(
+        'never falls back to the project for an unknown embed %s',
+        async (_name, ref) => {
+          await expect(
+            service.createFromPublic({
+              ...ref,
+              projectId: PROJECT,
+              unitId: UNIT,
+              embedToken: embedToken('direct'),
+              data,
+            }),
+          ).rejects.toBeInstanceOf(ForbiddenException);
+          expect(prisma.project.findUnique).not.toHaveBeenCalled();
+          expect(prisma.lead.create).not.toHaveBeenCalled();
+        },
+      );
+
+      it('refuses a token for a website that is no longer verified', async () => {
+        await expect(
+          service.createFromPublic({
+            landingPageId: 'embed_form-1',
+            embedToken: embedToken('https://xyz.com'),
+            data,
+          }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      });
+
+      it.each([
+        ['organisation', 'org-42'],
+        ['Super Admin', null],
+      ])(
+        "refuses another organisation's project or unit on a form owned by the %s",
+        async (_name, owner) => {
+          mockEmbedForm(owner);
+          const base = {
+            landingPageId: 'embed_form-1',
+            embedToken: embedToken('https://abc.com'),
+            data,
+          };
+          await expect(
+            service.createFromPublic({ ...base, projectId: PROJECT }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+
+          Object.assign(prisma.unit, {
+            findUnique: jest.fn().mockResolvedValue({
+              id: UNIT,
+              projectId: null,
+              orgId: 'org-other',
+            }),
+          });
+          await expect(
+            service.createFromPublic({ ...base, unitId: UNIT }),
+          ).rejects.toBeInstanceOf(BadRequestException);
+          expect(prisma.lead.create).not.toHaveBeenCalled();
+        },
+      );
+
+      it('does not label our own pages and direct links as external', async () => {
+        await service.createFromPublic({
+          landingPageId: 'embed_form-1',
+          embedToken: embedToken('direct'),
+          data: { ...data, embedHost: 'fake.com', captureChannel: 'external_embed' },
+        });
+        const saved = prisma.lead.create.mock.calls[0][0].data;
+        expect(saved.orgId).toBe('org-42');
+        expect(saved.data).toMatchObject({
+          embedFormId: 'form-1',
+          captureChannel: 'hosted_form',
+        });
+        expect(saved.data).not.toHaveProperty('embedHost');
+      });
+
+      it('drops embed labels faked on a normal landing page lead', async () => {
+        prisma.landingPage.findUnique.mockResolvedValue({
+          id: 'lp-1',
+          orgId: 'org-1',
+          status: 'published',
+        });
+        await service.createFromPublic({
+          landingPageId: 'lp-1',
+          data: {
+            ...data,
+            embedFormId: 'form-1',
+            captureChannel: 'external_embed',
+            embedHost: 'abc.com',
+          },
+        });
+        const saved = prisma.lead.create.mock.calls[0][0].data;
+        expect(saved.orgId).toBe('org-1');
+        for (const key of ['embedFormId', 'captureChannel', 'embedHost']) {
+          expect(saved.data).not.toHaveProperty(key);
+        }
+      });
+
+      it('still filters bots through the hidden spam field', async () => {
+        await expect(
+          service.createFromPublic({
+            landingPageId: 'embed_form-1',
+            hp: 'bot',
+            data,
+          }),
+        ).resolves.toEqual({ id: 'filtered', ok: true });
+        expect(prisma.lead.create).not.toHaveBeenCalled();
+      });
     });
   });
 

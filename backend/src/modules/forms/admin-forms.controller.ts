@@ -11,6 +11,7 @@ import {
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { SuperAdminGuard } from '../../common/guards/super-admin.guard';
 import { FormsService } from './forms.service';
+import { FormEmbedService } from './form-embed.service';
 import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
 
@@ -20,11 +21,20 @@ import { UpdateFormDto } from './dto/update-form.dto';
 @UseGuards(JwtAuthGuard, SuperAdminGuard)
 @Controller('admin/forms')
 export class AdminFormsController {
-  constructor(private readonly service: FormsService) {}
+  constructor(
+    private readonly service: FormsService,
+    private readonly embeds: FormEmbedService,
+  ) {}
 
   @Get()
   list() {
     return this.service.list(null);
+  }
+
+  /** Every form's website, for the forms list. */
+  @Get('embed-domains/all')
+  listWebsites() {
+    return this.embeds.listAll(null);
   }
 
   @Get(':id')

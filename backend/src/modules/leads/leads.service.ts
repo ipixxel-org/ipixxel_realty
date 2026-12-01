@@ -32,6 +32,10 @@ import {
 } from '../../common/utils/lead-scope.util';
 import { listLeadAssignableUsers } from '../../common/utils/lead-assignee.util';
 import { planLockedError } from '../../common/utils/plan-lock.util';
+import {
+  authorizeEmbedSubmission,
+  EMBED_PAGE_PREFIX,
+} from '../../common/utils/form-embed.util';
 import { GoogleSheetsService } from '../marketing/google-sheets.service';
 
 /** The unit a lead is about — stored as `data.unitId` (Lead has no column). */
@@ -95,13 +99,6 @@ type ResolvedPublicPage = {
   publishedContent?: unknown;
 };
 
-type ResolvedEmbedForm = {
-  id: string;
-  orgId: string | null;
-  name: string;
-  content: unknown;
-};
-
 /** Lower-cased, whitespace-collapsed name for same-person comparison. */
 function comparableName(name: string | null | undefined): string {
   return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -109,13 +106,15 @@ function comparableName(name: string | null | undefined): string {
 
 /**
  * Captured by a Form Builder embed placed on an outside site. New leads carry
- * `captureChannel`; older ones are recognised by the embed iframe URL.
+ * `captureChannel` ('hosted_form' = one of our own pages or a direct link);
+ * older ones are recognised by the embed iframe URL.
  */
 function isExternalEmbedLead(data: unknown, landingPageUrl?: string | null): boolean {
   const d =
     data && typeof data === 'object' && !Array.isArray(data)
       ? (data as Record<string, unknown>)
       : {};
+  if (d.captureChannel === 'hosted_form') return false;
   if (d.captureChannel === 'external_embed' || typeof d.embedFormId === 'string') {
     return true;
   }
@@ -292,14 +291,17 @@ export class LeadsService implements OnModuleInit {
 
     let resolvedLandingPageId = dto.landingPageId ?? null;
 
-    // Standalone Form Builder embeds post a synthetic `embed_<embedId>` page
-    // reference. Resolve the form (and therefore its owning org) from the form
-    // definition instead of requiring a landing page.
-    const embedForm = dto.landingPageId?.startsWith('embed_')
-      ? await this.resolveEmbedForm(dto.landingPageId)
+    // Standalone Form Builder embeds post a synthetic `embed_<ref>` page
+    // reference. It must come with a valid token for that form or it's a 403:
+    // it never falls through to the slug, project or unit below. The org is
+    // always the form's own.
+    const submittedRef = (dto.landingPageId || dto.slug)?.trim();
+    const embed = submittedRef?.startsWith(EMBED_PAGE_PREFIX)
+      ? await authorizeEmbedSubmission(this.prisma, submittedRef, dto.embedToken)
       : null;
+    const embedForm = embed?.form ?? null;
     if (embedForm) {
-      orgId = embedForm.orgId;
+      orgId = embedForm.orgId ?? PLATFORM_LEAD_ORG_ID;
       resolvedLandingPageId = null;
       if (!dto.formName?.trim()) dto.formName = embedForm.name;
     } else {
@@ -347,10 +349,10 @@ export class LeadsService implements OnModuleInit {
         throw new BadRequestException('Project is not available for website enquiries');
       }
       // Platform template captures may bind a project later — then the project
-      // org wins. Otherwise org + project must match.
+      // org wins. Otherwise (and always for an embedded form) they must match.
       if (
         orgId &&
-        orgId !== PLATFORM_LEAD_ORG_ID &&
+        (embedForm || orgId !== PLATFORM_LEAD_ORG_ID) &&
         project.orgId !== orgId
       ) {
         throw new BadRequestException(
@@ -406,11 +408,17 @@ export class LeadsService implements OnModuleInit {
       unitId: dto.unitId,
       projectName,
     });
-    // Tag captures from a Form Builder embed on a builder's own (third-party)
-    // site, so Lead Center can label them and dedupe stays per-form.
-    if (embedForm) {
-      data.embedFormId = embedForm.id;
-      data.captureChannel = 'external_embed';
+    // Tag Form Builder embeds: dedupe stays per-form, and Lead Center labels
+    // the ones from a builder's own (third-party) site. Only ever set here,
+    // never taken from the submitted data.
+    delete data.embedFormId;
+    delete data.captureChannel;
+    delete data.embedHost;
+    if (embed) {
+      data.embedFormId = embed.form.id;
+      data.captureChannel =
+        embed.placement === 'external' ? 'external_embed' : 'hosted_form';
+      if (embed.host) data.embedHost = embed.host;
     }
 
     // Promote UTM / ad params from the form blob onto structured columns so
@@ -849,23 +857,6 @@ export class LeadsService implements OnModuleInit {
     }
 
     return null;
-  }
-
-  /** Resolve a standalone Form Builder embed (`embed_<embedId>` page reference). */
-  private async resolveEmbedForm(ref: string): Promise<ResolvedEmbedForm | null> {
-    const embedId = ref.trim().replace(/^embed_/, '');
-    if (!embedId) return null;
-
-    return this.prisma.leadForm.findFirst({
-      where: {
-        OR: [
-          { content: { path: ['embed', 'id'], equals: embedId } },
-          { content: { path: ['id'], equals: embedId } },
-        ],
-      },
-      select: { id: true, orgId: true, name: true, content: true },
-      orderBy: { updatedAt: 'desc' },
-    });
   }
 
   /** Map a captured lead onto a project via linked landing page or form data. */

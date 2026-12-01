@@ -60,7 +60,7 @@ import type {
 import { FORM_PRESETS } from "@/lib/openpage/form-presets";
 import { FIELD_LOGIC_OPS, FIELD_LOGIC_ACTIONS } from "@/lib/openpage/form-logic";
 import type { FormDefinition } from "@/lib/openpage/forms-store";
-import { newFormDefinition, embedSnippet, iframeSnippet, shortcodeSnippet } from "@/lib/openpage/forms-store";
+import { newFormDefinition } from "@/lib/openpage/forms-store";
 import { conversionRate, getFormAnalytics } from "@/lib/openpage/form-runtime";
 import { DynamicLeadForm } from "@/components/openpage/dynamic-lead-form";
 
@@ -886,13 +886,11 @@ function IframeModal({
         </div>
         <div className="p-4 space-y-3">
           <p className="text-[11px] text-text-2">
-            Use the form ID on landing pages, or paste HTML / iframe / shortcode anywhere else.
+            Use these IDs on your landing pages. For an external website, save the form, then get its code from
+            Forms → Embed.
           </p>
           <CopyBlock label="Form ID (landing pages)" value={formId} />
           <CopyBlock label="Embed ID" value={embedId} />
-          <CopyBlock label="HTML embed" value={embedSnippet(embedId)} />
-          <CopyBlock label="Iframe" value={iframeSnippet(embedId)} />
-          <CopyBlock label="Shortcode" value={shortcodeSnippet(embedId)} />
         </div>
       </div>
     </div>

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Check,
   CheckCircle2,
   Code2,
   Copy,
@@ -32,7 +31,8 @@ import { Reveal } from "@/components/superadmin/reveal";
 import { useAuth } from "@/lib/auth-context";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { embedSnippet, iframeSnippet, shortcodeSnippet } from "@/lib/openpage/forms-store";
+import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import { FormWebsiteLabel, useFormWebsites, type FormWebsites } from "@/components/forms/FormWebsite";
 import {
   createFormDef,
   deleteFormDef,
@@ -70,8 +70,6 @@ export default function OrgFormsPage() {
 
   // Modals
   const [embedFor, setEmbedFor] = useState<BackedForm | null>(null);
-  const [embedTab, setEmbedTab] = useState<"html" | "iframe" | "shortcode" | "id">("html");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [deleteFor, setDeleteFor] = useState<BackedForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -86,6 +84,7 @@ export default function OrgFormsPage() {
   const canCreate = hasPermission("forms", "add");
   const canEdit = hasPermission("forms", "edit");
   const canDelete = hasPermission("forms", "delete");
+  const { websites, reload: reloadWebsites } = useFormWebsites("org", canView);
 
   function refresh(quiet = false) {
     if (!canView) return;
@@ -130,6 +129,7 @@ export default function OrgFormsPage() {
         f.description,
         f.id,
         f.embed?.id,
+        ...(websites?.[f.backendId] ?? []).map((w) => w.domain),
         ...(f.fields ?? []).flatMap((field) => [field.label, field.cssClass, field.type]),
       ]
         .filter(Boolean)
@@ -137,7 +137,7 @@ export default function OrgFormsPage() {
         .toLowerCase();
       return hay.includes(query);
     });
-  }, [forms, q, filter, typeFilter]);
+  }, [forms, websites, q, filter, typeFilter]);
   // 10 per page; the counters and tab counts still use every form.
   const paged = usePagedRows(visible, `${q}|${filter}|${typeFilter}`);
 
@@ -179,11 +179,9 @@ export default function OrgFormsPage() {
     }
   }
 
-  const copySnippet = (text: string, key: string) => {
+  const copySnippet = (text: string) => {
     void navigator.clipboard.writeText(text);
-    setCopiedKey(key);
     notify("Copied to clipboard");
-    setTimeout(() => setCopiedKey(null), 2200);
   };
 
   if (!canView) {
@@ -711,6 +709,9 @@ export default function OrgFormsPage() {
                           {form.description}
                         </div>
                       )}
+                      <div style={{ marginTop: 6, paddingLeft: 16 }}>
+                        <FormWebsiteLabel websites={websites} formId={form.backendId} />
+                      </div>
                     </td>
                     <td>
                       <span
@@ -720,7 +721,7 @@ export default function OrgFormsPage() {
                           fontSize: 11,
                           cursor: "pointer",
                         }}
-                        onClick={() => copySnippet(form.embed?.id || form.id, form.backendId)}
+                        onClick={() => copySnippet(form.embed?.id || form.id)}
                         title="Click to copy ID"
                       >
                         {form.embed?.id || form.id}
@@ -818,11 +819,12 @@ export default function OrgFormsPage() {
             <OrgVisualFormCard
               key={form.backendId}
               form={form}
+              websites={websites}
               onEmbed={() => setEmbedFor(form)}
               onDuplicate={canCreate ? () => duplicate(form.backendId) : undefined}
               onDelete={canDelete ? () => setDeleteFor(form) : undefined}
               canEdit={canEdit}
-              onCopyId={() => copySnippet(form.embed?.id || form.id, form.backendId)}
+              onCopyId={() => copySnippet(form.embed?.id || form.id)}
             />
           ))}
         </div>
@@ -834,7 +836,7 @@ export default function OrgFormsPage() {
         open={!!embedFor}
         onClose={() => setEmbedFor(null)}
         title={embedFor ? `Embed “${embedFor.name}”` : "Embed Form"}
-        description="Drop this lead form on any landing page or external website."
+        description="Use this form on your landing pages, or on an external website you've verified."
         size="lg"
         footer={
           <button type="button" className="btn btn-primary" onClick={() => setEmbedFor(null)}>
@@ -843,109 +845,13 @@ export default function OrgFormsPage() {
         }
       >
         {embedFor && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {/* Tab switcher */}
-            <div
-              style={{
-                display: "inline-flex",
-                background: "var(--surface-2, #f8fafc)",
-                padding: 3,
-                borderRadius: 10,
-                border: "1px solid var(--line-2)",
-              }}
-            >
-              {[
-                { id: "html", label: "HTML Script Tag" },
-                { id: "iframe", label: "iFrame Code" },
-                { id: "shortcode", label: "React Shortcode" },
-                { id: "id", label: "Embed ID Only" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setEmbedTab(tab.id as any)}
-                  style={{
-                    border: "none",
-                    background: embedTab === tab.id ? "var(--surface)" : "transparent",
-                    color: embedTab === tab.id ? "var(--ink)" : "var(--muted)",
-                    fontWeight: embedTab === tab.id ? 700 : 500,
-                    fontSize: 12.5,
-                    padding: "6px 14px",
-                    borderRadius: 8,
-                    cursor: "pointer",
-                    boxShadow: embedTab === tab.id ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
-                    transition: "all 0.15s ease",
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Snippet box */}
-            <div
-              style={{
-                background: "#0f172a",
-                borderRadius: 12,
-                padding: 16,
-                position: "relative",
-              }}
-            >
-              <pre
-                style={{
-                  margin: 0,
-                  color: "#38bdf8",
-                  fontFamily: "var(--font-mono), monospace",
-                  fontSize: 12.5,
-                  lineHeight: 1.6,
-                  whiteSpace: "pre-wrap",
-                  wordBreak: "break-all",
-                  maxHeight: 160,
-                  overflowY: "auto",
-                }}
-              >
-                {embedTab === "html"
-                  ? embedSnippet(embedFor.embed?.id || embedFor.id)
-                  : embedTab === "iframe"
-                    ? iframeSnippet(embedFor.embed?.id || embedFor.id)
-                    : embedTab === "shortcode"
-                      ? shortcodeSnippet(embedFor.embed?.id || embedFor.id)
-                      : embedFor.embed?.id || embedFor.id}
-              </pre>
-
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  const text =
-                    embedTab === "html"
-                      ? embedSnippet(embedFor.embed?.id || embedFor.id)
-                      : embedTab === "iframe"
-                        ? iframeSnippet(embedFor.embed?.id || embedFor.id)
-                        : embedTab === "shortcode"
-                          ? shortcodeSnippet(embedFor.embed?.id || embedFor.id)
-                          : embedFor.embed?.id || embedFor.id;
-                  copySnippet(text, "modal-snippet");
-                }}
-                style={{
-                  position: "absolute",
-                  top: 12,
-                  right: 12,
-                  background: "rgba(255,255,255,0.15)",
-                  color: "#ffffff",
-                  border: "none",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                {copiedKey === "modal-snippet" ? <Check size={13} /> : <Copy size={13} />}
-                {copiedKey === "modal-snippet" ? "Copied" : "Copy Code"}
-              </button>
-            </div>
-          </div>
+          <EmbedCodePanel
+            key={embedFor.backendId}
+            scope="org"
+            form={embedFor}
+            canEdit={canEdit}
+            onChange={reloadWebsites}
+          />
         )}
       </Modal>
 
@@ -989,6 +895,7 @@ export default function OrgFormsPage() {
 /* Modern Visual Card for Org Lead Forms */
 function OrgVisualFormCard({
   form,
+  websites,
   onEmbed,
   onDuplicate,
   onDelete,
@@ -996,6 +903,7 @@ function OrgVisualFormCard({
   canEdit,
 }: {
   form: BackedForm;
+  websites: FormWebsites | null;
   onEmbed: () => void;
   // Omitted handlers hide their menu item (the user lacks that permission).
   onDuplicate?: () => void;
@@ -1129,6 +1037,8 @@ function OrgVisualFormCard({
             {form.description || "Lead capture form blueprint."}
           </div>
         </div>
+
+        <FormWebsiteLabel websites={websites} formId={form.backendId} />
 
         {/* Blueprint Field Chips Container */}
         <div

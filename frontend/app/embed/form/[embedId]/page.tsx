@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SiteConfig } from "@/components/openpage/blocks/types";
 import { SiteRenderer } from "@/components/openpage/renderer/SiteRenderer";
 import type { SiteConfig as LegacySiteConfig } from "@/lib/openpage/types";
 import type { FormDefinition } from "@/lib/openpage/forms-store";
 import { findFormByEmbedId, loadFormLibrary } from "@/lib/openpage/forms-store";
 import { formDefFromRecord } from "@/lib/openpage/forms-backend";
-import { getPublicFormByEmbed } from "@/lib/api";
+import { ApiError, openEmbedSession } from "@/lib/api";
+import { EmbedTokenProvider, embedParent } from "@/lib/openpage/embed-session";
 import { loadPages } from "@/lib/openpage/persist";
 import { ensureConfig } from "@/lib/openpage/site-config";
 
@@ -28,6 +29,7 @@ function withEmbedId(form: LegacySiteConfig["form"], embedId: string): FormDefin
 export default function EmbedFormPage({ params }: { params: Promise<{ embedId: string }> }) {
   const [embedId, setEmbedId] = useState<string | null>(null);
   const [form, setForm] = useState<FormDefinition | null>(null);
+  const [problem, setProblem] = useState<"blocked" | "missing" | "error" | null>(null);
 
   useEffect(() => {
     void params.then((p) => setEmbedId(p.embedId));
@@ -37,14 +39,23 @@ export default function EmbedFormPage({ params }: { params: Promise<{ embedId: s
     if (!embedId) return;
     let cancelled = false;
 
-    // The backend row is the source of truth for saved Form Builder forms, so
-    // try it first — localStorage may be empty in a visitor's browser.
-    void getPublicFormByEmbed(embedId)
-      .then((rec) => {
+    // The server decides whether this form may open here, and is the source
+    // of truth for saved Form Builder forms.
+    const parent = embedParent();
+    void openEmbedSession(embedId, parent)
+      .then(({ form: rec }) => {
         if (!cancelled) setForm(formDefFromRecord(rec));
       })
-      .catch(() => {
+      .catch((e: unknown) => {
         if (cancelled) return;
+        const status = e instanceof ApiError ? e.status : 0;
+        // Saved copies in this browser are only for previewing an unsaved form
+        // directly: never in an iframe, and never after the server refused.
+        if (status !== 404 || parent.framed) {
+          setProblem(status === 403 ? "blocked" : status === 404 ? "missing" : "error");
+          return;
+        }
+        setProblem("missing");
         // Fall back to the local forms library (reusable forms), then page
         // configs (per-template form).
         const lib = loadFormLibrary();
@@ -87,6 +98,13 @@ export default function EmbedFormPage({ params }: { params: Promise<{ embedId: s
     return () => ro.disconnect();
   }, [embedId, form]);
 
+  // A new token for every submission, so slow visitors aren't blocked. It
+  // also repeats the server's check.
+  const getEmbedToken = useCallback(async () => {
+    if (!embedId) throw new Error("This form is still loading. Please try again.");
+    return (await openEmbedSession(embedId, embedParent())).token;
+  }, [embedId]);
+
   const site = useMemo<SiteConfig | null>(() => {
     if (!form) return null;
     return {
@@ -118,6 +136,16 @@ export default function EmbedFormPage({ params }: { params: Promise<{ embedId: s
 
   if (!embedId)
     return <div style={{ padding: 40, fontFamily: "Inter, sans-serif", color: "#64748b" }}>Loading embed…</div>;
+  if (!form && problem !== "missing")
+    return (
+      <div style={{ padding: 40, fontFamily: "Inter, sans-serif", color: "#64748b" }}>
+        {problem === "blocked"
+          ? "This form is not available on this page."
+          : problem === "error"
+            ? "This form couldn't be loaded. Please reload the page."
+            : "Loading form…"}
+      </div>
+    );
   if (!form || !site)
     return (
       <div style={{ padding: 40, fontFamily: "Inter, sans-serif", color: "#64748b" }}>
@@ -133,7 +161,9 @@ export default function EmbedFormPage({ params }: { params: Promise<{ embedId: s
   return (
     <div style={{ minHeight: "auto", background: "#fff", padding: 0 }}>
       <style>{`body{margin:0;padding:0}`}</style>
-      <SiteRenderer site={site} live pageId={`embed_${embedId}`} projectName={form.name} />
+      <EmbedTokenProvider value={getEmbedToken}>
+        <SiteRenderer site={site} live pageId={`embed_${embedId}`} projectName={form.name} />
+      </EmbedTokenProvider>
       <div
         style={{
           textAlign: "center",

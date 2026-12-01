@@ -12,6 +12,7 @@ import {
   withFieldValue,
 } from "@/lib/openpage/form-logic";
 import { submitLead } from "@/lib/api";
+import { useEmbedToken } from "@/lib/openpage/embed-session";
 import { composeLeadSource } from "@/lib/lead-display";
 import { packDynamicLeadFields } from "@/lib/openpage/resolve-form";
 import { fireTrackingLead } from "@/components/openpage/tracking-scripts";
@@ -122,6 +123,7 @@ export function DynamicLeadForm({
   submitOverride?: CSSProperties;
 }) {
   const bar = layout === "bar";
+  const getEmbedToken = useEmbedToken();
   const wt = getWidgetTheme();
   const allFields = useMemo(
     () => (Array.isArray(form.fields) ? (form.fields.filter(Boolean) as FormLeadField[]) : []),
@@ -359,10 +361,13 @@ export function DynamicLeadForm({
         throw new Error("Save to CRM is disabled on this form. Enable it in Form settings.");
       }
 
+      const embedToken = getEmbedToken ? await getEmbedToken() : undefined;
+
       fireTrackingLead();
       bumpTracking(pageId, "form");
       await submitLead({
         landingPageId: pageId,
+        embedToken,
         projectId,
         formName: form.name || place,
         source: composeLeadSource({

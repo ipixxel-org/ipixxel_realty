@@ -648,6 +648,22 @@ CREATE TABLE IF NOT EXISTS "templates"."lead_forms" (
 
 );
 
+CREATE TABLE IF NOT EXISTS "templates"."form_embed_domains" (
+
+    "id" TEXT NOT NULL,
+    "form_id" TEXT NOT NULL,
+    "org_id" TEXT,
+    "domain" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "verified_hosts" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "verified_at" TIMESTAMP(3),
+    "last_checked_at" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "form_embed_domains_pkey" PRIMARY KEY ("id")
+
+);
+
 CREATE TABLE IF NOT EXISTS "templates"."org_domain_requests" (
 
     "id" TEXT NOT NULL,
@@ -1037,6 +1053,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS "landing_pages_org_id_slug_key" ON "templates"
 CREATE UNIQUE INDEX IF NOT EXISTS "typography_sets_org_id_name_key" ON "templates"."typography_sets"("org_id", "name");
 CREATE INDEX IF NOT EXISTS "lead_forms_org_id_idx" ON "templates"."lead_forms"("org_id");
 CREATE INDEX IF NOT EXISTS "lead_forms_updated_at_idx" ON "templates"."lead_forms"("updated_at");
+CREATE UNIQUE INDEX IF NOT EXISTS "form_embed_domains_form_id_domain_key" ON "templates"."form_embed_domains"("form_id", "domain");
+CREATE INDEX IF NOT EXISTS "form_embed_domains_org_id_domain_idx" ON "templates"."form_embed_domains"("org_id", "domain");
 CREATE INDEX IF NOT EXISTS "org_domain_requests_org_id_idx" ON "templates"."org_domain_requests"("org_id");
 CREATE INDEX IF NOT EXISTS "org_domain_requests_status_idx" ON "templates"."org_domain_requests"("status");
 CREATE INDEX IF NOT EXISTS "tracking_events_org_id_idx" ON "templates"."tracking_events"("org_id");

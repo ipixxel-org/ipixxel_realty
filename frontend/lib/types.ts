@@ -1506,6 +1506,26 @@ export interface OrgUnitsListResponse {
   counts: { available: number; booked: number; held: number; sold: number };
 }
 
+/** A form's external website, as shown in the forms list. */
+export interface FormWebsite {
+  formId: string;
+  domain: string;
+  verified: boolean;
+}
+
+/** The outside website a form may be embedded on, once verified. */
+export interface FormEmbedDomain {
+  id: string;
+  domain: string;
+  /** The TXT file that must be at the root of the website. */
+  fileName: string;
+  verified: boolean;
+  /** Exact hosts the form works on, e.g. abc.com and www.abc.com. */
+  verifiedHosts: string[];
+  verifiedAt: string | null;
+  lastCheckedAt: string | null;
+}
+
 export interface LeadSubmission {
   /** Landing page id the form belongs to (used server-side to attribute the org). */
   landingPageId?: string;
@@ -1519,6 +1539,8 @@ export interface LeadSubmission {
   formName?: string;
   /** Where the submission came from. */
   source?: string;
+  /** Required for a standalone embed (landingPageId `embed_<ref>`). */
+  embedToken?: string;
   /** Captured field values, keyed by field label. */
   fields: Record<string, string>;
 }

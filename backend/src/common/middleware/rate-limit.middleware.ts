@@ -24,6 +24,7 @@ const RULES: RateLimitRule[] = [
   { prefix: '/auth/resend-verification', windowMs: 60 * 60_000, max: 10 },
   { prefix: '/public/site/track', windowMs: 60_000, max: 120 },
   { prefix: '/org/leads', windowMs: 60_000, max: 30 },
+  { prefix: '/public/forms/embed-session', windowMs: 60_000, max: 60 },
 ];
 
 const buckets = new Map<string, Bucket>();

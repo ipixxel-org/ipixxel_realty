@@ -15,6 +15,8 @@ import { RequirePermission } from '../../common/decorators/require-permission.de
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { FormsService } from './forms.service';
+import { FormEmbedService } from './form-embed.service';
+import { orgOf } from './org-form-embed.controller';
 import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
 
@@ -28,12 +30,22 @@ const ENFORCE = { enforceForOrgAdmin: true } as const;
 @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
 @Controller('org/forms')
 export class OrgFormsController {
-  constructor(private readonly service: FormsService) {}
+  constructor(
+    private readonly service: FormsService,
+    private readonly embeds: FormEmbedService,
+  ) {}
 
   @RequirePermission('forms', 'view', ENFORCE)
   @Get()
   list(@CurrentUser() user: JwtPayload) {
     return this.service.list(user.orgId as string);
+  }
+
+  /** Every form's website, for the forms list. */
+  @RequirePermission('forms', 'view', ENFORCE)
+  @Get('embed-domains/all')
+  listWebsites(@CurrentUser() user: JwtPayload) {
+    return this.embeds.listAll(orgOf(user));
   }
 
   @RequirePermission('forms', 'view', ENFORCE)

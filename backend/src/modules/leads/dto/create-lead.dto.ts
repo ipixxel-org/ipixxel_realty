@@ -1,4 +1,10 @@
-import { IsObject, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 
 function emptyToUndefined(value: unknown) {
@@ -53,4 +59,13 @@ export class CreateLeadDto {
   @IsOptional()
   @IsString()
   turnstileToken?: string;
+
+  /**
+   * Required when the page reference is `embed_<ref>`: the token from
+   * POST /public/forms/embed-session/:ref.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  embedToken?: string;
 }

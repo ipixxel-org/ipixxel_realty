@@ -147,16 +147,17 @@ export function findFormById(id: string, forms?: FormDefinition[]): FormDefiniti
   return list.find((f) => f.id === id || f.embed?.id === id);
 }
 
-export function embedSnippet(embed: string, origin?: string): string {
+// Code for outside websites. `formId` is the saved form's row id (not
+// embed.id): it's the only id the server accepts on a verified website.
+// referrerpolicy tells the form which website it's on (never the full URL).
+
+export function embedSnippet(formId: string, origin?: string): string {
   const base = origin ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return `<div data-prestate-form="${embed}"></div>\n<script src="${base}/embed.js" data-form="${embed}" async><\/script>`;
+  return `<div data-prestate-form="${formId}"></div>\n<script src="${base}/embed.js" data-form="${formId}" async><\/script>`;
 }
 
-export function iframeSnippet(embed: string, origin?: string): string {
+export function iframeSnippet(formId: string, origin?: string): string {
   const base = origin ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return `<iframe src="${base}/embed/form/${embed}" title="Form ${embed}" style="width:100%;min-height:720px;border:0"></iframe>`;
+  return `<iframe src="${base}/embed/form/${formId}" title="Enquiry form" referrerpolicy="origin" style="width:100%;min-height:720px;border:0"></iframe>`;
 }
 
-export function shortcodeSnippet(embed: string): string {
-  return `[prestate-form id="${embed}"]`;
-}

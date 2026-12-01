@@ -105,6 +105,8 @@ import type {
   TeamProjectRow,
   CreateOrgUserInput,
   OrgUser,
+  FormEmbedDomain,
+  FormWebsite,
   LeadFormRecord,
   CreateFormInput,
   UpdateFormInput,
@@ -446,6 +448,53 @@ export async function getPublicFormByEmbed(embedId: string): Promise<LeadFormRec
   return apiFetch<LeadFormRecord>(`/public/forms/embed/${encodeURIComponent(embedId)}`);
 }
 
+/** Opens a standalone embed: the form, and a short-lived token to submit it with. */
+export async function openEmbedSession(
+  ref: string,
+  parent: { framed: boolean; parentOrigin?: string },
+): Promise<{ form: LeadFormRecord; token: string }> {
+  return apiFetch(`/public/forms/embed-session/${encodeURIComponent(ref)}`, {
+    method: "POST",
+    body: JSON.stringify(parent),
+  });
+}
+
+function embedDomainPath(scope: FormScope, formId: string, domainId?: string): string {
+  return `${formPath(scope)}/${formId}/embed-domains${domainId ? `/${domainId}` : ""}`;
+}
+
+/** Every form's external website, for the forms list. */
+export async function listFormWebsites(scope: FormScope): Promise<FormWebsite[]> {
+  return apiFetch<FormWebsite[]>(`${formPath(scope)}/embed-domains/all`);
+}
+
+export async function listEmbedDomains(scope: FormScope, formId: string): Promise<FormEmbedDomain[]> {
+  return apiFetch<FormEmbedDomain[]>(embedDomainPath(scope, formId));
+}
+
+export async function addEmbedDomain(scope: FormScope, formId: string, domain: string): Promise<FormEmbedDomain> {
+  return apiFetch<FormEmbedDomain>(embedDomainPath(scope, formId), {
+    method: "POST",
+    body: JSON.stringify({ domain }),
+  });
+}
+
+export async function getEmbedDomainFile(
+  scope: FormScope,
+  formId: string,
+  domainId: string,
+): Promise<{ fileName: string; content: string }> {
+  return apiFetch(`${embedDomainPath(scope, formId, domainId)}/file`);
+}
+
+export async function verifyEmbedDomain(
+  scope: FormScope,
+  formId: string,
+  domainId: string,
+): Promise<FormEmbedDomain> {
+  return apiFetch<FormEmbedDomain>(`${embedDomainPath(scope, formId, domainId)}/verify`, { method: "POST" });
+}
+
 export async function getForm(scope: FormScope, id: string): Promise<LeadFormRecord> {
   return apiFetch<LeadFormRecord>(`${formPath(scope)}/${id}`);
 }
@@ -636,6 +685,7 @@ export async function submitLead(input: LeadSubmission): Promise<void> {
       ...(pathSlug ? { slug: pathSlug } : {}),
       ...(projectId ? { projectId } : {}),
       ...(unitId ? { unitId } : {}),
+      ...(input.embedToken ? { embedToken: input.embedToken } : {}),
       formName: input.formName,
       source: input.source,
       data: {
