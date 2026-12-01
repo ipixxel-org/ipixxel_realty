@@ -4,15 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { Toaster, toast } from "sonner";
+import { Toaster } from "sonner";
 import { FormDesigner } from "@/components/superadmin/forms/FormDesigner";
-import { getFormDef, saveFormDef } from "@/lib/openpage/forms-backend";
+import { useSaveForm } from "@/components/forms/FormNotice";
+import { getFormDef } from "@/lib/openpage/forms-backend";
 
 export default function SuperAdminFormEditorPage() {
   const params = useParams<{ id: string }>();
   const [form, setForm] = useState<Awaited<ReturnType<typeof getFormDef>> | null>(null);
   const [missing, setMissing] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const { save, saving, notice } = useSaveForm("admin", "/admin-console/forms");
 
   useEffect(() => {
     const id = params.id;
@@ -21,20 +22,6 @@ export default function SuperAdminFormEditorPage() {
       .then(setForm)
       .catch(() => setMissing(true));
   }, [params.id]);
-
-  async function handleSave() {
-    if (!form || !params.id || saving) return;
-    setSaving(true);
-    try {
-      const saved = await saveFormDef("admin", params.id, form);
-      setForm(saved);
-      toast.success("Form saved");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save form.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   if (missing) {
     return (
@@ -56,11 +43,12 @@ export default function SuperAdminFormEditorPage() {
       <FormDesigner
         form={form}
         onChange={(next) => setForm((prev) => ({ ...next, backendId: prev?.backendId ?? "" }))}
-        onSave={() => void handleSave()}
+        onSave={() => void save(params.id, form)}
         backHref="/admin-console/forms"
         backLabel="Back to Forms"
         isSaving={saving}
       />
+      {notice}
     </div>
   );
 }

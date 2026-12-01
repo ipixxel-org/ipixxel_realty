@@ -1506,6 +1506,15 @@ export interface OrgUnitsListResponse {
   counts: { available: number; booked: number; held: number; sold: number };
 }
 
+/** One of the organisation's landing pages that uses a form. */
+export interface FormPage {
+  id: string;
+  name: string;
+  status: LandingPageStatus;
+  /** "unit" is a standalone unit; "other" isn't linked to a project or unit. */
+  kind: "project" | "unit" | "other";
+}
+
 /** A form's external website, as shown in the forms list. */
 export interface FormWebsite {
   formId: string;

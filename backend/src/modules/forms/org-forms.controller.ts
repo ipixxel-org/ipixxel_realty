@@ -16,6 +16,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { FormsService } from './forms.service';
 import { FormEmbedService } from './form-embed.service';
+import { FormUsageService } from './form-usage.service';
 import { orgOf } from './org-form-embed.controller';
 import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
@@ -33,6 +34,7 @@ export class OrgFormsController {
   constructor(
     private readonly service: FormsService,
     private readonly embeds: FormEmbedService,
+    private readonly usage: FormUsageService,
   ) {}
 
   @RequirePermission('forms', 'view', ENFORCE)
@@ -46,6 +48,13 @@ export class OrgFormsController {
   @Get('embed-domains/all')
   listWebsites(@CurrentUser() user: JwtPayload) {
     return this.embeds.listAll(orgOf(user));
+  }
+
+  /** The org's own landing pages that use each form, for the forms list. */
+  @RequirePermission('forms', 'view', ENFORCE)
+  @Get('page-usage')
+  listPages(@CurrentUser() user: JwtPayload) {
+    return this.usage.listPages(orgOf(user));
   }
 
   @RequirePermission('forms', 'view', ENFORCE)

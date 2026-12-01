@@ -351,7 +351,7 @@ describe("EmbedCodePanel", () => {
     const onChange = vi.fn();
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit onChange={onChange} />);
     const input = await screen.findByLabelText("Website domain");
-    expect(screen.getByText(/can't change or remove the website/)).toBeInTheDocument();
+    expect(screen.getByText(/only until it's verified/)).toBeInTheDocument();
     expect(codeShown()).toBe(false);
 
     fireEvent.change(input, { target: { value: " abc.com " } });
@@ -365,6 +365,9 @@ describe("EmbedCodePanel", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Verify" }));
     expect(await within(card).findByText("Verified")).toBeInTheDocument();
     expect(onChange).toHaveBeenCalledTimes(2);
+    // Nothing left to do once it's verified: no Download, Verify or Delete.
+    expect(within(card).queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByLabelText("Website domain")).toBeNull();
     expect(codeShown()).toBe(true);
     expect(document.body.textContent).toContain('referrerpolicy="origin"');
     // IDs for internal pages are always there.
@@ -378,18 +381,81 @@ describe("EmbedCodePanel", () => {
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
     fireEvent.click(await screen.findByRole("button", { name: "Verify" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The file wasn't found");
+    // Still there to try again, after a reminder about the www address.
+    expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "the www address" })).toHaveAttribute(
+      "href",
+      "https://www.abc.com/bigestate-verify-0123456789abcdef.txt",
+    );
     expect(codeShown()).toBe(false);
   });
 
   it.each([
     ["an unverified", domain()],
     ["a verified", domain({ verified: true, verifiedHosts: ["abc.com"] })],
-  ])("with %s website, can't add another or remove it", async (_name, website) => {
+  ])("with %s website, can't add another", async (_name, website) => {
     mockApi(() => ({ body: [website] }));
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
     await screen.findByTestId("embed-domain-abc.com");
     expect(screen.queryByLabelText("Website domain")).toBeNull();
-    expect(screen.queryByRole("button", { name: /add website|remove/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add website" })).toBeNull();
+    expect(screen.queryAllByRole("button", { name: /Download file|Verify|Delete/ })).toHaveLength(website.verified ? 0 : 3);
+  });
+
+  it("deletes an unverified website, then another can be added", async () => {
+    const calls = mockApi((url, init) => {
+      if (init.method === "DELETE") return { body: { deleted: true } };
+      if (init.method === "POST") return { body: domain({ id: "d2", domain: "xyz.com" }) };
+      return { body: [domain()] };
+    });
+    const onChange = vi.fn();
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit onChange={onChange} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    const input = await screen.findByLabelText("Website domain");
+    expect(calls.find((c) => c.method === "DELETE")?.url).toBe(`${base}/d1`);
+    expect(screen.queryByTestId("embed-domain-abc.com")).toBeNull();
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(input, { target: { value: "xyz.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add website" }));
+    expect(await screen.findByTestId("embed-domain-xyz.com")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Website domain")).toBeNull();
+  });
+
+  it("keeps the website if it can't be deleted", async () => {
+    mockApi((_url, init) => (init.method === "DELETE" ? { status: 500, body: { message: "Server error" } } : { body: [domain()] }));
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByTestId("embed-domain-abc.com")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Website domain")).toBeNull();
+  });
+
+  it("shows the latest state if the website was verified or deleted elsewhere", async () => {
+    let listed = [domain()];
+    mockApi((_url, init) => {
+      if (init.method !== "DELETE") return { body: listed };
+      listed = [domain({ verified: true, verifiedHosts: ["abc.com"] })];
+      return { status: 409, body: { message: "Already verified" } };
+    });
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Verified")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Already verified");
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(codeShown()).toBe(true);
+    cleanup();
+
+    listed = [domain()];
+    mockApi((_url, init) => {
+      if (init.method !== "POST") return { body: listed };
+      listed = [];
+      return { status: 404, body: { message: "Website not found" } };
+    });
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
+    fireEvent.click(await screen.findByRole("button", { name: "Verify" }));
+    expect(await screen.findByLabelText("Website domain")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Website not found");
   });
 
   it("doesn't offer to add a website while loading, or if loading fails", async () => {
@@ -401,11 +467,17 @@ describe("EmbedCodePanel", () => {
   });
 
   it("lets someone with view access download and copy, but not change anything", async () => {
-    mockApi(() => ({ body: [domain({ verified: true, verifiedHosts: ["abc.com"] })] }));
+    mockApi(() => ({ body: [domain()] }));
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit={false} />);
     expect(await screen.findByRole("button", { name: "Download file" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Website domain")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Check again|Remove/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Verify|Delete/ })).toBeNull();
+    cleanup();
+
+    mockApi(() => ({ body: [domain({ verified: true, verifiedHosts: ["abc.com"] })] }));
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit={false} />);
+    await screen.findByText("Verified");
+    expect(screen.queryByRole("button", { name: /Download file|Verify|Delete/ })).toBeNull();
     expect(codeShown()).toBe(true);
   });
 
@@ -445,7 +517,7 @@ describe("website shown on each form", () => {
     expect(calls[0].url).toBe("/api/org/forms/embed-domains/all");
     expect(screen.getByTestId("f1")).toHaveTextContent("abc.comVerified");
     expect(screen.getByTestId("f2")).toHaveTextContent("xyz.comNot verified");
-    expect(screen.getByTestId("f3")).toHaveTextContent("No external website");
+    expect(screen.getByTestId("f3")).toHaveTextContent("No external page");
 
     verified = true;
     fireEvent.click(screen.getByText("reload"));

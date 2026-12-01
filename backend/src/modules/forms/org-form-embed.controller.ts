@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   Param,
@@ -69,5 +70,16 @@ export class OrgFormEmbedController {
     @Param('domainId') domainId: string,
   ) {
     return this.service.verify(orgOf(user), id, domainId);
+  }
+
+  // Changes the form's setup and deletes no form, so it needs edit, like add.
+  @RequirePermission('forms', 'edit', ENFORCE)
+  @Delete(':domainId')
+  remove(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+    @Param('domainId') domainId: string,
+  ) {
+    return this.service.remove(orgOf(user), id, domainId);
   }
 }

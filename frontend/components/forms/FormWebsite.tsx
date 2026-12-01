@@ -39,7 +39,7 @@ export function FormWebsiteLabel({ websites, formId }: { websites: FormWebsites 
   if (list.length === 0) {
     return (
       <div style={{ ...line, color: "var(--muted)" }}>
-        <Globe size={13} /> No external website
+        <Globe size={13} /> No external page
       </div>
     );
   }

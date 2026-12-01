@@ -34,6 +34,7 @@ import { Reveal } from "@/components/superadmin/reveal";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import { FormSavedNotice } from "@/components/forms/FormNotice";
 import { FormWebsiteLabel, useFormWebsites, type FormWebsites } from "@/components/forms/FormWebsite";
 import type { FormDefinition } from "@/lib/openpage/forms-store";
 import {
@@ -172,6 +173,7 @@ export default function SuperAdminFormsPage() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, paddingBottom: 60 }}>
+      <FormSavedNotice scope="admin" />
       <Toaster theme="light" position="bottom-right" />
 
       {/* Header */}

@@ -57,13 +57,15 @@ function fakePrisma() {
     form('sample-b', 'org-b', 'emb-site-visit'),
   ];
   const rows: Row[] = [];
+  let created = 0;
   const locks: string[] = [];
   const orgs: Record<string, Record<string, unknown>> = {};
 
   const scalar = ['id', 'formId', 'orgId', 'domain'] as const;
   const matches = (row: Row, where: Where) =>
     scalar.every((k) => where[k] === undefined || row[k] === where[k]) &&
-    (where.verifiedAt === undefined || row.verifiedAt !== null);
+    (where.verifiedAt === undefined ||
+      (where.verifiedAt === null) === (row.verifiedAt === null));
 
   const prisma = {
     leadForm: {
@@ -98,7 +100,7 @@ function fakePrisma() {
         Promise.resolve(rows.filter((r) => matches(r, where)).length),
       create: ({ data }: { data: Partial<Row> }) => {
         const row: Row = {
-          id: `row-${rows.length + 1}`,
+          id: `row-${++created}`,
           verifiedHosts: [],
           verifiedAt: null,
           lastCheckedAt: null,
@@ -118,6 +120,11 @@ function fakePrisma() {
               r.lastCheckedAt.getTime() < Date.now() - 10_000),
         );
         hit.forEach((r) => Object.assign(r, data));
+        return Promise.resolve({ count: hit.length });
+      },
+      deleteMany: ({ where }: { where: Where }) => {
+        const hit = rows.filter((r) => matches(r, where));
+        hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
         return Promise.resolve({ count: hit.length });
       },
     },
@@ -250,15 +257,39 @@ describe('FormEmbedService', () => {
       expect((again as HttpException).getStatus()).toBe(429);
     });
 
-    it('keeps a verified website verified if a later check fails', async () => {
-      const view = await verified('org-a', 'form-a');
-      service.served = {};
-      db.rows()[0].lastCheckedAt = null;
-      await expect(
-        service.verify('org-a', 'form-a', view.id),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect((await service.list('org-a', 'form-a'))[0].verified).toBe(true);
-    });
+    it.each([
+      ['at neither address', []],
+      ['at only one address', ['abc.com']],
+    ])(
+      'never checks or changes a verified website again (file %s)',
+      async (_name, stillServed) => {
+        const view = await verified('org-a', 'form-a', 'abc.com', [
+          'abc.com',
+          'www.abc.com',
+        ]);
+        const secret = await secretOf('org-a', 'form-a', view.id);
+        service.served = Object.fromEntries(
+          stillServed.map((host) => [host, secret]),
+        );
+        db.rows()[0].lastCheckedAt = null;
+        const checkHost = jest.spyOn(
+          service as unknown as { checkHost: () => Promise<HostCheck> },
+          'checkHost',
+        );
+
+        expect(await service.verify('org-a', 'form-a', view.id)).toMatchObject({
+          verified: true,
+          verifiedHosts: ['abc.com', 'www.abc.com'],
+        });
+        expect(checkHost).not.toHaveBeenCalled();
+        expect(db.rows()[0].lastCheckedAt).toBeNull();
+        for (const host of ['abc.com', 'www.abc.com']) {
+          await expect(
+            session('form-a', `https://${host}`),
+          ).resolves.toBeDefined();
+        }
+      },
+    );
 
     it('allows one website per form, and refuses bad domains', async () => {
       await expect(
@@ -280,6 +311,86 @@ describe('FormEmbedService', () => {
       await expect(
         service.add('org-a', 'form-a', 'xyz.com'),
       ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('can delete an unverified website and add another, with a new file', async () => {
+      const typo = await service.add('org-a', 'form-a', 'abcc.com');
+      await service.add('org-a', 'form-a2', 'other.com');
+      // Also after a failed check.
+      await expect(
+        service.verify('org-a', 'form-a', typo.id),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(await service.remove('org-a', 'form-a', typo.id)).toEqual({
+        deleted: true,
+      });
+      expect(await service.list('org-a', 'form-a')).toEqual([]);
+      expect(await service.list('org-a', 'form-a2')).toHaveLength(1);
+      for (const action of [
+        () => service.remove('org-a', 'form-a', typo.id),
+        () => service.verify('org-a', 'form-a', typo.id),
+      ]) {
+        await expect(action()).rejects.toBeInstanceOf(NotFoundException);
+      }
+
+      expect((await verified('org-a', 'form-a')).verified).toBe(true);
+      await expect(session('form-a', 'https://abc.com')).resolves.toBeDefined();
+    });
+
+    it('makes a new file when the same website is added again', async () => {
+      const first = await service.add('org-a', 'form-a', 'abc.com');
+      service.served['abc.com'] = await secretOf('org-a', 'form-a', first.id);
+      await service.remove('org-a', 'form-a', first.id);
+      const second = await service.add('org-a', 'form-a', 'abc.com');
+      expect(second.fileName).not.toBe(first.fileName);
+      await expect(
+        service.verify('org-a', 'form-a', second.id),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("can't delete a verified website, and it keeps working", async () => {
+      const view = await verified('org-a', 'form-a');
+      await expect(
+        service.remove('org-a', 'form-a', view.id),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(session('form-a', 'https://abc.com')).resolves.toBeDefined();
+    });
+
+    it("can't delete a website that gets verified during the delete", async () => {
+      const view = await service.add('org-a', 'form-a', 'abc.com');
+      const table = db.prisma.formEmbedDomain as unknown as {
+        deleteMany: (args: { where: Where }) => Promise<{ count: number }>;
+      };
+      const deleteMany = table.deleteMany;
+      jest.spyOn(table, 'deleteMany').mockImplementationOnce((args) => {
+        Object.assign(db.rows()[0], {
+          verifiedAt: new Date(),
+          verifiedHosts: ['abc.com'],
+        });
+        return deleteMany(args);
+      });
+      await expect(
+        service.remove('org-a', 'form-a', view.id),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(db.rows()).toHaveLength(1);
+    });
+
+    it("doesn't verify a website deleted during the check", async () => {
+      const view = await service.add('org-a', 'form-a', 'abc.com');
+      jest
+        .spyOn(
+          service as unknown as { checkHost: () => Promise<HostCheck> },
+          'checkHost',
+        )
+        .mockImplementation(async () => {
+          if (db.rows().length) {
+            await service.remove('org-a', 'form-a', view.id);
+          }
+          return { ok: true };
+        });
+      await expect(
+        service.verify('org-a', 'form-a', view.id),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows()).toHaveLength(0);
     });
 
     it('gives every form its own file, even on the same website', async () => {
@@ -332,13 +443,15 @@ describe('FormEmbedService', () => {
     });
 
     it("hides another owner's forms and websites from every action", async () => {
-      const view = await verified('org-a', 'form-a');
+      // Unverified, so only ownership can be what stops the delete.
+      const view = await service.add('org-a', 'form-a', 'abc.com');
       for (const owner of ['org-b', null]) {
         for (const action of [
           () => service.list(owner, 'form-a'),
           () => service.add(owner, 'form-a', 'xyz.com'),
           () => service.file(owner, 'form-a', view.id),
           () => service.verify(owner, 'form-a', view.id),
+          () => service.remove(owner, 'form-a', view.id),
         ]) {
           await expect(action()).rejects.toBeInstanceOf(NotFoundException);
         }
@@ -350,6 +463,14 @@ describe('FormEmbedService', () => {
       await expect(
         service.file('org-a', 'form-a2', view.id),
       ).rejects.toBeInstanceOf(NotFoundException);
+      for (const [owner, formId] of [
+        ['org-b', 'form-b'],
+        ['org-a', 'form-a2'],
+      ]) {
+        await expect(
+          service.remove(owner, formId, view.id),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      }
       expect(db.rows()).toHaveLength(1);
     });
 
