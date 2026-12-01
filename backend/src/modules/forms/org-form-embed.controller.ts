@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   ForbiddenException,
   Get,
   Param,
@@ -29,7 +28,7 @@ export function orgOf(user: JwtPayload): string {
   return user.orgId;
 }
 
-// Outside websites an org's form may be embedded on. Same guards and the same
+// The outside website an org's form may be embedded on. Same guards and the same
 // JWT-only orgId as OrgFormsController.
 @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
 @Controller('org/forms/:id/embed-domains')
@@ -70,15 +69,5 @@ export class OrgFormEmbedController {
     @Param('domainId') domainId: string,
   ) {
     return this.service.verify(orgOf(user), id, domainId);
-  }
-
-  @RequirePermission('forms', 'edit', ENFORCE)
-  @Delete(':domainId')
-  remove(
-    @CurrentUser() user: JwtPayload,
-    @Param('id') id: string,
-    @Param('domainId') domainId: string,
-  ) {
-    return this.service.remove(orgOf(user), id, domainId);
   }
 }

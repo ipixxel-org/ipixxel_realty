@@ -106,6 +106,7 @@ import type {
   CreateOrgUserInput,
   OrgUser,
   FormEmbedDomain,
+  FormWebsite,
   LeadFormRecord,
   CreateFormInput,
   UpdateFormInput,
@@ -462,6 +463,11 @@ function embedDomainPath(scope: FormScope, formId: string, domainId?: string): s
   return `${formPath(scope)}/${formId}/embed-domains${domainId ? `/${domainId}` : ""}`;
 }
 
+/** Every form's external website, for the forms list. */
+export async function listFormWebsites(scope: FormScope): Promise<FormWebsite[]> {
+  return apiFetch<FormWebsite[]>(`${formPath(scope)}/embed-domains/all`);
+}
+
 export async function listEmbedDomains(scope: FormScope, formId: string): Promise<FormEmbedDomain[]> {
   return apiFetch<FormEmbedDomain[]>(embedDomainPath(scope, formId));
 }
@@ -487,14 +493,6 @@ export async function verifyEmbedDomain(
   domainId: string,
 ): Promise<FormEmbedDomain> {
   return apiFetch<FormEmbedDomain>(`${embedDomainPath(scope, formId, domainId)}/verify`, { method: "POST" });
-}
-
-export async function removeEmbedDomain(
-  scope: FormScope,
-  formId: string,
-  domainId: string,
-): Promise<{ deleted: boolean }> {
-  return apiFetch(embedDomainPath(scope, formId, domainId), { method: "DELETE" });
 }
 
 export async function getForm(scope: FormScope, id: string): Promise<LeadFormRecord> {

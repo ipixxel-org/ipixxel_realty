@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { Check, CheckCircle2, Clock, Copy, Download, Globe, RefreshCw, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Clock, Copy, Download, Globe, RefreshCw } from "lucide-react";
 import {
   addEmbedDomain,
   getEmbedDomainFile,
   listEmbedDomains,
-  removeEmbedDomain,
   verifyEmbedDomain,
   type FormScope,
 } from "@/lib/api";
@@ -77,10 +76,22 @@ function CopyField({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Forms → Embed, for organisations and the Super Admin. External code appears
- * only once a website is verified; the server enforces it either way.
+ * Forms → Embed, for organisations and the Super Admin. A form has one
+ * external website, which can't be changed or removed. Its code appears only
+ * once the website is verified. The server enforces all of this too.
  */
-export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; form: BackedForm; canEdit: boolean }) {
+export function EmbedCodePanel({
+  scope,
+  form,
+  canEdit,
+  onChange,
+}: {
+  scope: FormScope;
+  form: BackedForm;
+  canEdit: boolean;
+  /** A website was added or verified. */
+  onChange?: () => void;
+}) {
   const formId = form.backendId;
   const [domains, setDomains] = useState<FormEmbedDomain[] | null>(null);
   const [input, setInput] = useState("");
@@ -88,7 +99,6 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
   const [busy, setBusy] = useState<string | null>(null);
   /** The last error, shown next to what caused it ("form" = the panel). */
   const [error, setError] = useState<{ at: string; text: string } | null>(null);
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -130,6 +140,7 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
       const created = await addEmbedDomain(scope, formId, domain);
       setDomains((list) => [...(list ?? []), created]);
       setInput("");
+      onChange?.();
     });
   };
 
@@ -143,13 +154,7 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
     run(`verify:${d.id}`, d.id, async () => {
       const updated = await verifyEmbedDomain(scope, formId, d.id);
       setDomains((list) => (list ?? []).map((x) => (x.id === updated.id ? updated : x)));
-    });
-
-  const remove = (d: FormEmbedDomain) =>
-    run(`remove:${d.id}`, d.id, async () => {
-      await removeEmbedDomain(scope, formId, d.id);
-      setDomains((list) => (list ?? []).filter((x) => x.id !== d.id));
-      setConfirmRemove(null);
+      onChange?.();
     });
 
   const alert = (at: string) =>
@@ -166,25 +171,30 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
       <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h3 style={{ fontSize: 15, margin: 0 }}>External website</h3>
         <p style={muted}>
-          Verify that you own a website to get code for it. The form works on every page of that website, and on no
-          other website. The website must use HTTPS.
+          Each form works on one external website, on any of its pages. Verify that you own the website to get the
+          code. The website must use HTTPS. To use another website, use another form.
         </p>
 
-        {canEdit ? (
-          <form onSubmit={add} style={row}>
-            <input
-              className="inp"
-              style={{ flex: "1 1 220px" }}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="abc.com"
-              aria-label="Website domain"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-            <button type="submit" className="btn btn-primary" disabled={!input.trim() || busy !== null}>
-              {busy === "add" ? "Adding…" : "Add website"}
-            </button>
+        {canEdit && domains?.length === 0 ? (
+          <form onSubmit={add} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={row}>
+              <input
+                className="inp"
+                style={{ flex: "1 1 220px" }}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="abc.com"
+                aria-label="Website domain"
+                autoCapitalize="none"
+                spellCheck={false}
+              />
+              <button type="submit" className="btn btn-primary" disabled={!input.trim() || busy !== null}>
+                {busy === "add" ? "Adding…" : "Add website"}
+              </button>
+            </div>
+            <p style={{ ...muted, color: "#b45309" }}>
+              Check the spelling: you can&apos;t change or remove the website after you add it.
+            </p>
           </form>
         ) : null}
         {alert("form")}
@@ -195,12 +205,10 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
               Try again
             </button>
           ) : (
-            <p style={muted}>Loading websites…</p>
+            <p style={muted}>Loading website…</p>
           )
-        ) : domains.length === 0 ? (
-          <p style={muted}>
-            {canEdit ? "No websites added yet." : "No websites added yet. Ask someone who can edit forms to add one."}
-          </p>
+        ) : domains.length === 0 && !canEdit ? (
+          <p style={muted}>No website added yet. Ask someone who can edit forms to add one.</p>
         ) : null}
 
         {(domains ?? []).map((d) => (
@@ -221,9 +229,9 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
                 also available on another version of the address (with or without www), check again to add that one.
               </p>
             ) : (
-              <ol style={{ ...muted, paddingLeft: 18 }}>
+              <ol style={{ ...muted, paddingLeft: 20, listStyle: "decimal" }}>
                 <li>
-                  Download <code>{d.fileName}</code>. Don&apos;t rename or change it.
+                  Download <code>{d.fileName}</code>. It&apos;s only for this form. Don&apos;t rename or change it.
                 </li>
                 <li>
                   Upload it to your website&apos;s root folder (often <code>public_html</code>; in React or Next.js,
@@ -244,50 +252,17 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
                 <Download size={13} /> Download file
               </button>
               {canEdit ? (
-                <>
-                  <button
-                    type="button"
-                    className={d.verified ? "btn btn-sm" : "btn btn-sm btn-primary"}
-                    disabled={busy !== null}
-                    onClick={() => void verify(d)}
-                  >
-                    <RefreshCw size={13} />{" "}
-                    {busy === `verify:${d.id}` ? "Checking…" : d.verified ? "Check again" : "Verify"}
-                  </button>
-                  {confirmRemove === d.id ? null : (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={busy !== null}
-                      onClick={() => setConfirmRemove(d.id)}
-                      aria-label={`Remove ${d.domain}`}
-                    >
-                      <Trash2 size={13} /> Remove
-                    </button>
-                  )}
-                </>
-              ) : null}
-            </div>
-
-            {confirmRemove === d.id ? (
-              <div style={row} role="alertdialog" aria-label={`Remove ${d.domain}?`}>
-                <span style={{ fontSize: 13 }}>
-                  {d.verified ? `The form will stop working on ${d.domain} straight away.` : `Remove ${d.domain}?`}
-                </span>
                 <button
                   type="button"
-                  className="btn btn-sm"
-                  style={{ background: "#e11d48", borderColor: "#e11d48", color: "#fff" }}
+                  className={d.verified ? "btn btn-sm" : "btn btn-sm btn-primary"}
                   disabled={busy !== null}
-                  onClick={() => void remove(d)}
+                  onClick={() => void verify(d)}
                 >
-                  {busy === `remove:${d.id}` ? "Removing…" : "Yes, remove"}
+                  <RefreshCw size={13} />{" "}
+                  {busy === `verify:${d.id}` ? "Checking…" : d.verified ? "Check again" : "Verify"}
                 </button>
-                <button type="button" className="btn btn-sm" onClick={() => setConfirmRemove(null)}>
-                  Keep
-                </button>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
             {alert(d.id)}
           </div>
         ))}
@@ -295,7 +270,7 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
         {anyVerified ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <p style={muted}>
-              Use <strong>one</strong> of these on any verified website above (WordPress, PHP, React or any other). In
+              Use <strong>one</strong> of these on your verified website (WordPress, PHP, React or any other). In
               React, use the iframe code and change <code>style</code> and <code>referrerpolicy</code> to React&apos;s
               format.
             </p>
@@ -303,7 +278,7 @@ export function EmbedCodePanel({ scope, form, canEdit }: { scope: FormScope; for
             <CopyField label="HTML code (script)" value={embedSnippet(formId)} />
           </div>
         ) : domains !== null && domains.length > 0 ? (
-          <p style={muted}>The code appears here after you verify a website.</p>
+          <p style={muted}>The code appears here after you verify the website.</p>
         ) : null}
       </section>
 

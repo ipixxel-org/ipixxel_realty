@@ -56,7 +56,8 @@ function fakePrisma() {
     form('sample-a', 'org-a', 'emb-site-visit'),
     form('sample-b', 'org-b', 'emb-site-visit'),
   ];
-  let rows: Row[] = [];
+  const rows: Row[] = [];
+  const locks: string[] = [];
   const orgs: Record<string, Record<string, unknown>> = {};
 
   const scalar = ['id', 'formId', 'orgId', 'domain'] as const;
@@ -96,12 +97,6 @@ function fakePrisma() {
       count: ({ where }: { where: Where }) =>
         Promise.resolve(rows.filter((r) => matches(r, where)).length),
       create: ({ data }: { data: Partial<Row> }) => {
-        if (
-          rows.some((r) => r.formId === data.formId && r.domain === data.domain)
-        )
-          return Promise.reject(
-            Object.assign(new Error('unique'), { code: 'P2002' }),
-          );
         const row: Row = {
           id: `row-${rows.length + 1}`,
           verifiedHosts: [],
@@ -125,12 +120,12 @@ function fakePrisma() {
         hit.forEach((r) => Object.assign(r, data));
         return Promise.resolve({ count: hit.length });
       },
-      deleteMany: ({ where }: { where: Where }) => {
-        const before = rows.length;
-        rows = rows.filter((r) => !matches(r, where));
-        return Promise.resolve({ count: before - rows.length });
-      },
     },
+    $queryRaw: (_sql: TemplateStringsArray, formId: string) => {
+      locks.push(formId);
+      return Promise.resolve([]);
+    },
+    $transaction: (fn: (tx: unknown) => unknown) => fn(prisma),
     organisation: {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(orgs[where.id] ?? null),
@@ -140,6 +135,7 @@ function fakePrisma() {
     prisma: prisma as unknown as PrismaService,
     forms,
     orgs,
+    locks,
     rows: () => rows,
   };
 }
@@ -173,6 +169,11 @@ describe('FormEmbedService', () => {
   });
 
   const tokenOf = (id: string) => db.rows().find((r) => r.id === id)!.token;
+  const secretOf = async (
+    owner: string | null,
+    formId: string,
+    rowId: string,
+  ) => (await service.file(owner, formId, rowId)).content.split('=')[1];
 
   async function verified(
     owner: string | null,
@@ -181,7 +182,8 @@ describe('FormEmbedService', () => {
     hosts = [domain],
   ) {
     const row = await service.add(owner, formId, domain);
-    for (const host of hosts) service.served[host] = tokenOf(row.id);
+    const secret = await secretOf(owner, formId, row.id);
+    for (const host of hosts) service.served[host] = secret;
     return service.verify(owner, formId, row.id);
   }
 
@@ -193,7 +195,7 @@ describe('FormEmbedService', () => {
     );
 
   describe('adding and verifying a website', () => {
-    it('starts unverified and never lists the token', async () => {
+    it('starts unverified and never lists the secret', async () => {
       const view = await service.add(
         'org-a',
         'form-a',
@@ -204,12 +206,18 @@ describe('FormEmbedService', () => {
         verified: false,
         verifiedHosts: [],
       });
-      expect(
-        JSON.stringify(await service.list('org-a', 'form-a')),
-      ).not.toContain(tokenOf(view.id));
       const file = await service.file('org-a', 'form-a', view.id);
       expect(file.fileName).toBe(view.fileName);
-      expect(file.content).toContain(tokenOf(view.id));
+      expect(file.content).toMatch(
+        /^bigestate-site-verification=[0-9a-f]{64}$/,
+      );
+      const listed =
+        JSON.stringify(await service.list('org-a', 'form-a')) +
+        JSON.stringify(await service.listAll('org-a'));
+      expect(listed).not.toContain(tokenOf(view.id));
+      expect(listed).not.toContain(file.content.split('=')[1]);
+      // The same file every time it's downloaded.
+      expect(await service.file('org-a', 'form-a', view.id)).toEqual(file);
     });
 
     it('allows only the hosts that served the file', async () => {
@@ -252,24 +260,66 @@ describe('FormEmbedService', () => {
       expect((await service.list('org-a', 'form-a'))[0].verified).toBe(true);
     });
 
-    it('refuses duplicates and bad domains', async () => {
-      await service.add('org-a', 'form-a', 'abc.com');
-      await expect(
-        service.add('org-a', 'form-a', 'www.abc.com'),
-      ).rejects.toBeInstanceOf(ConflictException);
+    it('allows one website per form, and refuses bad domains', async () => {
       await expect(
         service.add('org-a', 'form-a', '127.0.0.1'),
       ).rejects.toBeInstanceOf(BadRequestException);
+      await service.add('org-a', 'form-a', 'abc.com');
+      for (const domain of ['www.abc.com', 'xyz.com']) {
+        await expect(
+          service.add('org-a', 'form-a', domain),
+        ).rejects.toBeInstanceOf(ConflictException);
+      }
+      expect(db.rows()).toHaveLength(1);
+      // Locked first, so two requests at once can't both pass the check.
+      expect(db.locks).toEqual(['form-a', 'form-a', 'form-a']);
     });
 
-    it("reuses the owner's file for another form, but each form is authorised separately", async () => {
+    it('still allows only one website after it is verified', async () => {
+      await verified('org-a', 'form-a');
+      await expect(
+        service.add('org-a', 'form-a', 'xyz.com'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('gives every form its own file, even on the same website', async () => {
       const first = await verified('org-a', 'form-a');
       const second = await service.add('org-a', 'form-a2', 'abc.com');
-      expect(second.fileName).toBe(first.fileName);
-      expect(second.verified).toBe(false);
+      expect(second.fileName).not.toBe(first.fileName);
+      expect(await secretOf('org-a', 'form-a2', second.id)).not.toBe(
+        await secretOf('org-a', 'form-a', first.id),
+      );
+      // The first form's file is on the site; that doesn't verify the second.
+      await expect(
+        service.verify('org-a', 'form-a2', second.id),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(
         (await service.framePolicy('form-a2')).frameAncestors,
       ).not.toContain('https://abc.com');
+    });
+
+    it('gives different files even to older rows saved with the same token', async () => {
+      const first = await service.add('org-a', 'form-a', 'abc.com');
+      const second = await service.add('org-a', 'form-a2', 'abc.com');
+      db.rows()[1].token = db.rows()[0].token;
+      const a = await service.file('org-a', 'form-a', first.id);
+      const b = await service.file('org-a', 'form-a2', second.id);
+      expect(b.fileName).not.toBe(a.fileName);
+      expect(b.content).not.toBe(a.content);
+    });
+
+    it("lists each of the owner's forms with its website", async () => {
+      await verified('org-a', 'form-a');
+      await service.add('org-a', 'form-a2', 'xyz.com');
+      await service.add('org-b', 'form-b', 'other.com');
+      await service.add(null, 'form-admin', 'admin.com');
+      expect(await service.listAll('org-a')).toEqual([
+        { formId: 'form-a', domain: 'abc.com', verified: true },
+        { formId: 'form-a2', domain: 'xyz.com', verified: false },
+      ]);
+      expect(await service.listAll(null)).toEqual([
+        { formId: 'form-admin', domain: 'admin.com', verified: false },
+      ]);
     });
   });
 
@@ -289,14 +339,13 @@ describe('FormEmbedService', () => {
           () => service.add(owner, 'form-a', 'xyz.com'),
           () => service.file(owner, 'form-a', view.id),
           () => service.verify(owner, 'form-a', view.id),
-          () => service.remove(owner, 'form-a', view.id),
         ]) {
           await expect(action()).rejects.toBeInstanceOf(NotFoundException);
         }
       }
       // A website id from another form can't be used through your own form.
       await expect(
-        service.remove('org-b', 'form-b', view.id),
+        service.verify('org-b', 'form-b', view.id),
       ).rejects.toBeInstanceOf(NotFoundException);
       await expect(
         service.file('org-a', 'form-a2', view.id),
@@ -461,10 +510,10 @@ describe('FormEmbedService', () => {
       });
     });
 
-    it('stops as soon as the website is removed', async () => {
-      const view = await verified('org-a', 'form-a');
+    it('stops as soon as the website is no longer verified', async () => {
+      await verified('org-a', 'form-a');
       const { token } = await session('form-a', 'https://abc.com');
-      await service.remove('org-a', 'form-a', view.id);
+      db.rows()[0].verifiedAt = null;
       await expect(authorize('form-a', token)).rejects.toBeInstanceOf(
         ForbiddenException,
       );

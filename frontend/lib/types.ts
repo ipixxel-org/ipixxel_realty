@@ -1506,7 +1506,14 @@ export interface OrgUnitsListResponse {
   counts: { available: number; booked: number; held: number; sold: number };
 }
 
-/** An outside website a form may be embedded on, once verified. */
+/** A form's external website, as shown in the forms list. */
+export interface FormWebsite {
+  formId: string;
+  domain: string;
+  verified: boolean;
+}
+
+/** The outside website a form may be embedded on, once verified. */
 export interface FormEmbedDomain {
   id: string;
   domain: string;

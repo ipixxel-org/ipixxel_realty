@@ -34,6 +34,7 @@ import { Reveal } from "@/components/superadmin/reveal";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import { FormWebsiteLabel, useFormWebsites, type FormWebsites } from "@/components/forms/FormWebsite";
 import type { FormDefinition } from "@/lib/openpage/forms-store";
 import {
   createFormDef,
@@ -72,6 +73,7 @@ export default function SuperAdminFormsPage() {
   const [embedFor, setEmbedFor] = useState<BackedForm | null>(null);
   const [deleteFor, setDeleteFor] = useState<BackedForm | null>(null);
   const [busy, setBusy] = useState(false);
+  const { websites, reload: reloadWebsites } = useFormWebsites("admin");
 
   useEffect(() => {
     setLoading(true);
@@ -113,6 +115,7 @@ export default function SuperAdminFormsPage() {
         f.description,
         f.id,
         f.embed?.id,
+        ...(websites?.[f.backendId] ?? []).map((w) => w.domain),
         ...(f.fields ?? []).flatMap((field) => [field.label, field.cssClass, field.type]),
       ]
         .filter(Boolean)
@@ -120,7 +123,7 @@ export default function SuperAdminFormsPage() {
         .toLowerCase();
       return hay.includes(query);
     });
-  }, [forms, q, filter, typeFilter]);
+  }, [forms, websites, q, filter, typeFilter]);
   // 10 per page; the counters and tab counts still use every form.
   const paged = usePagedRows(visible, `${q}|${filter}|${typeFilter}`);
 
@@ -686,6 +689,9 @@ export default function SuperAdminFormsPage() {
                           {form.description}
                         </div>
                       )}
+                      <div style={{ marginTop: 6, paddingLeft: 16 }}>
+                        <FormWebsiteLabel websites={websites} formId={form.backendId} />
+                      </div>
                     </td>
                     <td>
                       <span
@@ -787,6 +793,7 @@ export default function SuperAdminFormsPage() {
             <VisualFormCard
               key={form.backendId}
               form={form}
+              websites={websites}
               onEmbed={() => setEmbedFor(form)}
               onDuplicate={() => duplicate(form.backendId)}
               onDelete={() => setDeleteFor(form)}
@@ -811,7 +818,13 @@ export default function SuperAdminFormsPage() {
         }
       >
         {embedFor && (
-          <EmbedCodePanel key={embedFor.backendId} scope="admin" form={embedFor} canEdit />
+          <EmbedCodePanel
+            key={embedFor.backendId}
+            scope="admin"
+            form={embedFor}
+            canEdit
+            onChange={reloadWebsites}
+          />
         )}
       </Modal>
 
@@ -832,12 +845,14 @@ export default function SuperAdminFormsPage() {
 /* Modern Visual Card for Lead Forms */
 function VisualFormCard({
   form,
+  websites,
   onEmbed,
   onDuplicate,
   onDelete,
   onCopyId,
 }: {
   form: BackedForm;
+  websites: FormWebsites | null;
   onEmbed: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -969,6 +984,8 @@ function VisualFormCard({
             {form.description || "Form Builder lead capture blueprint."}
           </div>
         </div>
+
+        <FormWebsiteLabel websites={websites} formId={form.backendId} />
 
         {/* Blueprint Field Chips Container */}
         <div

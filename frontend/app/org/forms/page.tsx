@@ -32,6 +32,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import { FormWebsiteLabel, useFormWebsites, type FormWebsites } from "@/components/forms/FormWebsite";
 import {
   createFormDef,
   deleteFormDef,
@@ -83,6 +84,7 @@ export default function OrgFormsPage() {
   const canCreate = hasPermission("forms", "add");
   const canEdit = hasPermission("forms", "edit");
   const canDelete = hasPermission("forms", "delete");
+  const { websites, reload: reloadWebsites } = useFormWebsites("org", canView);
 
   function refresh(quiet = false) {
     if (!canView) return;
@@ -127,6 +129,7 @@ export default function OrgFormsPage() {
         f.description,
         f.id,
         f.embed?.id,
+        ...(websites?.[f.backendId] ?? []).map((w) => w.domain),
         ...(f.fields ?? []).flatMap((field) => [field.label, field.cssClass, field.type]),
       ]
         .filter(Boolean)
@@ -134,7 +137,7 @@ export default function OrgFormsPage() {
         .toLowerCase();
       return hay.includes(query);
     });
-  }, [forms, q, filter, typeFilter]);
+  }, [forms, websites, q, filter, typeFilter]);
   // 10 per page; the counters and tab counts still use every form.
   const paged = usePagedRows(visible, `${q}|${filter}|${typeFilter}`);
 
@@ -706,6 +709,9 @@ export default function OrgFormsPage() {
                           {form.description}
                         </div>
                       )}
+                      <div style={{ marginTop: 6, paddingLeft: 16 }}>
+                        <FormWebsiteLabel websites={websites} formId={form.backendId} />
+                      </div>
                     </td>
                     <td>
                       <span
@@ -813,6 +819,7 @@ export default function OrgFormsPage() {
             <OrgVisualFormCard
               key={form.backendId}
               form={form}
+              websites={websites}
               onEmbed={() => setEmbedFor(form)}
               onDuplicate={canCreate ? () => duplicate(form.backendId) : undefined}
               onDelete={canDelete ? () => setDeleteFor(form) : undefined}
@@ -838,7 +845,13 @@ export default function OrgFormsPage() {
         }
       >
         {embedFor && (
-          <EmbedCodePanel key={embedFor.backendId} scope="org" form={embedFor} canEdit={canEdit} />
+          <EmbedCodePanel
+            key={embedFor.backendId}
+            scope="org"
+            form={embedFor}
+            canEdit={canEdit}
+            onChange={reloadWebsites}
+          />
         )}
       </Modal>
 
@@ -882,6 +895,7 @@ export default function OrgFormsPage() {
 /* Modern Visual Card for Org Lead Forms */
 function OrgVisualFormCard({
   form,
+  websites,
   onEmbed,
   onDuplicate,
   onDelete,
@@ -889,6 +903,7 @@ function OrgVisualFormCard({
   canEdit,
 }: {
   form: BackedForm;
+  websites: FormWebsites | null;
   onEmbed: () => void;
   // Omitted handlers hide their menu item (the user lacks that permission).
   onDuplicate?: () => void;
@@ -1022,6 +1037,8 @@ function OrgVisualFormCard({
             {form.description || "Lead capture form blueprint."}
           </div>
         </div>
+
+        <FormWebsiteLabel websites={websites} formId={form.backendId} />
 
         {/* Blueprint Field Chips Container */}
         <div

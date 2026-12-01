@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import { FormWebsiteLabel, useFormWebsites } from "@/components/forms/FormWebsite";
 import { DynamicLeadForm } from "@/components/openpage/dynamic-lead-form";
 import EmbedFormPage from "@/app/embed/form/[embedId]/page";
 import { embedFramePolicy, embedRefFromPath, frameAncestors } from "@/lib/openpage/embed-policy";
@@ -347,19 +348,23 @@ describe("EmbedCodePanel", () => {
       if (url === `${base}/d1/verify`) return { body: domain({ verified: true, verifiedHosts: ["abc.com"] }) };
       return { body: [] };
     });
-    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
-    await screen.findByText("No websites added yet.");
+    const onChange = vi.fn();
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit onChange={onChange} />);
+    const input = await screen.findByLabelText("Website domain");
+    expect(screen.getByText(/can't change or remove the website/)).toBeInTheDocument();
     expect(codeShown()).toBe(false);
 
-    fireEvent.change(screen.getByLabelText("Website domain"), { target: { value: " abc.com " } });
+    fireEvent.change(input, { target: { value: " abc.com " } });
     fireEvent.click(screen.getByRole("button", { name: "Add website" }));
     const card = await screen.findByTestId("embed-domain-abc.com");
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ domain: "abc.com" });
     expect(within(card).getByText("Not verified")).toBeInTheDocument();
     expect(codeShown()).toBe(false);
+    expect(onChange).toHaveBeenCalledTimes(1);
 
     fireEvent.click(within(card).getByRole("button", { name: "Verify" }));
     expect(await within(card).findByText("Verified")).toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(2);
     expect(codeShown()).toBe(true);
     expect(document.body.textContent).toContain('referrerpolicy="origin"');
     // IDs for internal pages are always there.
@@ -376,16 +381,23 @@ describe("EmbedCodePanel", () => {
     expect(codeShown()).toBe(false);
   });
 
-  it("asks before removing, then hides the code", async () => {
-    const calls = mockApi((_url, init) =>
-      init.method === "DELETE" ? { body: { deleted: true } } : { body: [domain({ verified: true, verifiedHosts: ["abc.com"] })] },
-    );
+  it.each([
+    ["an unverified", domain()],
+    ["a verified", domain({ verified: true, verifiedHosts: ["abc.com"] })],
+  ])("with %s website, can't add another or remove it", async (_name, website) => {
+    mockApi(() => ({ body: [website] }));
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove abc.com" }));
-    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
-    await screen.findByText("No websites added yet.");
-    expect(codeShown()).toBe(false);
+    await screen.findByTestId("embed-domain-abc.com");
+    expect(screen.queryByLabelText("Website domain")).toBeNull();
+    expect(screen.queryByRole("button", { name: /add website|remove/i })).toBeNull();
+  });
+
+  it("doesn't offer to add a website while loading, or if loading fails", async () => {
+    mockApi(() => ({ status: 500, body: { message: "Server error" } }));
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
+    expect(screen.queryByLabelText("Website domain")).toBeNull();
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Website domain")).toBeNull();
   });
 
   it("lets someone with view access download and copy, but not change anything", async () => {
@@ -400,7 +412,52 @@ describe("EmbedCodePanel", () => {
   it("uses the Super Admin routes for platform forms", async () => {
     const calls = mockApi(() => ({ body: [] }));
     render(<EmbedCodePanel scope="admin" form={sampleForm()} canEdit />);
-    await screen.findByText("No websites added yet.");
+    await screen.findByLabelText("Website domain");
     expect(calls[0].url).toBe(`/api/admin/forms/${ROW_ID}/embed-domains`);
+  });
+});
+
+describe("website shown on each form", () => {
+  function List({ scope }: { scope: "org" | "admin" }) {
+    const { websites, reload } = useFormWebsites(scope);
+    return (
+      <>
+        <button onClick={reload}>reload</button>
+        {["f1", "f2", "f3"].map((id) => (
+          <div key={id} data-testid={id}>
+            <FormWebsiteLabel websites={websites} formId={id} />
+          </div>
+        ))}
+      </>
+    );
+  }
+
+  it("shows each form's own website and status, and updates on reload", async () => {
+    let verified = false;
+    const calls = mockApi(() => ({
+      body: [
+        { formId: "f1", domain: "abc.com", verified: true },
+        { formId: "f2", domain: "xyz.com", verified },
+      ],
+    }));
+    render(<List scope="org" />);
+    expect(await screen.findByText("abc.com")).toBeInTheDocument();
+    expect(calls[0].url).toBe("/api/org/forms/embed-domains/all");
+    expect(screen.getByTestId("f1")).toHaveTextContent("abc.comVerified");
+    expect(screen.getByTestId("f2")).toHaveTextContent("xyz.comNot verified");
+    expect(screen.getByTestId("f3")).toHaveTextContent("No external website");
+
+    verified = true;
+    fireEvent.click(screen.getByText("reload"));
+    await waitFor(() => expect(screen.getByTestId("f2")).not.toHaveTextContent("Not verified"));
+  });
+
+  it("uses the Super Admin route, and says nothing if loading fails", async () => {
+    const calls = mockApi(() => ({ status: 500, body: { message: "x" } }));
+    render(<List scope="admin" />);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].url).toBe("/api/admin/forms/embed-domains/all");
+    await act(async () => {});
+    expect(screen.getByTestId("f3")).toBeEmptyDOMElement();
   });
 });

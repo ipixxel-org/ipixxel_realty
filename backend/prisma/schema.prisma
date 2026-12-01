@@ -1800,11 +1800,12 @@ model LeadForm {
   @@schema("templates")
 }
 
-// An outside website one form may be embedded on. The owner proves control of
-// it by serving a TXT file with `token` at the site root; only the exact hosts
-// that served it (verifiedHosts) may frame the form. orgId copies the form's
-// owner (null = Super Admin) and the token is shared per owner + domain, so a
-// second form on the same site verifies with the same file.
+// The outside website a form may be embedded on: one per form (enforced in
+// FormEmbedService.add), never changed or removed afterwards. The owner proves
+// control of it by serving a TXT file at the site root; its secret is derived
+// from the form, domain and `token`, so every form has its own file. Only the
+// exact hosts that served it (verifiedHosts) may frame the form. orgId copies
+// the form's owner (null = Super Admin).
 model FormEmbedDomain {
   id            String    @id @default(uuid())
   formId        String    @map("form_id")

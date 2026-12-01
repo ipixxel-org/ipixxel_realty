@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { SuperAdminGuard } from '../../common/guards/super-admin.guard';
 import { AddEmbedDomainDto } from './dto/form-embed.dto';
@@ -37,10 +29,5 @@ export class AdminFormEmbedController {
   @Post(':domainId/verify')
   verify(@Param('id') id: string, @Param('domainId') domainId: string) {
     return this.service.verify(null, id, domainId);
-  }
-
-  @Delete(':domainId')
-  remove(@Param('id') id: string, @Param('domainId') domainId: string) {
-    return this.service.remove(null, id, domainId);
   }
 }

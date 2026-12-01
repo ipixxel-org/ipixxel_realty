@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -27,7 +27,6 @@ import {
 } from './embed-domain-verifier';
 import type { EmbedSessionDto } from './dto/form-embed.dto';
 
-const MAX_DOMAINS_PER_FORM = 20;
 const VERIFY_COOLDOWN_MS = 10_000;
 
 // When neither abc.com nor www.abc.com has the file, report the failure that
@@ -64,8 +63,21 @@ function failureMessage(
 }
 
 /**
- * Outside websites a form may be embedded on, and the public checks an
- * embedded form goes through. `owner` is the caller's orgId, or null for the
+ * The secret in a form's verification file. It includes the form and domain,
+ * so every form has its own file, even when two forms use the same website.
+ */
+function fileSecret(
+  row: Pick<FormEmbedDomain, 'formId' | 'domain' | 'token'>,
+): string {
+  return createHash('sha256')
+    .update(`${row.formId}:${row.domain}:${row.token}`)
+    .digest('hex');
+}
+
+/**
+ * The one outside website a form may be embedded on, and the public checks an
+ * embedded form goes through. A form's website can't be changed or removed
+ * once added; it goes when the form is deleted. `owner` is the caller's orgId, or null for the
  * Super Admin console — every query is scoped by it, as in FormsService.
  */
 @Injectable()
@@ -88,49 +100,52 @@ export class FormEmbedService {
     return rows.map((row) => this.toView(row));
   }
 
+  /** Each form's website, for the forms list. */
+  async listAll(owner: string | null) {
+    const rows = await this.prisma.formEmbedDomain.findMany({
+      where: { orgId: owner },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map((row) => ({
+      formId: row.formId,
+      domain: row.domain,
+      verified: this.isVerified(row),
+    }));
+  }
+
   async add(owner: string | null, formId: string, input: string) {
     await this.assertForm(owner, formId);
     const parsed = parseEmbedDomain(input);
     if ('error' in parsed) throw new BadRequestException(parsed.error);
     const { domain } = parsed;
 
-    const count = await this.prisma.formEmbedDomain.count({
-      where: { formId },
-    });
-    if (count >= MAX_DOMAINS_PER_FORM) {
-      throw new BadRequestException(
-        `A form can have up to ${MAX_DOMAINS_PER_FORM} websites. Remove one to add another.`,
-      );
-    }
-
-    // Same owner + domain = same file, so it only has to be uploaded once.
-    // Never shared between owners: each must prove control of the site itself.
-    const sibling = await this.prisma.formEmbedDomain.findFirst({
-      where: { orgId: owner, domain },
-      orderBy: { createdAt: 'asc' },
-      select: { token: true },
-    });
-    try {
-      const row = await this.prisma.formEmbedDomain.create({
+    const row = await this.prisma.$transaction(async (tx) => {
+      // Locks the form, so two requests at once can't each add a website.
+      await tx.$queryRaw`SELECT "id" FROM "templates"."lead_forms" WHERE "id" = ${formId} FOR UPDATE`;
+      const existing = await tx.formEmbedDomain.findFirst({
+        where: { formId },
+        select: { domain: true },
+      });
+      if (existing) {
+        throw new ConflictException(
+          `This form already has a website (${existing.domain}). Each form can have only one, so use another form for ${domain}.`,
+        );
+      }
+      return tx.formEmbedDomain.create({
         data: {
           formId,
           orgId: owner,
           domain,
-          token: sibling?.token ?? randomBytes(32).toString('hex'),
+          token: randomBytes(32).toString('hex'),
         },
       });
-      return this.toView(row);
-    } catch (e) {
-      if ((e as { code?: string }).code === 'P2002') {
-        throw new ConflictException(`${domain} is already added to this form.`);
-      }
-      throw e;
-    }
+    });
+    return this.toView(row);
   }
 
   async file(owner: string | null, formId: string, domainId: string) {
     const row = await this.getRow(owner, formId, domainId);
-    return verificationFile(row.token);
+    return verificationFile(fileSecret(row));
   }
 
   async verify(owner: string | null, formId: string, domainId: string) {
@@ -157,15 +172,16 @@ export class FormEmbedService {
       );
     }
 
+    const secret = fileSecret(row);
     const hosts = [row.domain, `www.${row.domain}`];
     const checks = await Promise.all(
-      hosts.map((host) => this.checkHost(host, row.token)),
+      hosts.map((host) => this.checkHost(host, secret)),
     );
     const verifiedHosts = hosts.filter((_, i) => checks[i].ok);
 
     if (verifiedHosts.length === 0) {
       // An already verified website stays verified: a short outage during
-      // "Check again" must not stop its leads. Removing it is explicit.
+      // "Check again" must not stop its leads.
       const reasons = checks.flatMap((c) => (c.ok ? [] : [c.reason]));
       const reason =
         FAILURE_PRIORITY.find((r) => reasons.includes(r)) ?? 'unreachable';
@@ -174,26 +190,18 @@ export class FormEmbedService {
         failureMessage(
           reason,
           at ?? row.domain,
-          verificationFile(row.token).fileName,
+          verificationFile(secret).fileName,
         ),
       );
     }
 
-    // updateMany: the website may have been removed during the download.
+    // updateMany: the form may have been deleted during the download.
     const saved = await this.prisma.formEmbedDomain.updateMany({
       where: { id: row.id, formId, orgId: owner },
       data: { verifiedHosts, verifiedAt: new Date() },
     });
     if (saved.count === 0) throw new NotFoundException('Website not found');
     return this.toView(await this.getRow(owner, formId, domainId));
-  }
-
-  async remove(owner: string | null, formId: string, domainId: string) {
-    const row = await this.getRow(owner, formId, domainId);
-    await this.prisma.formEmbedDomain.deleteMany({
-      where: { id: row.id, formId, orgId: owner },
-    });
-    return { deleted: true };
   }
 
   // --- Public side ---
@@ -282,13 +290,17 @@ export class FormEmbedService {
     return row;
   }
 
-  /** Never includes the token; only the file download does. */
+  private isVerified(row: FormEmbedDomain) {
+    return row.verifiedAt !== null && row.verifiedHosts.length > 0;
+  }
+
+  /** Never includes the secret; only the file download does. */
   private toView(row: FormEmbedDomain) {
     return {
       id: row.id,
       domain: row.domain,
-      fileName: verificationFile(row.token).fileName,
-      verified: row.verifiedAt !== null && row.verifiedHosts.length > 0,
+      fileName: verificationFile(fileSecret(row)).fileName,
+      verified: this.isVerified(row),
       verifiedHosts: row.verifiedHosts,
       verifiedAt: row.verifiedAt,
       lastCheckedAt: row.lastCheckedAt,
