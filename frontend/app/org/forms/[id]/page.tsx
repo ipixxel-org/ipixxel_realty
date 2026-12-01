@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { FormDesigner } from "@/components/superadmin/forms/FormDesigner";
-import { getFormDef, saveFormDef } from "@/lib/openpage/forms-backend";
+import { useSaveForm } from "@/components/forms/FormNotice";
+import { getFormDef } from "@/lib/openpage/forms-backend";
 import { DynamicLeadForm } from "@/components/openpage/dynamic-lead-form";
 import { useAuth } from "@/lib/auth-context";
 // FormDesigner's builder chrome is styled under `.superadmin` (fb-* rules in
@@ -21,13 +22,7 @@ export default function OrgFormEditorPage() {
   const canEdit = hasPermission("forms", "edit");
   const [form, setForm] = useState<Awaited<ReturnType<typeof getFormDef>> | null>(null);
   const [missing, setMissing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-
-  const notify = (m: string) => {
-    setToast(m);
-    setTimeout(() => setToast(null), 2800);
-  };
+  const { save, saving, notice } = useSaveForm("org", "/org/forms");
 
   useEffect(() => {
     const id = params.id;
@@ -36,20 +31,6 @@ export default function OrgFormEditorPage() {
       .then(setForm)
       .catch(() => setMissing(true));
   }, [params.id]);
-
-  async function handleSave() {
-    if (!form || !params.id || saving) return;
-    setSaving(true);
-    try {
-      const saved = await saveFormDef("org", params.id, form);
-      setForm(saved);
-      notify("Form saved");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Failed to save form.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   if (missing) {
     return (
@@ -88,18 +69,14 @@ export default function OrgFormEditorPage() {
         <FormDesigner
           form={form}
           onChange={(next) => setForm((prev) => ({ ...next, backendId: prev?.backendId ?? "" }))}
-          onSave={() => void handleSave()}
+          onSave={() => void save(params.id, form)}
           backHref="/org/forms"
           backLabel="Back to Lead Forms"
           isSaving={saving}
         />
       </div>
 
-      {toast ? (
-        <div style={{ position: "fixed", right: 20, bottom: 20, zIndex: 500 }}>
-          <div className="card" style={{ padding: "12px 16px", boxShadow: "var(--sh-lg)" }}>{toast}</div>
-        </div>
-      ) : null}
+      {notice}
     </>
   );
 }

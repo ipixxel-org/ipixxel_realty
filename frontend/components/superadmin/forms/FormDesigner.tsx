@@ -294,10 +294,7 @@ export function FormDesigner({
           <button
             type="button"
             className="fb-btn-save"
-            onClick={() => {
-              onSave();
-              toast.success("Form saved successfully");
-            }}
+            onClick={onSave}
             disabled={isSaving}
           >
             <Save size={14} />

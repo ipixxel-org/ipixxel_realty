@@ -8,6 +8,7 @@ import { PublicFormsController } from './public-forms.controller';
 import { OrgFormEmbedController } from './org-form-embed.controller';
 import { AdminFormEmbedController } from './admin-form-embed.controller';
 import { FormEmbedService } from './form-embed.service';
+import { FormUsageService } from './form-usage.service';
 import { FormsService } from './forms.service';
 
 @Module({
@@ -22,6 +23,7 @@ import { FormsService } from './forms.service';
   providers: [
     FormsService,
     FormEmbedService,
+    FormUsageService,
     OrgApprovedGuard,
     PermissionGuard,
   ],

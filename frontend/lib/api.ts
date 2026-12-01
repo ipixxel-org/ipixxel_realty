@@ -106,6 +106,7 @@ import type {
   CreateOrgUserInput,
   OrgUser,
   FormEmbedDomain,
+  FormPage,
   FormWebsite,
   LeadFormRecord,
   CreateFormInput,
@@ -466,6 +467,11 @@ function embedDomainPath(scope: FormScope, formId: string, domainId?: string): s
 /** Every form's external website, for the forms list. */
 export async function listFormWebsites(scope: FormScope): Promise<FormWebsite[]> {
   return apiFetch<FormWebsite[]>(`${formPath(scope)}/embed-domains/all`);
+}
+
+/** The organisation's landing pages that use each form. Unused forms are left out. */
+export async function listFormPages(): Promise<{ formId: string; pages: FormPage[] }[]> {
+  return apiFetch(`${formPath("org")}/page-usage`);
 }
 
 export async function listEmbedDomains(scope: FormScope, formId: string): Promise<FormEmbedDomain[]> {

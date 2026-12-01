@@ -517,7 +517,7 @@ describe("website shown on each form", () => {
     expect(calls[0].url).toBe("/api/org/forms/embed-domains/all");
     expect(screen.getByTestId("f1")).toHaveTextContent("abc.comVerified");
     expect(screen.getByTestId("f2")).toHaveTextContent("xyz.comNot verified");
-    expect(screen.getByTestId("f3")).toHaveTextContent("No external website");
+    expect(screen.getByTestId("f3")).toHaveTextContent("No external page");
 
     verified = true;
     fireEvent.click(screen.getByText("reload"));

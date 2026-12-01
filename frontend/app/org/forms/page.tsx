@@ -32,6 +32,8 @@ import { useAuth } from "@/lib/auth-context";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
+import { FormSavedNotice } from "@/components/forms/FormNotice";
+import { FormPagesLabel, useFormPages, type FormPages } from "@/components/forms/FormPages";
 import { FormWebsiteLabel, useFormWebsites, type FormWebsites } from "@/components/forms/FormWebsite";
 import {
   createFormDef,
@@ -85,6 +87,7 @@ export default function OrgFormsPage() {
   const canEdit = hasPermission("forms", "edit");
   const canDelete = hasPermission("forms", "delete");
   const { websites, reload: reloadWebsites } = useFormWebsites("org", canView);
+  const formPages = useFormPages(canView);
 
   function refresh(quiet = false) {
     if (!canView) return;
@@ -202,6 +205,7 @@ export default function OrgFormsPage() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, paddingBottom: 60 }}>
+      <FormSavedNotice scope="org" />
       {/* Header */}
       <div
         className="reveal in"
@@ -709,8 +713,13 @@ export default function OrgFormsPage() {
                           {form.description}
                         </div>
                       )}
-                      <div style={{ marginTop: 6, paddingLeft: 16 }}>
+                      <div style={{ marginTop: 6, paddingLeft: 16, display: "flex", flexDirection: "column", gap: 6 }}>
                         <FormWebsiteLabel websites={websites} formId={form.backendId} />
+                        <FormPagesLabel
+                          pages={formPages}
+                          formId={form.backendId}
+                          formName={form.name || "Untitled form"}
+                        />
                       </div>
                     </td>
                     <td>
@@ -820,6 +829,7 @@ export default function OrgFormsPage() {
               key={form.backendId}
               form={form}
               websites={websites}
+              formPages={formPages}
               onEmbed={() => setEmbedFor(form)}
               onDuplicate={canCreate ? () => duplicate(form.backendId) : undefined}
               onDelete={canDelete ? () => setDeleteFor(form) : undefined}
@@ -896,6 +906,7 @@ export default function OrgFormsPage() {
 function OrgVisualFormCard({
   form,
   websites,
+  formPages,
   onEmbed,
   onDuplicate,
   onDelete,
@@ -904,6 +915,7 @@ function OrgVisualFormCard({
 }: {
   form: BackedForm;
   websites: FormWebsites | null;
+  formPages: FormPages | null;
   onEmbed: () => void;
   // Omitted handlers hide their menu item (the user lacks that permission).
   onDuplicate?: () => void;
@@ -1038,7 +1050,10 @@ function OrgVisualFormCard({
           </div>
         </div>
 
-        <FormWebsiteLabel websites={websites} formId={form.backendId} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <FormWebsiteLabel websites={websites} formId={form.backendId} />
+          <FormPagesLabel pages={formPages} formId={form.backendId} formName={form.name || "Untitled form"} />
+        </div>
 
         {/* Blueprint Field Chips Container */}
         <div
