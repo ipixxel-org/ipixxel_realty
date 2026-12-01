@@ -76,9 +76,10 @@ function fileSecret(
 
 /**
  * The one outside website a form may be embedded on, and the public checks an
- * embedded form goes through. A form's website can't be changed or removed
- * once added; it goes when the form is deleted. `owner` is the caller's orgId, or null for the
- * Super Admin console — every query is scoped by it, as in FormsService.
+ * embedded form goes through. A website can be deleted (to add another one)
+ * only until it's verified; after that it goes when the form is deleted.
+ * `owner` is the caller's orgId, or null for the Super Admin console — every
+ * query is scoped by it, as in FormsService.
  */
 @Injectable()
 export class FormEmbedService {
@@ -151,6 +152,10 @@ export class FormEmbedService {
   async verify(owner: string | null, formId: string, domainId: string) {
     const row = await this.getRow(owner, formId, domainId);
 
+    // Verified once, for good: checking again could only drop a working
+    // address. A click from an old open tab just gets the current state.
+    if (this.isVerified(row)) return this.toView(row);
+
     // Claimed in one update, so parallel clicks can't get past the limit.
     const now = new Date();
     const claimed = await this.prisma.formEmbedDomain.updateMany({
@@ -180,8 +185,6 @@ export class FormEmbedService {
     const verifiedHosts = hosts.filter((_, i) => checks[i].ok);
 
     if (verifiedHosts.length === 0) {
-      // An already verified website stays verified: a short outage during
-      // "Check again" must not stop its leads.
       const reasons = checks.flatMap((c) => (c.ok ? [] : [c.reason]));
       const reason =
         FAILURE_PRIORITY.find((r) => reasons.includes(r)) ?? 'unreachable';
@@ -202,6 +205,23 @@ export class FormEmbedService {
     });
     if (saved.count === 0) throw new NotFoundException('Website not found');
     return this.toView(await this.getRow(owner, formId, domainId));
+  }
+
+  /** Deletes a website that isn't verified yet, so another can be added. */
+  async remove(owner: string | null, formId: string, domainId: string) {
+    await this.getRow(owner, formId, domainId);
+    // Checked in the delete itself: it may be verified at the same moment.
+    const deleted = await this.prisma.formEmbedDomain.deleteMany({
+      where: { id: domainId, formId, orgId: owner, verifiedAt: null },
+    });
+    if (deleted.count === 0) {
+      // Not found if it was deleted meanwhile; otherwise it's verified.
+      await this.getRow(owner, formId, domainId);
+      throw new ConflictException(
+        "This website is already verified, so it can't be deleted.",
+      );
+    }
+    return { deleted: true };
   }
 
   // --- Public side ---

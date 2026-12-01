@@ -495,6 +495,15 @@ export async function verifyEmbedDomain(
   return apiFetch<FormEmbedDomain>(`${embedDomainPath(scope, formId, domainId)}/verify`, { method: "POST" });
 }
 
+/** Only works until the website is verified. */
+export async function deleteEmbedDomain(
+  scope: FormScope,
+  formId: string,
+  domainId: string,
+): Promise<{ deleted: boolean }> {
+  return apiFetch<{ deleted: boolean }>(embedDomainPath(scope, formId, domainId), { method: "DELETE" });
+}
+
 export async function getForm(scope: FormScope, id: string): Promise<LeadFormRecord> {
   return apiFetch<LeadFormRecord>(`${formPath(scope)}/${id}`);
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { Check, CheckCircle2, Clock, Copy, Download, Globe, RefreshCw } from "lucide-react";
+import { Check, CheckCircle2, Clock, Copy, Download, Globe, RefreshCw, Trash2 } from "lucide-react";
 import {
+  ApiError,
   addEmbedDomain,
+  deleteEmbedDomain,
   getEmbedDomainFile,
   listEmbedDomains,
   verifyEmbedDomain,
@@ -77,8 +79,9 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 /**
  * Forms → Embed, for organisations and the Super Admin. A form has one
- * external website, which can't be changed or removed. Its code appears only
- * once the website is verified. The server enforces all of this too.
+ * external website. Until it's verified, it can be deleted to add another;
+ * after that it's final, and its code appears. The server enforces all of
+ * this too.
  */
 export function EmbedCodePanel({
   scope,
@@ -89,7 +92,7 @@ export function EmbedCodePanel({
   scope: FormScope;
   form: BackedForm;
   canEdit: boolean;
-  /** A website was added or verified. */
+  /** A website was added, verified or deleted. */
   onChange?: () => void;
 }) {
   const formId = form.backendId;
@@ -127,6 +130,15 @@ export function EmbedCodePanel({
       await action();
     } catch (e) {
       setError({ at, text: errorText(e) });
+      // Changed in another tab or by someone else: show how it is now.
+      if (e instanceof ApiError && (e.status === 404 || e.status === 409)) {
+        try {
+          setDomains(await listEmbedDomains(scope, formId));
+          onChange?.();
+        } catch {
+          /* the error above is still shown */
+        }
+      }
     } finally {
       setBusy(null);
     }
@@ -157,8 +169,17 @@ export function EmbedCodePanel({
       onChange?.();
     });
 
+  const remove = (d: FormEmbedDomain) =>
+    run(`delete:${d.id}`, d.id, async () => {
+      await deleteEmbedDomain(scope, formId, d.id);
+      setDomains((list) => (list ?? []).filter((x) => x.id !== d.id));
+      onChange?.();
+    });
+
+  // An error about a website that's no longer listed goes to the panel.
+  const errorAt = error && (domains ?? []).some((d) => d.id === error.at) ? error.at : "form";
   const alert = (at: string) =>
-    error?.at === at ? (
+    error && errorAt === at ? (
       <div className="form-alert" role="alert">
         {error.text}
       </div>
@@ -193,7 +214,7 @@ export function EmbedCodePanel({
               </button>
             </div>
             <p style={{ ...muted, color: "#b45309" }}>
-              Check the spelling: you can&apos;t change or remove the website after you add it.
+              Check the spelling. You can delete the website and add another one only until it&apos;s verified.
             </p>
           </form>
         ) : null}
@@ -225,8 +246,7 @@ export function EmbedCodePanel({
 
             {d.verified ? (
               <p style={muted}>
-                Works on: <strong>{d.verifiedHosts.join(", ")}</strong>. Keep the file on your website. If it&apos;s
-                also available on another version of the address (with or without www), check again to add that one.
+                Works on: <strong>{d.verifiedHosts.join(", ")}</strong>
               </p>
             ) : (
               <ol style={{ ...muted, paddingLeft: 20, listStyle: "decimal" }}>
@@ -242,27 +262,51 @@ export function EmbedCodePanel({
                   <a href={`https://${d.domain}/${d.fileName}`} target="_blank" rel="noopener noreferrer">
                     https://{d.domain}/{d.fileName}
                   </a>{" "}
-                  shows the file&apos;s text, then click Verify.
+                  shows the file&apos;s text. If your website also opens with www, check{" "}
+                  <a href={`https://www.${d.domain}/${d.fileName}`} target="_blank" rel="noopener noreferrer">
+                    the www address
+                  </a>{" "}
+                  too. The form works only where the file is found, and you can&apos;t add an address later.
                 </li>
+                <li>Click Verify. After that, you can&apos;t change or delete the website.</li>
               </ol>
             )}
 
-            <div style={row}>
-              <button type="button" className="btn btn-sm" disabled={busy !== null} onClick={() => void download(d)}>
-                <Download size={13} /> Download file
-              </button>
-              {canEdit ? (
-                <button
-                  type="button"
-                  className={d.verified ? "btn btn-sm" : "btn btn-sm btn-primary"}
-                  disabled={busy !== null}
-                  onClick={() => void verify(d)}
-                >
-                  <RefreshCw size={13} />{" "}
-                  {busy === `verify:${d.id}` ? "Checking…" : d.verified ? "Check again" : "Verify"}
+            {!d.verified && canEdit ? (
+              <p style={muted}>
+                Wrong website? Delete it and add the right one. You&apos;ll need to download and upload a new file, even
+                if you add the same website again.
+              </p>
+            ) : null}
+
+            {!d.verified ? (
+              <div style={row}>
+                <button type="button" className="btn btn-sm" disabled={busy !== null} onClick={() => void download(d)}>
+                  <Download size={13} /> Download file
                 </button>
-              ) : null}
-            </div>
+                {canEdit ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      disabled={busy !== null}
+                      onClick={() => void verify(d)}
+                    >
+                      <RefreshCw size={13} /> {busy === `verify:${d.id}` ? "Checking…" : "Verify"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ color: "#dc2626" }}
+                      disabled={busy !== null}
+                      onClick={() => void remove(d)}
+                    >
+                      <Trash2 size={13} /> {busy === `delete:${d.id}` ? "Deleting…" : "Delete"}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             {alert(d.id)}
           </div>
         ))}
