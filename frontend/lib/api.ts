@@ -478,10 +478,19 @@ export async function listEmbedDomains(scope: FormScope, formId: string): Promis
   return apiFetch<FormEmbedDomain[]>(embedDomainPath(scope, formId));
 }
 
-export async function addEmbedDomain(scope: FormScope, formId: string, domain: string): Promise<FormEmbedDomain> {
+/**
+ * `useVerified`: the website is already verified for another of the owner's
+ * forms, so this form gets it verified at once, with no new file.
+ */
+export async function addEmbedDomain(
+  scope: FormScope,
+  formId: string,
+  domain: string,
+  useVerified = false,
+): Promise<FormEmbedDomain> {
   return apiFetch<FormEmbedDomain>(embedDomainPath(scope, formId), {
     method: "POST",
-    body: JSON.stringify({ domain }),
+    body: JSON.stringify(useVerified ? { domain, useVerified: true } : { domain }),
   });
 }
 

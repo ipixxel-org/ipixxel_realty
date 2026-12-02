@@ -4,6 +4,14 @@ export class AddEmbedDomainDto {
   @IsString()
   @MaxLength(300)
   domain!: string;
+
+  /**
+   * The website is already verified for another of the owner's forms: reuse
+   * that verification instead of uploading a new file.
+   */
+  @IsOptional()
+  @IsBoolean()
+  useVerified?: boolean;
 }
 
 export class EmbedSessionDto {

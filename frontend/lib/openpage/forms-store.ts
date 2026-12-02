@@ -149,7 +149,8 @@ export function findFormById(id: string, forms?: FormDefinition[]): FormDefiniti
 
 // Code for outside websites. `formId` is the saved form's row id (not
 // embed.id): it's the only id the server accepts on a verified website.
-// referrerpolicy tells the form which website it's on (never the full URL).
+// referrerpolicy sends the page's address (never on https -> http), so the
+// form knows which website and page it's on, for the lead's attribution.
 
 export function embedSnippet(formId: string, origin?: string): string {
   const base = origin ?? (typeof window !== "undefined" ? window.location.origin : "");
@@ -158,6 +159,9 @@ export function embedSnippet(formId: string, origin?: string): string {
 
 export function iframeSnippet(formId: string, origin?: string): string {
   const base = origin ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return `<iframe src="${base}/embed/form/${formId}" title="Enquiry form" referrerpolicy="origin" style="width:100%;min-height:720px;border:0"></iframe>`;
+  return `<iframe src="${base}/embed/form/${formId}" title="Enquiry form" referrerpolicy="no-referrer-when-downgrade" style="width:100%;min-height:720px;border:0"></iframe>`;
 }
 
+export function shortcodeSnippet(formId: string): string {
+  return `[prestate-form id="${formId}"]`;
+}

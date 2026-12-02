@@ -109,6 +109,54 @@ function comparableName(name: string | null | undefined): string {
  * `captureChannel` ('hosted_form' = one of our own pages or a direct link);
  * older ones are recognised by the embed iframe URL.
  */
+/**
+ * A form embedded on an outside website: the website itself (its Landing Page
+ * URL), and the page on it the form is on (its Referrer). The page is what the
+ * browser reported, kept only when it's on that same website; otherwise the
+ * website's home page. Never the embed iframe's own address.
+ */
+export function externalEmbedUrls(
+  origin: string,
+  reported: unknown,
+): { site: string; page: string } {
+  let page = `${origin}/`;
+  if (typeof reported === 'string' && reported.length <= 2000) {
+    try {
+      const url = new URL(reported.trim());
+      if (url.origin === origin) {
+        url.hash = '';
+        page = url.href;
+      }
+    } catch {
+      /* not a URL: the home page */
+    }
+  }
+  return { site: origin, page };
+}
+
+/**
+ * Lead Center's External Page column: the outside page an embedded form was
+ * on. Older leads only have the website (their landing URL is the embed's
+ * own address, so it's never used).
+ */
+function externalEmbedPage(
+  data: unknown,
+  referrer?: string | null,
+): string | null {
+  const d =
+    data && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : {};
+  for (const value of [referrer, d.referrer]) {
+    if (typeof value === 'string' && /^https?:\/\//i.test(value.trim())) {
+      return value.trim();
+    }
+  }
+  return typeof d.embedHost === 'string' && d.embedHost
+    ? `https://${d.embedHost}/`
+    : null;
+}
+
 function isExternalEmbedLead(data: unknown, landingPageUrl?: string | null): boolean {
   const d =
     data && typeof data === 'object' && !Array.isArray(data)
@@ -419,6 +467,14 @@ export class LeadsService implements OnModuleInit {
       data.captureChannel =
         embed.placement === 'external' ? 'external_embed' : 'hosted_form';
       if (embed.host) data.embedHost = embed.host;
+      if (embed.origin) {
+        const { site, page } = externalEmbedUrls(embed.origin, data.referrer);
+        delete data.landingPageUrl;
+        delete data['Landing Page URL'];
+        delete data.Referrer;
+        data.landing_page_url = site;
+        data.referrer = page;
+      }
     }
 
     // Promote UTM / ad params from the form blob onto structured columns so
@@ -1842,6 +1898,7 @@ export class LeadsService implements OnModuleInit {
     utmMedium?: string | null;
     utmCampaign?: string | null;
     landingPageUrl?: string | null;
+    referrer?: string | null;
     data: unknown;
     status: string;
     assignedTo?: {
@@ -1857,6 +1914,7 @@ export class LeadsService implements OnModuleInit {
       lead.data && typeof lead.data === 'object' && !Array.isArray(lead.data)
         ? normalizeLeadData(lead.data as Record<string, unknown>)
         : lead.data;
+    const externalEmbed = isExternalEmbedLead(data, lead.landingPageUrl);
 
     return {
       id: lead.id,
@@ -1876,7 +1934,10 @@ export class LeadsService implements OnModuleInit {
       utmMedium: lead.utmMedium ?? null,
       utmCampaign: lead.utmCampaign ?? null,
       landingPageUrl: lead.landingPageUrl ?? null,
-      externalEmbed: isExternalEmbedLead(data, lead.landingPageUrl),
+      externalEmbed,
+      externalPage: externalEmbed
+        ? externalEmbedPage(data, lead.referrer)
+        : null,
       data,
       status: lead.status,
       assignedTo: lead.assignedTo

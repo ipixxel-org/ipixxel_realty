@@ -49,7 +49,9 @@ export class OrgFormEmbedController {
     @Param('id') id: string,
     @Body() dto: AddEmbedDomainDto,
   ) {
-    return this.service.add(orgOf(user), id, dto.domain);
+    return this.service.add(orgOf(user), id, dto.domain, {
+      useVerified: dto.useVerified === true,
+    });
   }
 
   @RequirePermission('forms', 'view', ENFORCE)

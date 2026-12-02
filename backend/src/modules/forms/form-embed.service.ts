@@ -114,7 +114,18 @@ export class FormEmbedService {
     }));
   }
 
-  async add(owner: string | null, formId: string, input: string) {
+  /**
+   * Adds the form's website. With `useVerified`, the website must already be
+   * verified for another of the same owner's forms: this form then gets it
+   * verified straight away, for the same addresses, with no new file. The
+   * owner proved it owns the website once, and nothing else changes.
+   */
+  async add(
+    owner: string | null,
+    formId: string,
+    input: string,
+    { useVerified = false }: { useVerified?: boolean } = {},
+  ) {
     await this.assertForm(owner, formId);
     const parsed = parseEmbedDomain(input);
     if ('error' in parsed) throw new BadRequestException(parsed.error);
@@ -132,12 +143,28 @@ export class FormEmbedService {
           `This form already has a website (${existing.domain}). Each form can have only one, so use another form for ${domain}.`,
         );
       }
+      const reused = useVerified
+        ? await tx.formEmbedDomain.findFirst({
+            // Same owner only: never another organisation's verification.
+            where: { orgId: owner, domain, verifiedAt: { not: null } },
+            orderBy: { verifiedAt: 'asc' },
+            select: { verifiedHosts: true },
+          })
+        : null;
+      if (useVerified && !reused?.verifiedHosts.length) {
+        throw new BadRequestException(
+          `${domain} isn't verified for any of your other forms yet. Untick the box, then add the website and verify it with the file.`,
+        );
+      }
       return tx.formEmbedDomain.create({
         data: {
           formId,
           orgId: owner,
           domain,
           token: randomBytes(32).toString('hex'),
+          ...(reused
+            ? { verifiedHosts: reused.verifiedHosts, verifiedAt: new Date() }
+            : {}),
         },
       });
     });
@@ -229,17 +256,21 @@ export class FormEmbedService {
   /**
    * Origins for the embed page's frame-ancestors header ('self' is always
    * added by the frontend). Empty for a form we can't identify, so nothing
-   * outside can frame it.
+   * outside can frame it. `anyOrigin` (platform forms only) means any
+   * website may frame it.
    */
-  async framePolicy(ref: string): Promise<{ frameAncestors: string[] }> {
+  async framePolicy(
+    ref: string,
+  ): Promise<{ frameAncestors: string[]; anyOrigin?: true }> {
     const resolved = await resolveEmbedRef(this.prisma, ref);
     if (resolved.status !== 'found') return { frameAncestors: [] };
-    const { internal, external } = await embedOrigins(
+    const { internal, external, anyOrigin } = await embedOrigins(
       this.prisma,
       resolved.form,
       resolved.kind,
     );
-    return { frameAncestors: [...internal, ...external] };
+    const frameAncestors = [...internal, ...external];
+    return anyOrigin ? { frameAncestors, anyOrigin: true } : { frameAncestors };
   }
 
   /**

@@ -47,6 +47,11 @@ function leadProject(lead: CrmLead): string {
   return name && name !== "—" ? name : "";
 }
 
+// External Page column: "https://abc.com/index.html" -> "abc.com/index.html".
+function externalPageLabel(url: string): string {
+  return url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+}
+
 // When the lead came in (form submitted / lead created).
 function leadDate(iso: string): { date: string; time: string } | null {
   const d = new Date(iso);
@@ -629,6 +634,9 @@ export default function OrgLeadsPage() {
                       </div>
                     </th>
                     <th>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>EXTERNAL PAGE</div>
+                    </th>
+                    <th>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                         DATE <span style={{ opacity: 0.4, fontSize: 11 }}>⇅</span>
                       </div>
@@ -719,17 +727,14 @@ export default function OrgLeadsPage() {
                         </td>
                         <td>
                           {lead.externalEmbed && !lead.standaloneUnit ? (
-                            <>
-                              <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
-                                {lead.formName?.trim() || project || "Embedded form"}
-                              </div>
-                              <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>
-                                External page
-                                {lead.project?.name && lead.project.name !== lead.formName
-                                  ? ` · ${lead.project.name}`
-                                  : ""}
-                              </div>
-                            </>
+                            project ? (
+                              <>
+                                <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</div>
+                                <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>External page</div>
+                              </>
+                            ) : (
+                              <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>External page</span>
+                            )
                           ) : project ? (
                             <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</span>
                           ) : lead.standaloneUnit ? (
@@ -739,6 +744,26 @@ export default function OrgLeadsPage() {
                               </div>
                               <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>Standalone unit</div>
                             </>
+                          ) : (
+                            <span style={{ color: "#94a3b8" }}>—</span>
+                          )}
+                        </td>
+                        <td style={{ maxWidth: 260 }}>
+                          {lead.externalEmbed && lead.externalPage ? (
+                            <div style={{ fontSize: 13, color: "#0f172a", overflowWrap: "anywhere" }}>
+                              <a
+                                href={lead.externalPage}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={lead.externalPage}
+                                style={{ color: "#0f172a", fontWeight: 500, textDecoration: "none" }}
+                              >
+                                {externalPageLabel(lead.externalPage)}
+                              </a>
+                              {lead.formName?.trim() ? (
+                                <span style={{ color: "#64748b" }}> ({lead.formName.trim()})</span>
+                              ) : null}
+                            </div>
                           ) : (
                             <span style={{ color: "#94a3b8" }}>—</span>
                           )}

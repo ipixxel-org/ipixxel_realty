@@ -30,9 +30,14 @@ export default function EmbedFormPage({ params }: { params: Promise<{ embedId: s
   const [embedId, setEmbedId] = useState<string | null>(null);
   const [form, setForm] = useState<FormDefinition | null>(null);
   const [problem, setProblem] = useState<"blocked" | "missing" | "error" | null>(null);
+  /** In an iframe (on any website)? Null until known. */
+  const [framed, setFramed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    void params.then((p) => setEmbedId(p.embedId));
+    void params.then((p) => {
+      setFramed(window.parent !== window);
+      setEmbedId(p.embedId);
+    });
   }, [params]);
 
   useEffect(() => {
@@ -134,6 +139,10 @@ export default function EmbedFormPage({ params }: { params: Promise<{ embedId: s
     };
   }, [form]);
 
+  // In an iframe, only the form itself ever shows: while loading, and when
+  // the server refuses (e.g. a website that isn't verified), the frame stays
+  // blank. Any website may frame this page; the server decides what opens.
+  if (framed !== false && (!form || !site)) return <div style={{ background: "#fff" }} />;
   if (!embedId)
     return <div style={{ padding: 40, fontFamily: "Inter, sans-serif", color: "#64748b" }}>Loading embed…</div>;
   if (!form && problem !== "missing")

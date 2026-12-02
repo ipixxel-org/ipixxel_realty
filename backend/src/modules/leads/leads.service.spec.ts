@@ -147,6 +147,44 @@ describe('LeadsService', () => {
         { assignedToId: null, projectId: { in: ['proj-5'] } },
       ]);
     });
+
+    it('gives external embed leads their outside page, and nobody else one', async () => {
+      const row = (over: Record<string, unknown>) => ({
+        id: 'l',
+        orgId: 'org-1',
+        formName: 'Site visit',
+        source: 'website',
+        status: 'new',
+        createdAt: new Date(),
+        assignedTo: null,
+        project: null,
+        ...over,
+      });
+      prisma.lead.findMany.mockResolvedValue([
+        row({
+          id: 'new',
+          referrer: 'https://abc.com/index.html',
+          data: { embedFormId: 'f', captureChannel: 'external_embed', embedHost: 'abc.com' },
+        }),
+        // Before pages were recorded: only the website.
+        row({
+          id: 'old',
+          landingPageUrl: 'https://app.test/embed/form/f',
+          referrer: null,
+          data: { embedFormId: 'f', captureChannel: 'external_embed', embedHost: 'abc.com' },
+        }),
+        row({ id: 'hosted', referrer: 'https://google.com/', data: { captureChannel: 'hosted_form' } }),
+      ]);
+      prisma.lead.count.mockResolvedValue(3);
+
+      const result = await service.list('org-1', actor());
+      const byId = Object.fromEntries(result.data.map((l) => [l.id, l.externalPage]));
+      expect(byId).toEqual({
+        new: 'https://abc.com/index.html',
+        old: 'https://abc.com/',
+        hosted: null,
+      });
+    });
   });
 
   describe('createFromPublic', () => {
@@ -528,6 +566,52 @@ describe('LeadsService', () => {
           captureChannel: 'hosted_form',
         });
         expect(saved.data).not.toHaveProperty('embedHost');
+      });
+
+      it('saves the outside website as the landing URL and its page as the referrer', async () => {
+        const iframe = 'https://app.ipixxelos.com/embed/form/form-1';
+        await service.createFromPublic({
+          landingPageId: 'embed_form-1',
+          embedToken: embedToken('https://abc.com'),
+          data: {
+            ...data,
+            landing_page_url: iframe,
+            landingPageUrl: iframe,
+            referrer: 'https://abc.com/offers/index.html?utm_source=x#form',
+          },
+        });
+        const saved = prisma.lead.create.mock.calls[0][0].data;
+        expect(saved.landingPageUrl).toBe('https://abc.com');
+        expect(saved.referrer).toBe('https://abc.com/offers/index.html?utm_source=x');
+        expect(saved.data.landing_page_url).toBe('https://abc.com');
+        expect(saved.data).not.toHaveProperty('landingPageUrl');
+      });
+
+      it.each([
+        ['another website', 'https://evil.com/page.html'],
+        ['the embed itself', 'https://app.ipixxelos.com/embed/form/form-1'],
+        ['nothing', undefined],
+        ['junk', 'not a url'],
+      ])('falls back to the website home page when the referrer is %s', async (_n, referrer) => {
+        await service.createFromPublic({
+          landingPageId: 'embed_form-1',
+          embedToken: embedToken('https://abc.com'),
+          data: { ...data, ...(referrer ? { referrer } : {}) },
+        });
+        const saved = prisma.lead.create.mock.calls[0][0].data;
+        expect(saved.landingPageUrl).toBe('https://abc.com');
+        expect(saved.referrer).toBe('https://abc.com/');
+      });
+
+      it('leaves landing URL and referrer alone on our own pages', async () => {
+        await service.createFromPublic({
+          landingPageId: 'embed_form-1',
+          embedToken: embedToken('direct'),
+          data: { ...data, landing_page_url: 'https://app.test/embed/form/form-1', referrer: 'https://google.com/' },
+        });
+        const saved = prisma.lead.create.mock.calls[0][0].data;
+        expect(saved.landingPageUrl).toBe('https://app.test/embed/form/form-1');
+        expect(saved.referrer).toBe('https://google.com/');
       });
 
       it('drops embed labels faked on a normal landing page lead', async () => {

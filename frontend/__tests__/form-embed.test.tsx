@@ -7,7 +7,6 @@ import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
 import { FormWebsiteLabel, useFormWebsites } from "@/components/forms/FormWebsite";
 import { DynamicLeadForm } from "@/components/openpage/dynamic-lead-form";
 import EmbedFormPage from "@/app/embed/form/[embedId]/page";
-import { embedFramePolicy, embedRefFromPath, frameAncestors } from "@/lib/openpage/embed-policy";
 import { EmbedTokenProvider, embedParent } from "@/lib/openpage/embed-session";
 import { embedSnippet, iframeSnippet, newFormDefinition, saveFormLibrary } from "@/lib/openpage/forms-store";
 import type { BackedForm } from "@/lib/openpage/forms-backend";
@@ -83,53 +82,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("frame-ancestors header", () => {
-  it("always allows our own pages, plus exact origins only", () => {
-    expect(frameAncestors([], true)).toBe("frame-ancestors 'self'");
-    expect(frameAncestors(["https://abc.com", "https://abc.com", "https://www.abc.com"], true)).toBe(
-      "frame-ancestors 'self' https://abc.com https://www.abc.com",
-    );
-  });
-
-  it("drops anything that could widen or break the header", () => {
-    const bad = ["*", "https://*", "https://*.abc.com", "https:", "data:", "https://a.com; script-src *", "https://a.com b", "https://a.com/x", "https://a.com\n", 5, null];
-    expect(frameAncestors(bad, true)).toBe("frame-ancestors 'self'");
-    expect(frameAncestors("https://abc.com", true)).toBe("frame-ancestors 'self'");
-  });
-
-  it("allows http only for localhost, and only in development", () => {
-    const origins = ["http://abc.com", "http://localhost:3001", "http://sky.localhost:3001"];
-    expect(frameAncestors(origins, true)).toBe("frame-ancestors 'self'");
-    expect(frameAncestors(origins, false)).toBe("frame-ancestors 'self' http://localhost:3001 http://sky.localhost:3001");
-  });
-
-  it("reads the form ref from the path", () => {
-    expect(embedRefFromPath(`/embed/form/${ROW_ID}`)).toBe(ROW_ID);
-    expect(embedRefFromPath("/embed/form/a%2Fb")).toBe("a/b");
-    for (const path of ["/embed/form", "/embed/form/a/b", "/embed/form/%E0%A4%A", "/embed/other/x"]) {
-      expect(embedRefFromPath(path)).toBeNull();
-    }
-  });
-
-  it("allows only our own pages when the backend gives no clear answer", async () => {
-    mockApi(() => ({ status: 500, body: { frameAncestors: ["https://abc.com"] } }));
-    expect(await embedFramePolicy(ROW_ID)).toBe("frame-ancestors 'self'");
-    mockApi(() => ({ body: null }));
-    expect(await embedFramePolicy(ROW_ID)).toBe("frame-ancestors 'self'");
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
-    expect(await embedFramePolicy(ROW_ID)).toBe("frame-ancestors 'self'");
-  });
-});
-
 describe("proxy", () => {
   const request = (url: string) => new NextRequest(url, { headers: { host: new URL(url).host } });
 
-  it("sets the form's own policy on the embed page and never caches it", async () => {
-    const calls = mockApi(() => ({ body: { frameAncestors: ["https://abc.com"] } }));
+  it("lets any website frame the embed page, so a blocked form is blank space", async () => {
+    const calls = mockApi(() => ({ body: {} }));
     const res = await proxy(request(`http://localhost:3001/embed/form/${ROW_ID}`));
-    expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'self' https://abc.com");
+    expect(res.headers.get("content-security-policy")).toBe("frame-ancestors *");
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(calls[0].url).toMatch(new RegExp(`/public/forms/embed/${ROW_ID}/policy$`));
+    // The server decides when the page opens the form, not this header.
+    expect(calls).toHaveLength(0);
   });
 
   it("leaves other pages and custom domains as they were", async () => {
@@ -145,20 +107,20 @@ describe("proxy", () => {
 });
 
 describe("embed code", () => {
-  it("uses the saved form's id and sends the website's origin", () => {
+  it("uses the saved form's id and sends the page's address", () => {
     const iframe = iframeSnippet(ROW_ID, "https://app.test");
     expect(iframe).toContain(`src="https://app.test/embed/form/${ROW_ID}"`);
-    expect(iframe).toContain('referrerpolicy="origin"');
+    expect(iframe).toContain('referrerpolicy="no-referrer-when-downgrade"');
     expect(embedSnippet(ROW_ID, "https://app.test")).toContain(`data-prestate-form="${ROW_ID}"`);
   });
 
-  it("embed.js sends the origin too", () => {
+  it("embed.js sends the page's address too", () => {
     document.body.innerHTML = `<div data-prestate-form="${ROW_ID}"></div>`;
     const script = readFileSync(join(process.cwd(), "public", "embed.js"), "utf8");
     new Function(script)();
     const iframe = document.querySelector("iframe");
     expect(iframe?.getAttribute("src")).toContain(`/embed/form/${ROW_ID}`);
-    expect(iframe?.referrerPolicy).toBe("origin");
+    expect(iframe?.referrerPolicy).toBe("no-referrer-when-downgrade");
     document.body.innerHTML = "";
   });
 });
@@ -306,7 +268,7 @@ describe("embed page", () => {
   it.each([
     [403, /not available on this page/],
     [500, /couldn't be loaded/],
-  ])("on %i shows a message, not a copy saved in this browser", async (status, message) => {
+  ])("opened directly, on %i shows a message, not a copy saved in this browser", async (status, message) => {
     saveFormLibrary([sampleForm()]);
     mockApi(() => ({ status, body: { message: "x" } }));
     await open("emb-site-visit");
@@ -322,8 +284,23 @@ describe("embed page", () => {
     cleanup();
 
     frameIt();
+    const calls = mockApi(() => ({ status: 404, body: { message: "Form not found" } }));
     await open("emb-site-visit");
-    expect(await screen.findByText(/Form not found for/)).toBeInTheDocument();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(screen.queryByPlaceholderText("Your name")).toBeNull();
+    expect(document.body.textContent).toBe("");
+  });
+
+  it.each([403, 404, 500])("in an iframe, stays blank on %i (e.g. a website that isn't verified)", async (status) => {
+    saveFormLibrary([sampleForm()]);
+    const calls = mockApi(() => ({ status, body: { message: "x" } }));
+    frameIt();
+    await open(ROW_ID);
+    // Blank while loading too.
+    expect(document.body.textContent).toBe("");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await act(async () => {});
+    expect(document.body.textContent).toBe("");
     expect(screen.queryByPlaceholderText("Your name")).toBeNull();
   });
 });
@@ -351,7 +328,7 @@ describe("EmbedCodePanel", () => {
     const onChange = vi.fn();
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit onChange={onChange} />);
     const input = await screen.findByLabelText("Website domain");
-    expect(screen.getByText(/only until it's verified/)).toBeInTheDocument();
+    expect(screen.queryByText(/Check the spelling/)).toBeNull();
     expect(codeShown()).toBe(false);
 
     fireEvent.change(input, { target: { value: " abc.com " } });
@@ -369,9 +346,59 @@ describe("EmbedCodePanel", () => {
     expect(within(card).queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByLabelText("Website domain")).toBeNull();
     expect(codeShown()).toBe(true);
-    expect(document.body.textContent).toContain('referrerpolicy="origin"');
+    expect(document.body.textContent).toContain('referrerpolicy="no-referrer-when-downgrade"');
     // IDs for internal pages are always there.
     expect(screen.getByText("emb-site-visit")).toBeInTheDocument();
+  });
+
+  it("reuses a website verified for another form: code at once, no file", async () => {
+    const calls = mockApi((url, init) =>
+      url === base && init.method === "POST"
+        ? { body: domain({ verified: true, verifiedHosts: ["abc.com", "www.abc.com"] }) }
+        : { body: [] },
+    );
+    const onChange = vi.fn();
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit onChange={onChange} />);
+    fireEvent.change(await screen.findByLabelText("Website domain"), { target: { value: "abc.com" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /already verified for another of my forms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Use verified website" }));
+
+    const card = await screen.findByTestId("embed-domain-abc.com");
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ domain: "abc.com", useVerified: true });
+    expect(within(card).getByText("Verified")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: /Download file|Verify/ })).toBeNull();
+    expect(codeShown()).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows why a website can't be reused under the checkbox, and the normal way still works", async () => {
+    const calls = mockApi((url, init) => {
+      if (url !== base || init.method !== "POST") return { body: [] };
+      const body = JSON.parse(String(init.body)) as { useVerified?: boolean };
+      return body.useVerified
+        ? { status: 400, body: { message: "abc.com isn't verified for any of your other forms yet." } }
+        : { body: domain() };
+    });
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
+    fireEvent.change(await screen.findByLabelText("Website domain"), { target: { value: "abc.com" } });
+    const box = screen.getByRole("checkbox", { name: /already verified for another of my forms/ });
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Use verified website" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("isn't verified for any of your other forms");
+    // Right under the checkbox.
+    expect(box.closest("label")?.nextElementSibling).toBe(alert);
+    expect(codeShown()).toBe(false);
+
+    fireEvent.click(box);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add website" }));
+    const card = await screen.findByTestId("embed-domain-abc.com");
+    expect(within(card).getByText("Not verified")).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([
+      { domain: "abc.com", useVerified: true },
+      { domain: "abc.com" },
+    ]);
   });
 
   it("explains why verification failed, and keeps the code hidden", async () => {

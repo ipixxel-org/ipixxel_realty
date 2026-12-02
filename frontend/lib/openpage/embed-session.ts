@@ -44,7 +44,7 @@ export function embedParent(win: Window = window): { framed: boolean; parentOrig
     /* another website */
   }
 
-  // Elsewhere (Firefox): the embed code's referrerpolicy="origin" sends it.
+  // Elsewhere (Firefox): the embed code's referrerpolicy sends it.
   const referrer = originOf(win.document.referrer);
   return referrer ? { framed: true, parentOrigin: referrer } : { framed: true };
 }
