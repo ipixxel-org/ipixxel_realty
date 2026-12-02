@@ -727,9 +727,13 @@ export default function OrgLeadsPage() {
                         </td>
                         <td>
                           {lead.externalEmbed && !lead.standaloneUnit ? (
-                            project ? (
+                            // Only a project the lead is really linked to: the form's own
+                            // "project" value is often just the form name.
+                            lead.project?.name ? (
                               <>
-                                <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</div>
+                                <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
+                                  {lead.project.name}
+                                </div>
                                 <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>External page</div>
                               </>
                             ) : (
