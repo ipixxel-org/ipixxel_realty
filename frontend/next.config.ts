@@ -51,8 +51,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Which websites may embed a form is decided per form: proxy.ts sets
-        // the frame-ancestors header of /embed routes.
+        // proxy.ts sets the frame-ancestors header of /embed routes; the
+        // server decides per form where the form opens.
         source: "/embed/:path*",
         headers: [
           { key: "Access-Control-Allow-Origin", value: "*" },

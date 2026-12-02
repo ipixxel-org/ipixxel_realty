@@ -227,6 +227,69 @@ describe('FormEmbedService', () => {
       expect(await service.file('org-a', 'form-a', view.id)).toEqual(file);
     });
 
+    describe('reusing a website verified for another form', () => {
+      it('verifies the new form at once, for the same addresses, with no file', async () => {
+        await verified('org-a', 'form-a', 'abc.com', ['www.abc.com']);
+        service.served = {}; // the file isn't needed again
+        const view = await service.add('org-a', 'form-a2', 'https://abc.com/', {
+          useVerified: true,
+        });
+        expect(view).toMatchObject({
+          domain: 'abc.com',
+          verified: true,
+          verifiedHosts: ['www.abc.com'],
+        });
+        // It opens there straight away.
+        await expect(
+          session('form-a2', 'https://www.abc.com'),
+        ).resolves.toBeDefined();
+        await expect(
+          session('form-a2', 'https://abc.com'),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      });
+
+      it.each([
+        ['not added anywhere', async () => {}],
+        [
+          'added but not verified',
+          async () => {
+            await service.add('org-a', 'form-a', 'abc.com');
+          },
+        ],
+        [
+          'verified by another organisation',
+          async () => {
+            await verified('org-b', 'form-b', 'abc.com');
+          },
+        ],
+      ])('refuses a website %s, and adds nothing', async (_name, setup) => {
+        await setup();
+        const before = db.rows().length;
+        await expect(
+          service.add('org-a', 'form-a2', 'abc.com', { useVerified: true }),
+        ).rejects.toThrow(/isn't verified for any of your other forms/);
+        expect(db.rows()).toHaveLength(before);
+        // The normal way still works afterwards.
+        const view = await service.add('org-a', 'form-a2', 'abc.com');
+        expect(view.verified).toBe(false);
+      });
+
+      it("never reuses the Super Admin's verification for an organisation, or the reverse", async () => {
+        await verified(null, 'form-admin', 'abc.com');
+        await expect(
+          service.add('org-a', 'form-a', 'abc.com', { useVerified: true }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      });
+
+      it('still allows only one website per form', async () => {
+        await verified('org-a', 'form-a', 'abc.com');
+        await service.add('org-a', 'form-a2', 'xyz.com');
+        await expect(
+          service.add('org-a', 'form-a2', 'abc.com', { useVerified: true }),
+        ).rejects.toBeInstanceOf(ConflictException);
+      });
+    });
+
     it('allows only the hosts that served the file', async () => {
       const www = await verified('org-a', 'form-a', 'abc.com', ['www.abc.com']);
       expect(www.verified).toBe(true);
@@ -582,6 +645,30 @@ describe('FormEmbedService', () => {
       ).resolves.toBeDefined();
     });
 
+    it('opens a Super Admin form on any website, without verifying one', async () => {
+      for (const ref of ['form-admin', 'emb-admin']) {
+        expect(await service.framePolicy(ref)).toMatchObject({
+          anyOrigin: true,
+        });
+        const { token } = await session(ref, 'https://anysite.com');
+        expect(verifyEmbedToken(token)?.parent).toBe('https://anysite.com');
+        for (const parent of ['null', 'javascript:x', '', undefined]) {
+          await expect(session(ref, parent)).rejects.toBeInstanceOf(
+            ForbiddenException,
+          );
+        }
+      }
+    });
+
+    it('never opens an organisation form on an unverified website', async () => {
+      for (const ref of ['form-a', 'emb-a', 'form-b']) {
+        expect(await service.framePolicy(ref)).not.toHaveProperty('anyOrigin');
+        await expect(
+          session(ref, 'https://anysite.com'),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      }
+    });
+
     it('refuses an old id shared by several organisations', async () => {
       await expect(
         service.openSession('emb-site-visit', { framed: false }, undefined),
@@ -617,6 +704,24 @@ describe('FormEmbedService', () => {
         placement: 'external',
         host: 'abc.com',
       });
+    });
+
+    it('accepts a Super Admin form from any website, as external', async () => {
+      const { token } = await session('form-admin', 'https://anysite.com');
+      expect(await authorize('form-admin', token)).toMatchObject({
+        form: { id: 'form-admin', orgId: null },
+        placement: 'external',
+        host: 'anysite.com',
+      });
+      // An organisation form's token can't be made for an unverified site.
+      const forged = signEmbedToken({
+        formId: 'form-a',
+        kind: 'form',
+        parent: 'https://anysite.com',
+      });
+      await expect(authorize('form-a', forged)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
 
     it('marks our own pages and direct links as internal', async () => {

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { hostname, platformHosts } from "@/lib/platform-hosts";
-import { embedFramePolicy, embedRefFromPath } from "@/lib/openpage/embed-policy";
 
 const PLATFORM_HOSTS = platformHosts();
 
@@ -11,17 +10,16 @@ function isCustomDomain(host: string): boolean {
   return h.includes(".");
 }
 
-export async function proxy(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   if (!isCustomDomain(host)) {
     if (!request.nextUrl.pathname.startsWith("/embed/")) return NextResponse.next();
-    // Each form has its own list of websites that may frame it, so this can't
-    // be a fixed header in next.config.ts, and must never be cached.
+    // Any website may frame the embed page, so a blocked form shows as blank
+    // space rather than the browser's error page. Whether the form opens (and
+    // can be submitted) is decided by the server's embed session, and the page
+    // stays blank when it refuses.
     const response = NextResponse.next();
-    response.headers.set(
-      "Content-Security-Policy",
-      await embedFramePolicy(embedRefFromPath(request.nextUrl.pathname)),
-    );
+    response.headers.set("Content-Security-Policy", "frame-ancestors *");
     response.headers.set("Cache-Control", "no-store");
     return response;
   }

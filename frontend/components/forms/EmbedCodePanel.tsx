@@ -98,6 +98,8 @@ export function EmbedCodePanel({
   const formId = form.backendId;
   const [domains, setDomains] = useState<FormEmbedDomain[] | null>(null);
   const [input, setInput] = useState("");
+  /** Reuse a website already verified for another form (no new file). */
+  const [useVerified, setUseVerified] = useState(false);
   /** What's running: "add", or "<action>:<domain id>". */
   const [busy, setBusy] = useState<string | null>(null);
   /** The last error, shown next to what caused it ("form" = the panel). */
@@ -148,8 +150,8 @@ export function EmbedCodePanel({
     e.preventDefault();
     const domain = input.trim();
     if (!domain) return;
-    void run("add", "form", async () => {
-      const created = await addEmbedDomain(scope, formId, domain);
+    void run("add", useVerified ? "reuse" : "form", async () => {
+      const created = await addEmbedDomain(scope, formId, domain, useVerified);
       setDomains((list) => [...(list ?? []), created]);
       setInput("");
       onChange?.();
@@ -177,7 +179,8 @@ export function EmbedCodePanel({
     });
 
   // An error about a website that's no longer listed goes to the panel.
-  const errorAt = error && (domains ?? []).some((d) => d.id === error.at) ? error.at : "form";
+  const errorAt =
+    error && (error.at === "reuse" || (domains ?? []).some((d) => d.id === error.at)) ? error.at : "form";
   const alert = (at: string) =>
     error && errorAt === at ? (
       <div className="form-alert" role="alert">
@@ -210,12 +213,34 @@ export function EmbedCodePanel({
                 spellCheck={false}
               />
               <button type="submit" className="btn btn-primary" disabled={!input.trim() || busy !== null}>
-                {busy === "add" ? "Adding…" : "Add website"}
+                {busy === "add"
+                  ? useVerified
+                    ? "Checking…"
+                    : "Adding…"
+                  : useVerified
+                    ? "Use verified website"
+                    : "Add website"}
               </button>
             </div>
-            <p style={{ ...muted, color: "#b45309" }}>
-              Check the spelling. You can delete the website and add another one only until it&apos;s verified.
-            </p>
+            <label style={{ ...row, gap: 8, fontSize: 13, cursor: "pointer", alignItems: "flex-start" }}>
+              <input
+                type="checkbox"
+                checked={useVerified}
+                onChange={(e) => {
+                  setUseVerified(e.target.checked);
+                  if (error?.at === "reuse") setError(null);
+                }}
+                style={{ marginTop: 3, accentColor: "#059669" }}
+              />
+              <span>
+                This website is already verified for another of my forms
+                <span style={{ ...muted, display: "block", fontSize: 12.5 }}>
+                  We&apos;ll check it, and if it&apos;s verified, this form gets the code straight away, with no file
+                  to upload.
+                </span>
+              </span>
+            </label>
+            {alert("reuse")}
           </form>
         ) : null}
         {alert("form")}

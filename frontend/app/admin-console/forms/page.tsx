@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Check,
   CheckCircle2,
   Code2,
   Copy,
@@ -33,10 +34,8 @@ import { ListPager, usePagedRows } from "@/components/ui/list-pager";
 import { Reveal } from "@/components/superadmin/reveal";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
 import { FormSavedNotice } from "@/components/forms/FormNotice";
-import { FormWebsiteLabel, useFormWebsites, type FormWebsites } from "@/components/forms/FormWebsite";
-import type { FormDefinition } from "@/lib/openpage/forms-store";
+import { embedSnippet, iframeSnippet, shortcodeSnippet, type FormDefinition } from "@/lib/openpage/forms-store";
 import {
   createFormDef,
   deleteFormDef,
@@ -72,9 +71,10 @@ export default function SuperAdminFormsPage() {
 
   // Modals
   const [embedFor, setEmbedFor] = useState<BackedForm | null>(null);
+  const [embedTab, setEmbedTab] = useState<"html" | "iframe" | "shortcode" | "id">("html");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [deleteFor, setDeleteFor] = useState<BackedForm | null>(null);
   const [busy, setBusy] = useState(false);
-  const { websites, reload: reloadWebsites } = useFormWebsites("admin");
 
   useEffect(() => {
     setLoading(true);
@@ -116,7 +116,6 @@ export default function SuperAdminFormsPage() {
         f.description,
         f.id,
         f.embed?.id,
-        ...(websites?.[f.backendId] ?? []).map((w) => w.domain),
         ...(f.fields ?? []).flatMap((field) => [field.label, field.cssClass, field.type]),
       ]
         .filter(Boolean)
@@ -124,7 +123,7 @@ export default function SuperAdminFormsPage() {
         .toLowerCase();
       return hay.includes(query);
     });
-  }, [forms, websites, q, filter, typeFilter]);
+  }, [forms, q, filter, typeFilter]);
   // 10 per page; the counters and tab counts still use every form.
   const paged = usePagedRows(visible, `${q}|${filter}|${typeFilter}`);
 
@@ -166,10 +165,22 @@ export default function SuperAdminFormsPage() {
     }
   }
 
-  const copySnippet = (text: string) => {
+  const copySnippet = (text: string, key: string) => {
     void navigator.clipboard.writeText(text);
+    setCopiedKey(key);
     toast.success("Copied to clipboard");
+    setTimeout(() => setCopiedKey(null), 2200);
   };
+
+  /** The code shown in the embed modal's current tab. */
+  const embedCode = (form: BackedForm) =>
+    embedTab === "html"
+      ? embedSnippet(form.backendId)
+      : embedTab === "iframe"
+        ? iframeSnippet(form.backendId)
+        : embedTab === "shortcode"
+          ? shortcodeSnippet(form.backendId)
+          : form.embed?.id || form.id;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, paddingBottom: 60 }}>
@@ -691,9 +702,6 @@ export default function SuperAdminFormsPage() {
                           {form.description}
                         </div>
                       )}
-                      <div style={{ marginTop: 6, paddingLeft: 16 }}>
-                        <FormWebsiteLabel websites={websites} formId={form.backendId} />
-                      </div>
                     </td>
                     <td>
                       <span
@@ -703,7 +711,7 @@ export default function SuperAdminFormsPage() {
                           fontSize: 11,
                           cursor: "pointer",
                         }}
-                        onClick={() => copySnippet(form.embed?.id || form.id)}
+                        onClick={() => copySnippet(form.embed?.id || form.id, form.backendId)}
                         title="Click to copy ID"
                       >
                         {form.embed?.id || form.id}
@@ -795,11 +803,10 @@ export default function SuperAdminFormsPage() {
             <VisualFormCard
               key={form.backendId}
               form={form}
-              websites={websites}
               onEmbed={() => setEmbedFor(form)}
               onDuplicate={() => duplicate(form.backendId)}
               onDelete={() => setDeleteFor(form)}
-              onCopyId={() => copySnippet(form.embed?.id || form.id)}
+              onCopyId={() => copySnippet(form.embed?.id || form.id, form.backendId)}
             />
           ))}
         </div>
@@ -811,7 +818,7 @@ export default function SuperAdminFormsPage() {
         open={!!embedFor}
         onClose={() => setEmbedFor(null)}
         title={embedFor ? `Embed “${embedFor.name}”` : "Embed Form"}
-        description="Use this form on your landing pages, or on an external website you've verified."
+        description="Drop this lead form on any landing page or external website."
         size="lg"
         footer={
           <button type="button" className="btn btn-primary" onClick={() => setEmbedFor(null)}>
@@ -820,13 +827,92 @@ export default function SuperAdminFormsPage() {
         }
       >
         {embedFor && (
-          <EmbedCodePanel
-            key={embedFor.backendId}
-            scope="admin"
-            form={embedFor}
-            canEdit
-            onChange={reloadWebsites}
-          />
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Tab switcher */}
+            <div
+              style={{
+                display: "inline-flex",
+                flexWrap: "wrap",
+                alignSelf: "flex-start",
+                background: "var(--surface-2, #f8fafc)",
+                padding: 3,
+                borderRadius: 10,
+                border: "1px solid var(--line-2)",
+              }}
+            >
+              {(
+                [
+                  { id: "html", label: "HTML Script Tag" },
+                  { id: "iframe", label: "iFrame Code" },
+                  { id: "shortcode", label: "React Shortcode" },
+                  { id: "id", label: "Embed ID Only" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setEmbedTab(tab.id)}
+                  aria-pressed={embedTab === tab.id}
+                  style={{
+                    border: "none",
+                    background: embedTab === tab.id ? "var(--surface)" : "transparent",
+                    color: embedTab === tab.id ? "var(--ink)" : "var(--muted)",
+                    fontWeight: embedTab === tab.id ? 700 : 500,
+                    fontSize: 12.5,
+                    padding: "6px 14px",
+                    borderRadius: 8,
+                    cursor: "pointer",
+                    boxShadow: embedTab === tab.id ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Snippet box */}
+            <div style={{ background: "#0f172a", borderRadius: 12, padding: 16, position: "relative" }}>
+              <pre
+                style={{
+                  margin: 0,
+                  paddingRight: 110,
+                  color: "#38bdf8",
+                  fontFamily: "var(--font-mono), monospace",
+                  fontSize: 12.5,
+                  lineHeight: 1.6,
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-all",
+                  maxHeight: 160,
+                  overflowY: "auto",
+                }}
+              >
+                {embedCode(embedFor)}
+              </pre>
+
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => copySnippet(embedCode(embedFor), "modal-snippet")}
+                style={{
+                  position: "absolute",
+                  top: 12,
+                  right: 12,
+                  background: "rgba(255,255,255,0.15)",
+                  color: "#ffffff",
+                  border: "none",
+                  fontWeight: 600,
+                  fontSize: 12,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                {copiedKey === "modal-snippet" ? <Check size={13} /> : <Copy size={13} />}
+                {copiedKey === "modal-snippet" ? "Copied" : "Copy Code"}
+              </button>
+            </div>
+          </div>
         )}
       </Modal>
 
@@ -847,14 +933,12 @@ export default function SuperAdminFormsPage() {
 /* Modern Visual Card for Lead Forms */
 function VisualFormCard({
   form,
-  websites,
   onEmbed,
   onDuplicate,
   onDelete,
   onCopyId,
 }: {
   form: BackedForm;
-  websites: FormWebsites | null;
   onEmbed: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -986,8 +1070,6 @@ function VisualFormCard({
             {form.description || "Form Builder lead capture blueprint."}
           </div>
         </div>
-
-        <FormWebsiteLabel websites={websites} formId={form.backendId} />
 
         {/* Blueprint Field Chips Container */}
         <div

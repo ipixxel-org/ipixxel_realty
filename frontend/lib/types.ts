@@ -1662,6 +1662,11 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
    */
   externalEmbed?: boolean;
   /**
+   * List endpoint, external embeds only: the outside page the form was on
+   * ("https://abc.com/index.html"), or just the website for older leads.
+   */
+  externalPage?: string | null;
+  /**
    * List endpoint only: who this lead can be assigned to — its project's sales
    * agents, or a standalone unit's team. Null when there's no restriction (no
    * project, or a standalone unit with nobody on its team): any assignable user.

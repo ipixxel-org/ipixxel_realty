@@ -26,7 +26,9 @@ export class AdminFormEmbedController {
 
   @Post()
   add(@Param('id') id: string, @Body() dto: AddEmbedDomainDto) {
-    return this.service.add(null, id, dto.domain);
+    return this.service.add(null, id, dto.domain, {
+      useVerified: dto.useVerified === true,
+    });
   }
 
   @Get(':domainId/file')

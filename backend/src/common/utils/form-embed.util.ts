@@ -17,6 +17,9 @@ import {
  *              client edits, and the sample forms repeat them in every org, so
  *              they only resolve when exactly one row matches and never open
  *              the form to outside websites.
+ *
+ * Platform (Super Admin) forms, with no organisation, work on any website,
+ * whatever the ref, as they did before website verification existed.
  */
 export type EmbedRefKind = 'form' | 'legacy';
 
@@ -107,6 +110,8 @@ export interface EmbedOrigins {
   internal: string[];
   /** Verified outside websites. */
   external: string[];
+  /** Any website may show it: platform (Super Admin) forms. */
+  anyOrigin: boolean;
 }
 
 export async function embedOrigins(
@@ -114,6 +119,7 @@ export async function embedOrigins(
   form: Pick<EmbedForm, 'id' | 'orgId'>,
   kind: EmbedRefKind,
 ): Promise<EmbedOrigins> {
+  const anyOrigin = form.orgId === null;
   const internal = new Set<string>();
   const add = (origin: string | null) => {
     if (!origin) return;
@@ -174,7 +180,7 @@ export async function embedOrigins(
       if (origin && !internal.has(origin)) external.add(origin);
     }
   }
-  return { internal: [...internal], external: [...external] };
+  return { internal: [...internal], external: [...external], anyOrigin };
 }
 
 // --- Where one form view is shown ---
@@ -192,7 +198,11 @@ export function placementOf(
 ): EmbedPlacement | null {
   if (parent === DIRECT_PARENT || parent === SELF_PARENT) return 'internal';
   if (origins.internal.includes(parent)) return 'internal';
-  return origins.external.includes(parent) ? 'external' : null;
+  if (origins.external.includes(parent)) return 'external';
+  // Any real website (not "null" or other junk) for platform forms.
+  return origins.anyOrigin && normalizeOrigin(parent) === parent
+    ? 'external'
+    : null;
 }
 
 // --- Submission token ---
@@ -275,6 +285,8 @@ export interface AuthorizedEmbed {
   placement: EmbedPlacement;
   /** The verified outside host, when placement is 'external'. */
   host: string | null;
+  /** That website's origin ("https://abc.com"), when placement is 'external'. */
+  origin: string | null;
 }
 
 /**
@@ -315,5 +327,6 @@ export async function authorizeEmbedSubmission(
     form: resolved.form,
     placement,
     host: placement === 'external' ? new URL(claims.parent).hostname : null,
+    origin: placement === 'external' ? new URL(claims.parent).origin : null,
   };
 }
