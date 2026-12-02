@@ -737,7 +737,7 @@ export default function OrgLeadsPage() {
                                 <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>External page</div>
                               </>
                             ) : (
-                              <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>External page</span>
+                              <span style={{ color: "#64748b", fontSize: 12.5 }}>External page</span>
                             )
                           ) : project ? (
                             <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</span>
