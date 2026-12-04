@@ -100,6 +100,28 @@ export class LeadsController {
     return this.service.listAssignableUsers(user.orgId as string);
   }
 
+  /** Resubmission audit trail: what each repeat form submission changed. */
+  @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
+  @RequirePermission('crm', 'view')
+  @Get(':id/submission-history')
+  getSubmissionHistory(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+  ) {
+    return this.service.getSubmissionHistory(user.orgId as string, id, user);
+  }
+
+  /** The caller opened the Audit panel: clear their own Audit badge. */
+  @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
+  @RequirePermission('crm', 'view')
+  @Post(':id/submission-history/seen')
+  markAuditSeen(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+  ) {
+    return this.service.markAuditSeen(user.orgId as string, id, user);
+  }
+
   @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
   @RequirePermission('crm', 'view')
   @Get(':id')

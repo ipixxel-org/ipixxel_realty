@@ -634,7 +634,7 @@ export default function OrgLeadsPage() {
                       </div>
                     </th>
                     <th>
-                      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>EXTERNAL PAGE</div>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>EXTERNAL URL</div>
                     </th>
                     <th>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
@@ -673,6 +673,11 @@ export default function OrgLeadsPage() {
                     const isSelected = selectedLeads.has(lead.id);
                     const project = leadProject(lead);
                     const created = leadDate(lead.createdAt);
+                    // Same contact resubmitted a form: the lead was updated (and
+                    // sorted to the top by the API) — flag it so it reads as an update.
+                    const resubmissions = Math.max(0, (lead.submissionCount ?? 1) - 1);
+                    const updated =
+                      resubmissions > 0 && lead.lastSubmittedAt ? leadDate(lead.lastSubmittedAt) : null;
 
                     return (
                       <tr key={lead.id} style={{ background: isSelected ? "#f8fafc" : undefined }}>
@@ -734,10 +739,14 @@ export default function OrgLeadsPage() {
                                 <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
                                   {lead.project.name}
                                 </div>
-                                <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>External page</div>
+                                <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>
+                                  External page{lead.formName?.trim() ? ` (${lead.formName.trim()})` : ""}
+                                </div>
                               </>
                             ) : (
-                              <span style={{ color: "#64748b", fontSize: 12.5 }}>External page</span>
+                              <span style={{ color: "#64748b", fontSize: 12.5 }}>
+                                External page{lead.formName?.trim() ? ` (${lead.formName.trim()})` : ""}
+                              </span>
                             )
                           ) : project ? (
                             <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</span>
@@ -764,9 +773,6 @@ export default function OrgLeadsPage() {
                               >
                                 {externalPageLabel(lead.externalPage)}
                               </a>
-                              {lead.formName?.trim() ? (
-                                <span style={{ color: "#64748b" }}> ({lead.formName.trim()})</span>
-                              ) : null}
                             </div>
                           ) : (
                             <span style={{ color: "#94a3b8" }}>—</span>
@@ -777,6 +783,24 @@ export default function OrgLeadsPage() {
                             <>
                               <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{created.date}</div>
                               <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>{created.time}</div>
+                              {updated ? (
+                                <div
+                                  data-testid="lead-updated-badge"
+                                  title={`Same contact submitted again ${resubmissions} ${resubmissions === 1 ? "time" : "times"} — last on ${updated.date}, ${updated.time}`}
+                                  style={{
+                                    display: "inline-block",
+                                    marginTop: 4,
+                                    padding: "1px 8px",
+                                    borderRadius: 999,
+                                    background: "#eff6ff",
+                                    color: "#1d4ed8",
+                                    fontSize: 11.5,
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  Updated ({resubmissions}) · {updated.date === created.date ? updated.time : updated.date}
+                                </div>
+                              ) : null}
                             </>
                           ) : (
                             <span style={{ color: "#94a3b8" }}>—</span>

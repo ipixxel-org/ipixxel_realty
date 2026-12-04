@@ -1942,6 +1942,13 @@ model Lead {
   nextActionNote String?    @map("next_action_note")
   reminderAt     DateTime?  @map("reminder_at")
   createdAt      DateTime   @default(now()) @map("created_at")
+  // Public form resubmissions (same phone/email, same project or form) update
+  // this lead instead of creating a new one. submissionCount starts at 1 and
+  // goes up on every repeat; lastSubmittedAt drives Lead Center ordering so an
+  // updated lead rises to the top like a new one. LeadSubmission holds what
+  // each repeat changed.
+  submissionCount Int      @default(1) @map("submission_count")
+  lastSubmittedAt DateTime @default(now()) @map("last_submitted_at")
 
   // --- CRM edit-form fields ---------------------------------------------------
   // Structured columns edited on the lead edit page. All additive, nullable /
@@ -2001,6 +2008,8 @@ model Lead {
   callLogs   CallLog[]
   activities ActivityEvent[]
   teamMessages TeamMessage[]
+  submissions  LeadSubmission[]
+  auditViews   LeadAuditView[]
 
   @@index([orgId])
   @@index([landingPageId])
@@ -2011,8 +2020,76 @@ model Lead {
   @@index([utmSource])
   @@index([campaignId])
   @@index([platform])
+  @@index([orgId, lastSubmittedAt])
   @@map("leads")
   @@schema("templates")
+}
+
+// ---------------------------------------------------------------------------
+// Audit trail of public form resubmissions: one row each time a known contact
+// (same phone/email) submits again and the existing lead is updated. `changes`
+// is [{ field, from, to }] over the captured form data; empty when the repeat
+// changed nothing. The first submission has no row (it is the lead's own
+// createdAt).
+// ---------------------------------------------------------------------------
+
+model LeadSubmission {
+  id             String   @id @default(uuid())
+  leadId         String   @map("lead_id")
+  orgId          String   @map("org_id")
+  changes        Json
+  formName       String?  @map("form_name")
+  source         String?
+  landingPageUrl String?  @map("landing_page_url")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+  @@map("lead_submissions")
+  @@schema("templates")
+}
+
+// ---------------------------------------------------------------------------
+// Per user: how many of a lead's resubmissions they have already looked at in
+// the lead detail "Audit" panel. The red badge on the Audit button shows the
+// rest (lead.submissionCount - 1 - seenCount). Each team member has their own
+// row, so one person opening Audit does not clear it for the others. userId is
+// a plain scalar (no relation) so no back-relation is threaded onto User.
+// ---------------------------------------------------------------------------
+
+model LeadAuditView {
+  userId    String   @map("user_id")
+  leadId    String   @map("lead_id")
+  seenCount Int      @default(0) @map("seen_count")
+  seenAt    DateTime @default(now()) @map("seen_at")
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@id([userId, leadId])
+  @@index([leadId])
+  @@map("lead_audit_views")
+  @@schema("templates")
+}
+
+// ---------------------------------------------------------------------------
+// Per-org rule (Settings > Project Catalogs): which temperature a lead gets
+// from how many times the contact resubmitted a form (its Audit updates).
+// Each *From is "from this many updates"; null = that temperature is not
+// used. The highest threshold reached wins, e.g. hot 2 / warm 4 / cold 6 →
+// 2–3 updates Hot, 4–5 Warm, 6+ Cold. Display only: the lead's own
+// (manually set) temperature is never changed.
+// ---------------------------------------------------------------------------
+
+model OrgLeadTemperatureRule {
+  orgId     String   @id @map("org_id")
+  hotFrom   Int?     @map("hot_from")
+  warmFrom  Int?     @map("warm_from")
+  coldFrom  Int?     @map("cold_from")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("org_lead_temperature_rules")
+  @@schema("projects")
 }
 
 // ---------------------------------------------------------------------------

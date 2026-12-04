@@ -8,6 +8,12 @@ import { PrismaService } from '../../database/prisma.service';
 import { CreateCatalogOptionDto } from './dto/create-catalog-option.dto';
 import { UpdateCatalogOptionDto } from './dto/update-catalog-option.dto';
 import { CatalogCategoryValue } from './dto/list-catalog-options-query.dto';
+import { UpdateLeadTemperatureRulesDto } from './dto/update-lead-temperature-rules.dto';
+import {
+  EMPTY_TEMPERATURE_RULES,
+  temperatureRulesError,
+  type LeadTemperatureRules,
+} from '../../common/utils/lead-temperature-rules.util';
 
 @Injectable()
 export class OrgProjectCatalogService {
@@ -88,5 +94,34 @@ export class OrgProjectCatalogService {
       throw new NotFoundException('Catalog option not found');
     }
     return option;
+  }
+
+  /** The org's "temperature from Audit updates" rule; all null when unset. */
+  async getTemperatureRules(orgId: string): Promise<LeadTemperatureRules> {
+    const row = await this.prisma.orgLeadTemperatureRule.findUnique({
+      where: { orgId },
+    });
+    return row
+      ? { hotFrom: row.hotFrom, warmFrom: row.warmFrom, coldFrom: row.coldFrom }
+      : { ...EMPTY_TEMPERATURE_RULES };
+  }
+
+  async updateTemperatureRules(
+    orgId: string,
+    dto: UpdateLeadTemperatureRulesDto,
+  ): Promise<LeadTemperatureRules> {
+    const rules: LeadTemperatureRules = {
+      hotFrom: dto.hotFrom ?? null,
+      warmFrom: dto.warmFrom ?? null,
+      coldFrom: dto.coldFrom ?? null,
+    };
+    const error = temperatureRulesError(rules);
+    if (error) throw new BadRequestException(error);
+    await this.prisma.orgLeadTemperatureRule.upsert({
+      where: { orgId },
+      create: { orgId, ...rules },
+      update: rules,
+    });
+    return rules;
   }
 }

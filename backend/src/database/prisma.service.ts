@@ -78,6 +78,45 @@ export class PrismaService
       `ALTER TABLE "templates"."org_domain_requests" ADD COLUMN IF NOT EXISTS "suspended_reason" TEXT`,
       `ALTER TABLE "templates"."org_domain_requests" ADD COLUMN IF NOT EXISTS "suspended_at" TIMESTAMP(3)`,
       `ALTER TABLE "templates"."org_domain_requests" ADD COLUMN IF NOT EXISTS "published_at" TIMESTAMP(3)`,
+      // Lead resubmission count + ordering (migration 20261204090000).
+      // last_submitted_at gets no default until it is backfilled from
+      // created_at, so existing leads keep their order.
+      `ALTER TABLE "templates"."leads" ADD COLUMN IF NOT EXISTS "submission_count" INTEGER NOT NULL DEFAULT 1`,
+      `ALTER TABLE "templates"."leads" ADD COLUMN IF NOT EXISTS "last_submitted_at" TIMESTAMP(3)`,
+      `UPDATE "templates"."leads" SET "last_submitted_at" = "created_at" WHERE "last_submitted_at" IS NULL`,
+      `ALTER TABLE "templates"."leads" ALTER COLUMN "last_submitted_at" SET DEFAULT CURRENT_TIMESTAMP`,
+      `ALTER TABLE "templates"."leads" ALTER COLUMN "last_submitted_at" SET NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS "leads_org_id_last_submitted_at_idx" ON "templates"."leads"("org_id", "last_submitted_at")`,
+      `CREATE TABLE IF NOT EXISTS "templates"."lead_submissions" (
+          "id" TEXT NOT NULL,
+          "lead_id" TEXT NOT NULL,
+          "org_id" TEXT NOT NULL,
+          "changes" JSONB NOT NULL,
+          "form_name" TEXT,
+          "source" TEXT,
+          "landing_page_url" TEXT,
+          "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "lead_submissions_pkey" PRIMARY KEY ("id")
+        )`,
+      `CREATE INDEX IF NOT EXISTS "lead_submissions_lead_id_created_at_idx" ON "templates"."lead_submissions"("lead_id", "created_at")`,
+      // Per-user Audit badge "seen" marker (migration 20261204120000).
+      `CREATE TABLE IF NOT EXISTS "templates"."lead_audit_views" (
+          "user_id" TEXT NOT NULL,
+          "lead_id" TEXT NOT NULL,
+          "seen_count" INTEGER NOT NULL DEFAULT 0,
+          "seen_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "lead_audit_views_pkey" PRIMARY KEY ("user_id", "lead_id")
+        )`,
+      `CREATE INDEX IF NOT EXISTS "lead_audit_views_lead_id_idx" ON "templates"."lead_audit_views"("lead_id")`,
+      // Per-org lead temperature from Audit updates (migration 20261204150000).
+      `CREATE TABLE IF NOT EXISTS "projects"."org_lead_temperature_rules" (
+          "org_id" TEXT NOT NULL,
+          "hot_from" INTEGER,
+          "warm_from" INTEGER,
+          "cold_from" INTEGER,
+          "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "org_lead_temperature_rules_pkey" PRIMARY KEY ("org_id")
+        )`,
     ];
 
     for (const sql of statements) {

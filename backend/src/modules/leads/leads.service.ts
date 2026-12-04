@@ -26,6 +26,11 @@ import {
   resolveAttribution,
 } from '../../common/utils/lead-attribution.util';
 import { isValidLoosePhone } from '../../common/utils/phone.util';
+import { diffLeadData } from '../../common/utils/lead-submission-diff.util';
+import {
+  resolveAutoTemperature,
+  type LeadTemperatureKey,
+} from '../../common/utils/lead-temperature-rules.util';
 import {
   actorLeadOrClauses,
   canSeeAllLeads,
@@ -98,11 +103,6 @@ type ResolvedPublicPage = {
   content?: unknown;
   publishedContent?: unknown;
 };
-
-/** Lower-cased, whitespace-collapsed name for same-person comparison. */
-function comparableName(name: string | null | undefined): string {
-  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-}
 
 /**
  * Captured by a Form Builder embed placed on an outside site. New leads carry
@@ -496,7 +496,7 @@ export class LeadsService implements OnModuleInit {
           : null,
     });
 
-    const existing = await this.findRecentDuplicate(resolvedOrgId, projectId, data);
+    const existing = await this.findExistingLead(resolvedOrgId, projectId, data);
     if (existing) {
       if (resolvedLandingPageId) {
         this.prisma.trackingEvent.create({
@@ -511,16 +511,41 @@ export class LeadsService implements OnModuleInit {
       const attrData = attributionToPrismaData(attribution);
       // Preserve original first-touch on duplicate merges.
       delete attrData.firstTouchSource;
-      return this.prisma.lead.update({
-        where: { id: existing.id },
-        data: {
-          data: data as Prisma.InputJsonValue,
-          landingPageId: resolvedLandingPageId ?? existing.landingPageId,
-          projectId: projectId ?? existing.projectId,
-          formName: dto.formName ?? existing.formName,
-          source: attribution.source ?? dto.source ?? existing.source,
-          ...attrData,
-        },
+      // Record what this repeat changed (compared on the same normalised
+      // shape the lead stores) before the captured data is overwritten.
+      const changes = diffLeadData(
+        existing.data && typeof existing.data === 'object' && !Array.isArray(existing.data)
+          ? normalizeLeadData(existing.data as Record<string, unknown>)
+          : {},
+        data as Record<string, unknown>,
+      );
+      const formName = dto.formName ?? existing.formName;
+      const source = attribution.source ?? dto.source ?? existing.source;
+      return this.prisma.$transaction(async (tx) => {
+        const updated = await tx.lead.update({
+          where: { id: existing.id },
+          data: {
+            data: data as Prisma.InputJsonValue,
+            landingPageId: resolvedLandingPageId ?? existing.landingPageId,
+            projectId: projectId ?? existing.projectId,
+            formName,
+            source,
+            ...attrData,
+            submissionCount: { increment: 1 },
+            lastSubmittedAt: new Date(),
+          },
+        });
+        await tx.leadSubmission.create({
+          data: {
+            leadId: existing.id,
+            orgId: resolvedOrgId,
+            changes: changes as unknown as Prisma.InputJsonValue,
+            formName: formName ?? null,
+            source: source ?? null,
+            landingPageUrl: attribution.landingPageUrl ?? null,
+          },
+        });
+        return updated;
       });
     }
 
@@ -946,7 +971,7 @@ export class LeadsService implements OnModuleInit {
     return null;
   }
 
-  private async findRecentDuplicate(
+  private async findExistingLead(
     orgId: string,
     projectId: string | null,
     data: Record<string, unknown>,
@@ -980,34 +1005,20 @@ export class LeadsService implements OnModuleInit {
             : []),
         ];
 
-    const since = new Date(Date.now() - 48 * 60 * 60 * 1000);
-    const candidates = await this.prisma.lead.findMany({
+    // No time window and no name check: any repeat submission with the same
+    // phone or email (in the same scope) updates that lead — a changed name,
+    // email or requirement is logged in its resubmission audit trail
+    // (LeadSubmission) and counted on submissionCount. The most recently
+    // active matching lead wins.
+    const [match] = await this.prisma.lead.findMany({
       where: {
         orgId,
-        createdAt: { gte: since },
         AND: [...scope, { OR: or }],
       },
-      orderBy: { createdAt: 'desc' },
-      take: 10,
+      orderBy: [{ lastSubmittedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 1,
     });
-
-    // Only a repeat enquiry from the SAME person is merged. A phone/email
-    // match with a clearly different name (e.g. "Rakesh" then "Subham" on a
-    // shared device or a reused test number) is a new person → new lead.
-    const incomingName = comparableName(contact.fullName);
-    return (
-      candidates.find((lead) => {
-        if (!incomingName) return true;
-        const existingName = comparableName(
-          leadContactFromData(
-            lead.data && typeof lead.data === 'object' && !Array.isArray(lead.data)
-              ? normalizeLeadData(lead.data as Record<string, unknown>)
-              : {},
-          ).fullName,
-        );
-        return !existingName || existingName === incomingName;
-      }) ?? null
-    );
+    return match ?? null;
   }
 
   private async nextRoundRobinAssignee(
@@ -1154,7 +1165,9 @@ export class LeadsService implements OnModuleInit {
     const [leads, total, kpiTotal, unassigned, byStatus] = await Promise.all([
       this.prisma.lead.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        // Newest activity first: a known contact resubmitting a form bumps
+        // lastSubmittedAt, so the updated lead rises to the top like a new one.
+        orderBy: [{ lastSubmittedAt: 'desc' }, { createdAt: 'desc' }],
         skip,
         take: limit,
         include: {
@@ -1233,6 +1246,116 @@ export class LeadsService implements OnModuleInit {
     };
   }
 
+  /**
+   * Resubmission audit trail for the lead detail "Audit" panel: every repeat
+   * public form submission (newest first) with the fields it changed, then the
+   * first submission (the lead's creation). `updates` = number of repeats.
+   * Same visibility gate as getById.
+   */
+  async getSubmissionHistory(orgId: string, leadId: string, actor: JwtPayload) {
+    const lead = await this.prisma.lead.findFirst({
+      where: { id: leadId, orgId },
+      select: { id: true, createdAt: true, formName: true, source: true },
+    });
+    if (!lead) throw new NotFoundException('Lead not found');
+    await this.assertCanAccessLead(orgId, leadId, actor);
+
+    const rows = await this.prisma.leadSubmission.findMany({
+      where: { leadId, orgId },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+
+    return {
+      updates: rows.length,
+      entries: [
+        ...rows.map((row) => ({
+          id: row.id,
+          kind: 'updated' as const,
+          at: row.createdAt,
+          formName: row.formName,
+          source: row.source,
+          changes: Array.isArray(row.changes) ? row.changes : [],
+        })),
+        {
+          id: `created-${lead.id}`,
+          kind: 'created' as const,
+          at: lead.createdAt,
+          formName: lead.formName,
+          source: lead.source,
+          changes: [],
+        },
+      ],
+    };
+  }
+
+  /**
+   * The caller has looked at the lead's Audit panel: remember how many
+   * resubmissions they have now seen, so their red badge clears until the
+   * next one. Per user — other team members keep their own badge.
+   */
+  async markAuditSeen(orgId: string, leadId: string, actor: JwtPayload) {
+    const lead = await this.prisma.lead.findFirst({
+      where: { id: leadId, orgId },
+      select: { id: true, submissionCount: true },
+    });
+    if (!lead) throw new NotFoundException('Lead not found');
+    await this.assertCanAccessLead(orgId, leadId, actor);
+
+    const seenCount = Math.max(0, (lead.submissionCount ?? 1) - 1);
+    await this.prisma.leadAuditView.upsert({
+      where: { userId_leadId: { userId: actor.sub, leadId } },
+      create: { userId: actor.sub, leadId, seenCount, seenAt: new Date() },
+      update: { seenCount, seenAt: new Date() },
+    });
+    return { auditUnseen: 0 };
+  }
+
+  /**
+   * Temperature from the org's "Audit updates" rule (Settings > Project
+   * Catalogs), shown beside the lead's own temperature — never written to it.
+   * Null when no rule matches; never fails the lead page.
+   */
+  private async autoTemperatureFor(
+    orgId: string,
+    submissionCount: number | null | undefined,
+  ): Promise<LeadTemperatureKey | null> {
+    const updates = Math.max(0, (submissionCount ?? 1) - 1);
+    if (updates === 0) return null;
+    try {
+      const rules = await this.prisma.orgLeadTemperatureRule.findUnique({
+        where: { orgId },
+        select: { hotFrom: true, warmFrom: true, coldFrom: true },
+      });
+      return resolveAutoTemperature(updates, rules);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Resubmissions this user has not looked at yet (the Audit button badge).
+   * Never fails the lead page: if the marker can't be read, every update
+   * counts as unseen.
+   */
+  private async auditUnseenCount(
+    leadId: string,
+    userId: string,
+    submissionCount: number | null | undefined,
+  ): Promise<number> {
+    const updates = Math.max(0, (submissionCount ?? 1) - 1);
+    if (updates === 0) return 0;
+    try {
+      const view = await this.prisma.leadAuditView.findUnique({
+        where: { userId_leadId: { userId, leadId } },
+        select: { seenCount: true },
+      });
+      return Math.max(0, updates - (view?.seenCount ?? 0));
+    } catch {
+      return updates;
+    }
+  }
+
   async getById(orgId: string, leadId: string, actor: JwtPayload) {
     const lead = await this.prisma.lead.findFirst({
       where: { id: leadId, orgId },
@@ -1269,14 +1392,18 @@ export class LeadsService implements OnModuleInit {
     if (!lead) throw new NotFoundException('Lead not found');
     await this.assertCanAccessLead(orgId, leadId, actor);
 
-    const [teams, unitLabels] = await Promise.all([
+    const [teams, unitLabels, auditUnseen, autoTemperature] = await Promise.all([
       this.projectTeamsByProject([lead.assignedToId ? null : lead.projectId]),
       this.standaloneUnitLabels(orgId, [lead.projectId ? null : leadUnitId(lead.data)]),
+      this.auditUnseenCount(leadId, actor.sub, lead.submissionCount),
+      this.autoTemperatureFor(orgId, lead.submissionCount),
     ]);
 
     return {
       ...this.toListItem(lead),
       ...this.leadEditFields(lead),
+      auditUnseen,
+      autoTemperature,
       standaloneUnit: this.standaloneUnitFor(lead, unitLabels),
       projectTeam: this.projectTeamFor(lead, teams),
       activities: lead.activities.map(toActivity),
@@ -1909,6 +2036,8 @@ export class LeadsService implements OnModuleInit {
       billingPausedAt?: Date | null;
     } | null;
     createdAt: Date;
+    submissionCount?: number | null;
+    lastSubmittedAt?: Date | null;
   }) {
     const data =
       lead.data && typeof lead.data === 'object' && !Array.isArray(lead.data)
@@ -1952,6 +2081,10 @@ export class LeadsService implements OnModuleInit {
           }
         : null,
       createdAt: lead.createdAt,
+      // Public form submissions so far (1 = never resubmitted) and when the
+      // latest one landed.
+      submissionCount: lead.submissionCount ?? 1,
+      lastSubmittedAt: lead.lastSubmittedAt ?? lead.createdAt,
     };
   }
 }

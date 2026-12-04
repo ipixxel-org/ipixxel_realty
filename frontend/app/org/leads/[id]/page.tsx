@@ -9,10 +9,27 @@ import { LeadStatusSelect } from "@/components/org/lead-status-select";
 import { StageBadge } from "@/lib/lead-stages";
 import { useAuth } from "@/lib/auth-context";
 import { isOrgAdmin } from "@/lib/session";
-import { addCrmLeadNote, assignCrmLead, getCrmLead, getOrgAttributionLabels, updateCrmLead, updateCrmLeadNextAction } from "@/lib/api";
+import { addCrmLeadNote, assignCrmLead, getCrmLead, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLead, updateCrmLeadNextAction } from "@/lib/api";
 import type { AttributionLabel, CrmLead, CrmLeadStatus } from "@/lib/types";
 import { leadField, leadDisplaySource } from "@/lib/lead-display";
-import { attributionRows } from "@/lib/lead-attribution";
+import { attributionRows as allAttributionRows } from "@/lib/lead-attribution";
+import { LeadSubmissionAudit } from "@/components/org/lead-submission-audit";
+
+// Pill look for the auto temperature (org's Audit-updates rule).
+const AUTO_TEMPERATURE: Record<
+  "hot" | "warm" | "cold",
+  { icon: string; label: string; bg: string; color: string; border: string }
+> = {
+  hot: { icon: "🔥", label: "Hot Lead", bg: "#fef2f2", color: "#b91c1c", border: "#fecaca" },
+  warm: { icon: "🌤️", label: "Warm Lead", bg: "#fffbeb", color: "#b45309", border: "#fde68a" },
+  cold: { icon: "❄️", label: "Cold Lead", bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+};
+
+// Attribution keys still stored and tracked, but hidden from the lead detail card.
+// Remove a key from this set to show it again.
+const HIDDEN_ATTRIBUTION_KEYS = new Set(["first_touch_source", "last_touch_source"]);
+const attributionRows = (...args: Parameters<typeof allAttributionRows>) =>
+  allAttributionRows(...args).filter((row) => !HIDDEN_ATTRIBUTION_KEYS.has(row.key));
 import "@/app/org/org.css";
 
 const field = leadField;
@@ -72,7 +89,7 @@ export default function OrgLeadDetailPage() {
   const [actionError, setActionError] = useState("");
   const [note, setNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
-  const [activeTab, setActiveTab] = useState<"activity" | "requirements" | "communications" | "documents" | "deal">("activity");
+  const [activeTab, setActiveTab] = useState<"activity" | "requirements" | "communications" | "documents" | "deal" | "audit">("activity");
   const [composerTab, setComposerTab] = useState<"note" | "call" | "email" | "whatsapp">("note");
   const [activityFilter, setActivityFilter] = useState<"all" | "status" | "notes">("all");
   
@@ -91,6 +108,12 @@ export default function OrgLeadDetailPage() {
   // Temperature dropdown
   const [tempOpen, setTempOpen] = useState(false);
   const [temperature, setTemperature] = useState<string | null>(null);
+
+  // Audit tab: repeat form submissions by this contact.
+  // Badge: updates THIS user has not looked at yet (per user, from the API).
+  const auditUnseen = Math.max(0, lead?.auditUnseen ?? 0);
+  const resubmissions = Math.max(0, (lead?.submissionCount ?? 1) - 1);
+  const autoTemp = lead?.autoTemperature ? AUTO_TEMPERATURE[lead.autoTemperature] : null;
 
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
   const canAddNote = hasPermission("crm", "add") || canEditLead;
@@ -351,7 +374,7 @@ export default function OrgLeadDetailPage() {
       ) : null}
 
       {/* Hero Profile Card matching Screenshot 2 */}
-      <Reveal delay={1}>
+      <Reveal delay={1} className="ld-hero-reveal">
         <div className="ld-hero-card">
           <div className="ld-hero-left">
             <div className="ld-hero-avatar-wrap">
@@ -460,6 +483,29 @@ export default function OrgLeadDetailPage() {
                     </div>
                   ) : null}
                 </div>
+
+                {/* Auto temperature from the org's Audit-updates rule
+                    (Settings > Project Catalogs). Display only — the manual
+                    temperature above is unchanged. */}
+                {autoTemp ? (
+                  <span
+                    className="ld-hero-tag"
+                    data-testid="lead-auto-temperature"
+                    title={`Set automatically: updated ${resubmissions} ${resubmissions === 1 ? "time" : "times"} (Settings › Project Catalogs › Lead temperature by updates)`}
+                    style={{
+                      marginLeft: 8,
+                      verticalAlign: "top",
+                      cursor: "default",
+                      background: autoTemp.bg,
+                      color: autoTemp.color,
+                      borderColor: autoTemp.border,
+                    }}
+                  >
+                    <span>{autoTemp.icon}</span>
+                    <span>{autoTemp.label}</span>
+                    <span style={{ fontSize: 10.5, fontWeight: 500, opacity: 0.75 }}>· auto</span>
+                  </span>
+                ) : null}
               </div>
 
               {/* Phone with copy button */}
@@ -753,6 +799,43 @@ export default function OrgLeadDetailPage() {
                     : "Deal"}
                 </button>
               ))}
+              {/* Audit — resubmission log; red badge = updates this user hasn't seen */}
+              <button
+                type="button"
+                className={`ld-tab-btn ${activeTab === "audit" ? "active" : ""}`}
+                onClick={() => setActiveTab("audit")}
+                title="What this contact changed each time they submitted a form again"
+                data-testid="lead-audit-button"
+                // Room on the right for the corner badge: the tab bar scrolls
+                // (overflow-x), so the badge must stay inside the button.
+                style={{ position: "relative", paddingRight: auditUnseen > 0 ? 16 : undefined }}
+              >
+                Audit
+                {auditUnseen > 0 ? (
+                  <span
+                    data-testid="lead-audit-count"
+                    aria-label={`${auditUnseen} new ${auditUnseen === 1 ? "update" : "updates"}`}
+                    style={{
+                      position: "absolute",
+                      top: 4,
+                      right: -4,
+                      minWidth: 18,
+                      height: 18,
+                      padding: "0 5px",
+                      borderRadius: 999,
+                      background: "#ef4444",
+                      color: "#fff",
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      lineHeight: "18px",
+                      textAlign: "center",
+                      boxShadow: "0 0 0 2px #fff",
+                    }}
+                  >
+                    {auditUnseen}
+                  </span>
+                ) : null}
+              </button>
             </div>
 
             <div className="ld-card-body">
@@ -955,6 +1038,21 @@ export default function OrgLeadDetailPage() {
                     /price|deal|booking|payment|status|unit/i.test(key),
                   )}
                   empty="No deal or booking details captured."
+                />
+              )}
+              {activeTab === "audit" && (
+                <LeadSubmissionAudit
+                  bare
+                  leadId={lead.id}
+                  reloadKey={lead.submissionCount}
+                  onLoaded={() => {
+                    if (!lead.auditUnseen) return;
+                    // The user has now seen the log: clear their badge here and
+                    // remember it server-side (per user), so it stays cleared on
+                    // every device.
+                    setLead((cur) => (cur && cur.id === lead.id ? { ...cur, auditUnseen: 0 } : cur));
+                    markCrmLeadAuditSeen(lead.id).catch(() => {});
+                  }}
                 />
               )}
             </div>

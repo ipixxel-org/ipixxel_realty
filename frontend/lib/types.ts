@@ -1673,6 +1673,24 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
    */
   assignableAgents?: CrmAssignee[] | null;
   createdAt: string;
+  /**
+   * Public form submissions so far — 1 = never resubmitted. A known contact
+   * (same phone/email) submitting again updates this lead and adds 1.
+   */
+  submissionCount?: number;
+  /** When the latest public form submission landed (Lead Center sorts by this). */
+  lastSubmittedAt?: string | null;
+  /**
+   * Detail endpoint only: updates the CURRENT user has not looked at yet in
+   * the Audit panel (the red badge). Per user; 0 once they open Audit.
+   */
+  auditUnseen?: number;
+  /**
+   * Detail endpoint only: temperature from the org's "Audit updates" rule
+   * (Settings > Project Catalogs). Shown beside the lead's own temperature,
+   * never written to it. Null when no rule matches.
+   */
+  autoTemperature?: "hot" | "warm" | "cold" | null;
   activities?: Array<{
     id: string;
     type: string;

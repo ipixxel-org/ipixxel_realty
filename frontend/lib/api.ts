@@ -770,6 +770,35 @@ export async function getCrmLead(
   return apiFetch<import("./types").CrmLead>(`/org/leads/${id}`);
 }
 
+/** One field a repeat form submission changed on a lead. */
+export interface LeadFieldChange {
+  field: string;
+  from: string | null;
+  to: string | null;
+}
+
+export interface LeadSubmissionEntry {
+  id: string;
+  /** "created" = the lead's first submission; "updated" = a repeat. */
+  kind: "created" | "updated";
+  at: string;
+  formName: string | null;
+  source: string | null;
+  changes: LeadFieldChange[];
+}
+
+/** Lead detail "Audit": every repeat form submission (newest first), then the first one. */
+export async function getCrmLeadSubmissionHistory(
+  id: string,
+): Promise<{ updates: number; entries: LeadSubmissionEntry[] }> {
+  return apiFetch(`/org/leads/${id}/submission-history`);
+}
+
+/** The current user looked at the lead's Audit panel: clears their own badge. */
+export async function markCrmLeadAuditSeen(id: string): Promise<{ auditUnseen: number }> {
+  return apiFetch(`/org/leads/${id}/submission-history/seen`, { method: "POST" });
+}
+
 export async function addCrmLeadNote(
   id: string,
   text: string,
@@ -1216,6 +1245,26 @@ export function assignAdminSupportTicket(
 }
 
 // --- Org custom catalogs (project onboarding wizard option lists) ---
+
+/** "From this many Audit updates" per temperature; null = not used. */
+export interface LeadTemperatureRules {
+  hotFrom: number | null;
+  warmFrom: number | null;
+  coldFrom: number | null;
+}
+
+export async function getLeadTemperatureRules(): Promise<LeadTemperatureRules> {
+  return apiFetch<LeadTemperatureRules>("/org/project-catalog/temperature-rules");
+}
+
+export async function updateLeadTemperatureRules(
+  rules: LeadTemperatureRules,
+): Promise<LeadTemperatureRules> {
+  return apiFetch<LeadTemperatureRules>("/org/project-catalog/temperature-rules", {
+    method: "PUT",
+    body: JSON.stringify(rules),
+  });
+}
 
 export async function getOrgCatalogOptions(
   category?: OrgCatalogCategory,
