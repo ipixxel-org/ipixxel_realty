@@ -7578,6 +7578,14 @@
   flex-wrap: wrap;
 }
 
+/* The reveal animation (fill-mode forwards) leaves each Reveal wrapper as its own
+   stacking context, so later cards paint over the temperature dropdown. Lift the
+   hero's wrapper above the sections that follow it. */
+.org .ld-hero-reveal {
+  position: relative;
+  z-index: 30;
+}
+
 .org .ld-hero-left {
   display: flex;
   align-items: center;

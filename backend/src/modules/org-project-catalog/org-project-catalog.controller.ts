@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -19,6 +20,7 @@ import { OrgProjectCatalogService } from './org-project-catalog.service';
 import { CreateCatalogOptionDto } from './dto/create-catalog-option.dto';
 import { UpdateCatalogOptionDto } from './dto/update-catalog-option.dto';
 import { ListCatalogOptionsQueryDto } from './dto/list-catalog-options-query.dto';
+import { UpdateLeadTemperatureRulesDto } from './dto/update-lead-temperature-rules.dto';
 
 // Every route checks its Projects pill — for the org admin too, whose access
 // Super Admin sets in Organisation roles (`enforceForOrgAdmin`).
@@ -39,6 +41,22 @@ export class OrgProjectCatalogController {
     @Query() query: ListCatalogOptionsQueryDto,
   ) {
     return this.service.list(user.orgId as string, query.category);
+  }
+
+  /** Lead temperature from Audit updates (Project Catalogs card). */
+  @RequirePermission('projects', 'view', ENFORCE)
+  @Get('temperature-rules')
+  getTemperatureRules(@CurrentUser() user: JwtPayload) {
+    return this.service.getTemperatureRules(user.orgId as string);
+  }
+
+  @RequirePermission('projects', 'edit', ENFORCE)
+  @Put('temperature-rules')
+  updateTemperatureRules(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: UpdateLeadTemperatureRulesDto,
+  ) {
+    return this.service.updateTemperatureRules(user.orgId as string, dto);
   }
 
   @RequirePermission('projects', 'add', ENFORCE)

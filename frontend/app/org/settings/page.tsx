@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback, useMemo, type ChangeEvent, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch, cancelPackageChangeRequest, changePlan, addCommonProjectTypes, createOrgCatalogOption, createOrgProjectType, deleteOrgCatalogOption, deleteOrgProjectType, getInvoices, getOrgCatalogOptions, getOrgProjectTypes, updateOrgProjectType, getOrgDomainInfo, getOrgLeadStageDisplays, getOrgPackageChangeRequest, getOrgPayments, getPlans, renewSubscription, requestCustomDomain, assignCustomDomain, deleteCustomDomain, submitPackageChangeRequest, updateOrgLeadStageDisplay } from "@/lib/api";
+import { apiFetch, cancelPackageChangeRequest, changePlan, addCommonProjectTypes, createOrgCatalogOption, createOrgProjectType, deleteOrgCatalogOption, deleteOrgProjectType, getInvoices, getOrgCatalogOptions, getOrgProjectTypes, updateOrgProjectType, getOrgDomainInfo, getOrgLeadStageDisplays, getOrgPackageChangeRequest, getOrgPayments, getPlans, renewSubscription, requestCustomDomain, assignCustomDomain, deleteCustomDomain, submitPackageChangeRequest, updateOrgLeadStageDisplay, getLeadTemperatureRules, updateLeadTemperatureRules, type LeadTemperatureRules } from "@/lib/api";
+import { TEMPERATURE_RULE_ROWS, describeTemperatureRules, temperatureRulesError } from "@/lib/lead-temperature-rules";
 import type { BillingRenewResult, ChangePlanResult, CrmLeadStatus, InvoiceRow, OrgBillingSummary, OrgCatalogCategory, OrgCatalogOption, OrgDomainInfo, OrgIndustry, OrgProjectType, PackageChangeRequestRow, PaymentRow, PaymentStatus, Plan, SafeOrganisation, UpdateOrganisationSettingsInput } from "@/lib/types";
 import { DEFAULT_LEAD_STAGES, LEAD_STAGE_ORDER, useLeadStages } from "@/lib/lead-stages";
 import type { IconName } from "@/components/icons";
@@ -1132,6 +1133,149 @@ function CatalogSection({
         );
       })}
     </>
+  );
+}
+
+/**
+ * Lead temperature from Audit updates: how many times a contact resubmitted
+ * a form decides the Hot / Warm / Cold pill shown beside the lead's own
+ * temperature on the lead page. Blank = that temperature isn't used.
+ */
+function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
+  const [saved, setSaved] = useState<LeadTemperatureRules | null>(null);
+  const [draft, setDraft] = useState<Record<keyof LeadTemperatureRules, string>>({
+    hotFrom: "",
+    warmFrom: "",
+    coldFrom: "",
+  });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getLeadTemperatureRules()
+      .then((rules) => {
+        if (cancelled) return;
+        setSaved(rules);
+        setDraft({
+          hotFrom: rules.hotFrom?.toString() ?? "",
+          warmFrom: rules.warmFrom?.toString() ?? "",
+          coldFrom: rules.coldFrom?.toString() ?? "",
+        });
+      })
+      .catch((e) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : "Failed to load.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const parsed: LeadTemperatureRules = {
+    hotFrom: draft.hotFrom.trim() ? Number(draft.hotFrom) : null,
+    warmFrom: draft.warmFrom.trim() ? Number(draft.warmFrom) : null,
+    coldFrom: draft.coldFrom.trim() ? Number(draft.coldFrom) : null,
+  };
+  const invalid = temperatureRulesError(parsed);
+  const dirty =
+    saved != null &&
+    (parsed.hotFrom !== saved.hotFrom ||
+      parsed.warmFrom !== saved.warmFrom ||
+      parsed.coldFrom !== saved.coldFrom);
+  const preview = invalid ? [] : describeTemperatureRules(parsed);
+
+  async function save() {
+    if (invalid) return;
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const rules = await updateLeadTemperatureRules(parsed);
+      setSaved(rules);
+      setNotice("Saved.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card
+      icon="properties"
+      title="Lead temperature by updates"
+      sub="Mark a lead Hot, Warm or Cold from how many times the same contact submitted a form again (its Audit updates). Shown beside the lead's temperature — leave a box blank to not use it."
+    >
+      {loadError ? (
+        <p className="muted" style={{ margin: 0 }}>{loadError}</p>
+      ) : saved === null ? (
+        <p className="muted" style={{ margin: 0 }}>Loading…</p>
+      ) : (
+        <div data-testid="temperature-rules">
+          <div style={{ display: "grid", gap: 10, maxWidth: 440 }}>
+            {TEMPERATURE_RULE_ROWS.map((r) => (
+              <label
+                key={r.key}
+                style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}
+              >
+                <span style={{ width: 120, fontWeight: 600 }}>
+                  {r.icon} {r.label}
+                </span>
+                <span className="muted" style={{ fontSize: 12.5 }}>from</span>
+                <input
+                  className="inp"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="—"
+                  aria-label={`${r.label}: from how many updates`}
+                  value={draft[r.key]}
+                  disabled={!canEdit || saving}
+                  onChange={(e) => {
+                    setNotice(null);
+                    setDraft((d) => ({ ...d, [r.key]: e.target.value }));
+                  }}
+                  style={{ width: 90 }}
+                />
+                <span className="muted" style={{ fontSize: 12.5 }}>updates</span>
+              </label>
+            ))}
+          </div>
+
+          <div style={{ marginTop: 12, fontSize: 12.5 }}>
+            {invalid ? (
+              <span style={{ color: "#b91c1c" }}>{invalid}</span>
+            ) : preview.length ? (
+              <span className="muted">
+                {preview.join(" · ")}. Fewer updates than the lowest number: no auto temperature.
+              </span>
+            ) : (
+              <span className="muted">Not used — no lead gets an automatic temperature.</span>
+            )}
+          </div>
+
+          {error ? <div className="form-alert" style={{ marginTop: 10 }}>{error}</div> : null}
+
+          {canEdit ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={!dirty || !!invalid || saving}
+                onClick={() => void save()}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+              {notice ? <span className="muted" style={{ fontSize: 12.5 }}>{notice}</span> : null}
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -2936,6 +3080,7 @@ export default function OrgSettingsPage() {
                   canDelete={canDeleteProjectConfig}
                 />
                 <CatalogSection canAdd={canAddProjectConfig} canDelete={canDeleteProjectConfig} />
+                <LeadTemperatureRulesCard canEdit={canEditProjectConfig} />
               </>
             ) : null}
           </div>

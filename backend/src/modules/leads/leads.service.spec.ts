@@ -33,6 +33,9 @@ describe('LeadsService', () => {
     roleModulePermission: { findMany: jest.Mock };
     userModulePermission: { findMany: jest.Mock };
     activityEvent: { create: jest.Mock };
+    leadSubmission: { create: jest.Mock; findMany: jest.Mock };
+    leadAuditView: { findUnique: jest.Mock; upsert: jest.Mock };
+    orgLeadTemperatureRule: { findUnique: jest.Mock };
     $transaction: jest.Mock;
   };
 
@@ -63,6 +66,15 @@ describe('LeadsService', () => {
       roleModulePermission: { findMany: jest.fn().mockResolvedValue([]) },
       userModulePermission: { findMany: jest.fn().mockResolvedValue([]) },
       activityEvent: { create: jest.fn().mockResolvedValue({}) },
+      leadSubmission: {
+        create: jest.fn().mockResolvedValue({}),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      leadAuditView: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        upsert: jest.fn().mockResolvedValue({}),
+      },
+      orgLeadTemperatureRule: { findUnique: jest.fn().mockResolvedValue(null) },
       // Interactive transactions run the callback against the same mock.
       $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     };
@@ -387,7 +399,7 @@ describe('LeadsService', () => {
         };
       });
 
-      it('creates a NEW lead when a different person reuses the phone/email', async () => {
+      it('updates the existing lead even when the name changed, and logs it', async () => {
         prisma.lead.findMany.mockResolvedValue([existing]);
 
         const result = await service.createFromPublic({
@@ -395,9 +407,14 @@ describe('LeadsService', () => {
           data: { name: 'Subham', phone: '9990001111', email: 'rk@example.com' },
         });
 
-        expect(prisma.lead.update).not.toHaveBeenCalled();
-        expect(prisma.lead.create).toHaveBeenCalled();
-        expect(result.id).toBe('lead-new');
+        expect(prisma.lead.create).not.toHaveBeenCalled();
+        expect(result.id).toBe('lead-old');
+        const logged = prisma.leadSubmission.create.mock.calls[0][0].data;
+        expect(logged.leadId).toBe('lead-old');
+        expect(logged.orgId).toBe('org-42');
+        expect(logged.changes).toEqual([
+          { field: 'fullName', from: 'Rakesh', to: 'Subham' },
+        ]);
       });
 
       it('updates the existing lead when the same person submits again', async () => {
@@ -413,6 +430,50 @@ describe('LeadsService', () => {
           expect.objectContaining({ where: { id: 'lead-old' } }),
         );
         expect(result.id).toBe('lead-old');
+      });
+
+      it('counts the repeat and bumps it to the top of Lead Center', async () => {
+        prisma.lead.findMany.mockResolvedValue([existing]);
+
+        await service.createFromPublic({
+          landingPageId: 'lp-x',
+          data: { name: 'Rakesh', phone: '9990001111', email: 'new@example.com' },
+        });
+
+        const update = prisma.lead.update.mock.calls[0][0].data;
+        expect(update.submissionCount).toEqual({ increment: 1 });
+        expect(update.lastSubmittedAt).toBeInstanceOf(Date);
+        expect(prisma.leadSubmission.create.mock.calls[0][0].data.changes).toEqual([
+          { field: 'email', from: 'rk@example.com', to: 'new@example.com' },
+        ]);
+      });
+
+      it('still counts an identical repeat, with no field changes', async () => {
+        prisma.lead.findMany.mockResolvedValue([existing]);
+
+        await service.createFromPublic({
+          landingPageId: 'lp-x',
+          data: { name: 'Rakesh', phone: '9990001111', email: 'rk@example.com' },
+        });
+
+        expect(prisma.lead.update.mock.calls[0][0].data.submissionCount).toEqual({
+          increment: 1,
+        });
+        expect(prisma.leadSubmission.create.mock.calls[0][0].data.changes).toEqual([]);
+      });
+
+      it('matches an existing lead however old it is (no 48-hour window)', async () => {
+        prisma.lead.findMany.mockResolvedValue([]);
+
+        await service.createFromPublic({
+          landingPageId: 'lp-x',
+          data: { name: 'Rakesh', phone: '9990001111' },
+        });
+
+        const where = prisma.lead.findMany.mock.calls.at(-1)[0].where;
+        expect(where.createdAt).toBeUndefined();
+        expect(prisma.lead.create).toHaveBeenCalled();
+        expect(prisma.leadSubmission.create).not.toHaveBeenCalled();
       });
     });
 
@@ -856,6 +917,179 @@ describe('LeadsService', () => {
         actor({ roles: ['sales'], sub: 'sales-9' }),
       );
       expect(result.id).toBe('lead-9');
+    });
+  });
+
+  describe('getSubmissionHistory', () => {
+    const created = new Date('2026-12-01T09:00:00Z');
+
+    it('lists repeats newest first, then the first submission', async () => {
+      prisma.lead.findFirst.mockResolvedValue({
+        id: 'lead-1',
+        createdAt: created,
+        formName: 'Enquiry',
+        source: 'website',
+      });
+      prisma.leadSubmission.findMany.mockResolvedValue([
+        {
+          id: 's2',
+          createdAt: new Date('2026-12-03T09:00:00Z'),
+          formName: 'Enquiry',
+          source: 'website',
+          changes: [{ field: 'email', from: 'a@x.com', to: 'b@x.com' }],
+        },
+        {
+          id: 's1',
+          createdAt: new Date('2026-12-02T09:00:00Z'),
+          formName: 'Enquiry',
+          source: 'website',
+          changes: [],
+        },
+      ]);
+
+      const result = await service.getSubmissionHistory('org-1', 'lead-1', actor());
+
+      expect(result.updates).toBe(2);
+      expect(result.entries.map((e) => e.kind)).toEqual(['updated', 'updated', 'created']);
+      expect(result.entries[0].changes).toEqual([
+        { field: 'email', from: 'a@x.com', to: 'b@x.com' },
+      ]);
+      expect(result.entries[2].at).toBe(created);
+      expect(prisma.leadSubmission.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { leadId: 'lead-1', orgId: 'org-1' } }),
+      );
+    });
+
+    it('404s a lead outside the org', async () => {
+      prisma.lead.findFirst.mockResolvedValue(null);
+      await expect(
+        service.getSubmissionHistory('org-1', 'nope', actor()),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.leadSubmission.findMany).not.toHaveBeenCalled();
+    });
+
+    it('404s a lead the caller cannot see', async () => {
+      prisma.lead.findFirst.mockResolvedValue({
+        id: 'lead-9',
+        createdAt: created,
+        formName: null,
+        source: null,
+      });
+      prisma.project.findMany.mockResolvedValue([]);
+      prisma.projectSalesAgent.findMany.mockResolvedValue([]);
+      prisma.lead.count.mockResolvedValue(0);
+
+      await expect(
+        service.getSubmissionHistory('org-1', 'lead-9', actor({ roles: ['sales'], sub: 'sales-9' })),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.leadSubmission.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Audit badge (per-user seen marker)', () => {
+    const detailRow = (submissionCount: number) => ({
+      id: 'lead-1',
+      orgId: 'org-1',
+      formName: null,
+      source: 'website',
+      status: 'new',
+      assignedToId: 'user-1',
+      projectId: null,
+      landingPageId: null,
+      data: {},
+      activities: [],
+      callLogs: [],
+      nextActionType: null,
+      createdAt: new Date(),
+      submissionCount,
+    });
+
+    it('counts every update as unseen for a user who never opened Audit', async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(4));
+      prisma.leadAuditView.findUnique.mockResolvedValue(null);
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.auditUnseen).toBe(3);
+      expect(prisma.leadAuditView.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId_leadId: { userId: 'user-1', leadId: 'lead-1' } },
+        }),
+      );
+    });
+
+    it('counts only updates since this user last opened Audit', async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(4));
+      prisma.leadAuditView.findUnique.mockResolvedValue({ seenCount: 2 });
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.auditUnseen).toBe(1);
+    });
+
+    it('is 0 for a lead never resubmitted, without a lookup', async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(1));
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.auditUnseen).toBe(0);
+      expect(prisma.leadAuditView.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('does not break the lead page when the marker cannot be read', async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(3));
+      prisma.leadAuditView.findUnique.mockRejectedValue(new Error('relation does not exist'));
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.auditUnseen).toBe(2);
+    });
+
+    it('marks the current updates as seen for the caller only', async () => {
+      prisma.lead.findFirst.mockResolvedValue({ id: 'lead-1', submissionCount: 4 });
+
+      const result = await service.markAuditSeen('org-1', 'lead-1', actor({ sub: 'priya' }));
+
+      expect(result).toEqual({ auditUnseen: 0 });
+      const call = prisma.leadAuditView.upsert.mock.calls[0][0];
+      expect(call.where).toEqual({ userId_leadId: { userId: 'priya', leadId: 'lead-1' } });
+      expect(call.create).toEqual(
+        expect.objectContaining({ userId: 'priya', leadId: 'lead-1', seenCount: 3 }),
+      );
+      expect(call.update).toEqual(expect.objectContaining({ seenCount: 3 }));
+    });
+
+    it("gives the lead a temperature from the org's update-count rule", async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(4)); // 3 updates
+      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
+        hotFrom: 2,
+        warmFrom: 4,
+        coldFrom: 6,
+      });
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.autoTemperature).toBe('hot');
+      expect(prisma.orgLeadTemperatureRule.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { orgId: 'org-1' } }),
+      );
+    });
+
+    it('has no auto temperature without a rule, and never breaks the page', async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(4));
+      prisma.orgLeadTemperatureRule.findUnique.mockRejectedValue(new Error('no table'));
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.autoTemperature).toBeNull();
+    });
+
+    it('404s marking a lead outside the org', async () => {
+      prisma.lead.findFirst.mockResolvedValue(null);
+      await expect(service.markAuditSeen('org-1', 'nope', actor())).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.leadAuditView.upsert).not.toHaveBeenCalled();
     });
   });
 
