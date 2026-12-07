@@ -1,6 +1,11 @@
 import {
+  legacyFromTiers,
+  parseStoredTiers,
   resolveAutoTemperature,
+  resolveTemperatureTier,
   temperatureRulesError,
+  temperatureTiersError,
+  tiersFromLegacy,
 } from './lead-temperature-rules.util';
 
 describe('resolveAutoTemperature', () => {
@@ -42,5 +47,65 @@ describe('temperatureRulesError', () => {
   it('accepts distinct or blank thresholds', () => {
     expect(temperatureRulesError({ hotFrom: 2, warmFrom: 4, coldFrom: 6 })).toBeNull();
     expect(temperatureRulesError({ hotFrom: null, warmFrom: null, coldFrom: null })).toBeNull();
+  });
+});
+
+describe('tiers (builder-defined options)', () => {
+  const tier = (id: string, from: number | null, to: number | null) => ({
+    id,
+    label: id.toUpperCase(),
+    icon: null,
+    iconUrl: null,
+    from,
+    to,
+  });
+
+  it('derives ranges from the legacy thresholds, same result as before', () => {
+    const tiers = tiersFromLegacy({ hotFrom: 2, warmFrom: 4, coldFrom: 6 });
+    expect(tiers.map((t) => [t.id, t.from, t.to])).toEqual([
+      ['hot', 2, 3],
+      ['warm', 4, 5],
+      ['cold', 6, null],
+    ]);
+    for (const n of [1, 2, 3, 4, 5, 6, 40]) {
+      expect(resolveTemperatureTier(n, tiers)?.id ?? null).toBe(
+        resolveAutoTemperature(n, { hotFrom: 2, warmFrom: 4, coldFrom: 6 }),
+      );
+    }
+    expect(tiersFromLegacy(null).every((t) => t.from === null)).toBe(true);
+  });
+
+  it('resolves explicit ranges, with gaps and an open top', () => {
+    const tiers = [tier('hot', 2, 6), tier('vip', 10, null)];
+    expect(resolveTemperatureTier(1, tiers)).toBeNull();
+    expect(resolveTemperatureTier(2, tiers)?.id).toBe('hot');
+    expect(resolveTemperatureTier(6, tiers)?.id).toBe('hot');
+    expect(resolveTemperatureTier(8, tiers)).toBeNull();
+    expect(resolveTemperatureTier(99, tiers)?.id).toBe('vip');
+    expect(resolveTemperatureTier(0, tiers)).toBeNull();
+  });
+
+  it('rejects overlaps, reversed ranges, blank labels and duplicate ids', () => {
+    expect(temperatureTiersError([tier('a', 2, 6), tier('b', 6, 9)])).toMatch(/overlap/);
+    expect(temperatureTiersError([tier('a', 2, null), tier('b', 9, 12)])).toMatch(/overlap/);
+    expect(temperatureTiersError([tier('a', 6, 2)])).toMatch(/less than/);
+    expect(temperatureTiersError([{ ...tier('a', 1, 2), label: ' ' }])).toMatch(/label/);
+    expect(temperatureTiersError([tier('a', 1, 2), tier('a', 3, 4)])).toMatch(/id/);
+    expect(temperatureTiersError([tier('a', null, 4)])).toMatch(/from/);
+    expect(temperatureTiersError([{ ...tier('a', 1, 2), iconUrl: 'javascript:x' }])).toMatch(/logo/);
+  });
+
+  it('accepts valid tiers and unused (blank) options', () => {
+    expect(temperatureTiersError([tier('hot', 2, 6), tier('warm', 7, 9), tier('x', null, null)])).toBeNull();
+  });
+
+  it('keeps the legacy columns in step and drops malformed stored rows', () => {
+    expect(legacyFromTiers([tier('hot', 2, 6), tier('vip', 7, null)])).toEqual({
+      hotFrom: 2,
+      warmFrom: null,
+      coldFrom: null,
+    });
+    expect(parseStoredTiers(null)).toBeNull();
+    expect(parseStoredTiers([{ id: 1 }, tier('ok', 1, 2)])).toEqual([tier('ok', 1, 2)]);
   });
 });

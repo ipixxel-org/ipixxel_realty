@@ -1691,6 +1691,13 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
    * never written to it. Null when no rule matches.
    */
   autoTemperature?: "hot" | "warm" | "cold" | null;
+  /** Detail endpoint only: the matched option (built-in or builder-defined). */
+  autoTemperatureTier?: {
+    id: string;
+    label: string;
+    icon: string | null;
+    iconUrl: string | null;
+  } | null;
   activities?: Array<{
     id: string;
     type: string;

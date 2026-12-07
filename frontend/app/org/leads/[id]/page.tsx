@@ -9,11 +9,12 @@ import { LeadStatusSelect } from "@/components/org/lead-status-select";
 import { StageBadge } from "@/lib/lead-stages";
 import { useAuth } from "@/lib/auth-context";
 import { isOrgAdmin } from "@/lib/session";
-import { addCrmLeadNote, assignCrmLead, getCrmLead, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLead, updateCrmLeadNextAction } from "@/lib/api";
+import { addCrmLeadNote, assignCrmLead, getCrmLead, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLeadNextAction } from "@/lib/api";
 import type { AttributionLabel, CrmLead, CrmLeadStatus } from "@/lib/types";
 import { leadField, leadDisplaySource } from "@/lib/lead-display";
 import { attributionRows as allAttributionRows } from "@/lib/lead-attribution";
 import { LeadSubmissionAudit } from "@/components/org/lead-submission-audit";
+import { NEUTRAL_TIER_COLORS, TIER_COLORS } from "@/lib/lead-temperature-rules";
 
 // Pill look for the auto temperature (org's Audit-updates rule).
 const AUTO_TEMPERATURE: Record<
@@ -105,15 +106,27 @@ export default function OrgLeadDetailPage() {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  // Temperature dropdown
-  const [tempOpen, setTempOpen] = useState(false);
-  const [temperature, setTemperature] = useState<string | null>(null);
-
   // Audit tab: repeat form submissions by this contact.
   // Badge: updates THIS user has not looked at yet (per user, from the API).
   const auditUnseen = Math.max(0, lead?.auditUnseen ?? 0);
   const resubmissions = Math.max(0, (lead?.submissionCount ?? 1) - 1);
-  const autoTemp = lead?.autoTemperature ? AUTO_TEMPERATURE[lead.autoTemperature] : null;
+  // Matched option: builder-defined tier (label + emoji/logo); older APIs
+  // only send the built-in key.
+  const autoTemp = (() => {
+    const tier = lead?.autoTemperatureTier;
+    if (tier) {
+      const colors = TIER_COLORS[tier.id] ?? NEUTRAL_TIER_COLORS;
+      return { ...colors, label: tier.label, icon: tier.icon, iconUrl: tier.iconUrl };
+    }
+    const key = lead?.autoTemperature;
+    return key ? { ...AUTO_TEMPERATURE[key], iconUrl: null as string | null } : null;
+  })();
+  // The lead's own (manually saved) temperature, shown read-only when no
+  // auto option matches. Edited on the lead's Edit page.
+  const savedTemp =
+    lead?.temperature && lead.temperature in AUTO_TEMPERATURE
+      ? AUTO_TEMPERATURE[lead.temperature as keyof typeof AUTO_TEMPERATURE]
+      : null;
 
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
   const canAddNote = hasPermission("crm", "add") || canEditLead;
@@ -123,7 +136,6 @@ export default function OrgLeadDetailPage() {
     setActionAt(localDateTime(result.nextAction?.scheduledAt));
     setReminderAt(localDateTime(result.nextAction?.reminderAt));
     setActionNote(result.nextAction?.note ?? "");
-    if (result.temperature) setTemperature(result.temperature);
   }
 
   useEffect(() => {
@@ -150,17 +162,6 @@ export default function OrgLeadDetailPage() {
     });
     const fresh = await getCrmLead(lead.id);
     setLead(fresh);
-  }
-
-  async function updateLeadTemperature(newTemp: string) {
-    if (!lead) return;
-    setTemperature(newTemp);
-    setTempOpen(false);
-    try {
-      await updateCrmLead(lead.id, { temperature: newTemp });
-    } catch {
-      // rollback or ignore
-    }
   }
 
   async function addNote() {
@@ -387,123 +388,80 @@ export default function OrgLeadDetailPage() {
                 <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", margin: 0 }}>
                   {name}
                 </h1>
-                {/* Temperature badge with dropdown — neutral until one is set */}
-                <div style={{ position: "relative", display: "inline-block" }}>
-                  <button
-                    type="button"
-                    className="ld-hero-tag"
-                    onClick={() => setTempOpen(!tempOpen)}
-                    title="Change Lead Temperature"
-                    style={
-                      temperature
-                        ? undefined
-                        : { background: "#f1f5f9", color: "#64748b", borderColor: "#e2e8f0" }
-                    }
-                  >
-                    {temperature === "hot" ? (
-                      <span>🔥</span>
-                    ) : temperature === "warm" ? (
-                      <span>🌤️</span>
-                    ) : temperature === "cold" ? (
-                      <span>❄️</span>
-                    ) : null}
-                    <span>
-                      {temperature === "hot"
-                        ? "Hot Lead"
-                        : temperature === "warm"
-                        ? "Warm Lead"
-                        : temperature === "cold"
-                        ? "Cold Lead"
-                        : "Set temperature"}
-                    </span>
-                    <span style={{ fontSize: 10, opacity: 0.7 }}>˅</span>
-                  </button>
-
-                  {tempOpen ? (
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: "100%",
-                        left: 0,
-                        marginTop: 4,
-                        background: "#fff",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: 10,
-                        boxShadow: "0 4px 14px rgba(0,0,0,0.1)",
-                        zIndex: 20,
-                        minWidth: 140,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        style={{
-                          width: "100%",
-                          textAlign: "left",
-                          padding: "8px 12px",
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                          fontSize: 12.5,
-                        }}
-                        onClick={() => updateLeadTemperature("hot")}
-                      >
-                        🔥 Hot Lead
-                      </button>
-                      <button
-                        type="button"
-                        style={{
-                          width: "100%",
-                          textAlign: "left",
-                          padding: "8px 12px",
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                          fontSize: 12.5,
-                        }}
-                        onClick={() => updateLeadTemperature("warm")}
-                      >
-                        🌤️ Warm Lead
-                      </button>
-                      <button
-                        type="button"
-                        style={{
-                          width: "100%",
-                          textAlign: "left",
-                          padding: "8px 12px",
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                          fontSize: 12.5,
-                        }}
-                        onClick={() => updateLeadTemperature("cold")}
-                      >
-                        ❄️ Cold Lead
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-
-                {/* Auto temperature from the org's Audit-updates rule
-                    (Settings > Project Catalogs). Display only — the manual
-                    temperature above is unchanged. */}
+                {/* Temperature pill (no manual dropdown): the option the
+                    org's Audit-updates rule picked (Settings > Project
+                    Catalogs), else the lead's saved temperature, read-only. */}
                 {autoTemp ? (
                   <span
                     className="ld-hero-tag"
                     data-testid="lead-auto-temperature"
                     title={`Set automatically: updated ${resubmissions} ${resubmissions === 1 ? "time" : "times"} (Settings › Project Catalogs › Lead temperature by updates)`}
                     style={{
-                      marginLeft: 8,
-                      verticalAlign: "top",
                       cursor: "default",
                       background: autoTemp.bg,
                       color: autoTemp.color,
                       borderColor: autoTemp.border,
                     }}
                   >
-                    <span>{autoTemp.icon}</span>
+                    {autoTemp.iconUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={autoTemp.iconUrl}
+                        alt=""
+                        style={{ width: 14, height: 14, objectFit: "contain", borderRadius: 3 }}
+                      />
+                    ) : autoTemp.icon ? (
+                      <span>{autoTemp.icon}</span>
+                    ) : null}
                     <span>{autoTemp.label}</span>
-                    <span style={{ fontSize: 10.5, fontWeight: 500, opacity: 0.75 }}>· auto</span>
+                  </span>
+                ) : savedTemp ? (
+                  <span
+                    className="ld-hero-tag"
+                    data-testid="lead-temperature"
+                    style={{
+                      cursor: "default",
+                      background: savedTemp.bg,
+                      color: savedTemp.color,
+                      borderColor: savedTemp.border,
+                    }}
+                  >
+                    <span>{savedTemp.icon}</span>
+                    <span>{savedTemp.label}</span>
+                  </span>
+                ) : null}
+
+                {/* Total updates (same contact resubmitted a form) — the
+                    number the temperature above is worked out from. */}
+                {resubmissions > 0 ? (
+                  <span
+                    className="ld-hero-tag"
+                    data-testid="lead-update-count"
+                    title={`Same contact submitted again ${resubmissions} ${resubmissions === 1 ? "time" : "times"}${lead?.lastSubmittedAt ? ` — last on ${new Date(lead.lastSubmittedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}`}
+                    style={{
+                      marginLeft: autoTemp || savedTemp ? 8 : 0,
+                      cursor: "default",
+                      background: "#eff6ff",
+                      color: "#1d4ed8",
+                      borderColor: "#bfdbfe",
+                    }}
+                  >
+                    <span>Updated</span>
+                    <span
+                      style={{
+                        minWidth: 18,
+                        padding: "0 6px",
+                        borderRadius: 999,
+                        background: "#1d4ed8",
+                        color: "#fff",
+                        fontSize: 11,
+                        fontWeight: 700,
+                        textAlign: "center",
+                        lineHeight: "18px",
+                      }}
+                    >
+                      {resubmissions}
+                    </span>
                   </span>
                 ) : null}
               </div>

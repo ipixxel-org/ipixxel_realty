@@ -1253,8 +1253,33 @@ export interface LeadTemperatureRules {
   coldFrom: number | null;
 }
 
-export async function getLeadTemperatureRules(): Promise<LeadTemperatureRules> {
-  return apiFetch<LeadTemperatureRules>("/org/project-catalog/temperature-rules");
+/** One builder-defined option: label, emoji or logo, and a from–to range of updates. */
+export interface LeadTemperatureTier {
+  id: string;
+  label: string;
+  icon: string | null;
+  iconUrl: string | null;
+  /** null = this option is not used. */
+  from: number | null;
+  /** null = "from and more". */
+  to: number | null;
+}
+
+export interface LeadTemperatureSettings extends LeadTemperatureRules {
+  tiers: LeadTemperatureTier[];
+}
+
+export async function getLeadTemperatureRules(): Promise<LeadTemperatureSettings> {
+  return apiFetch<LeadTemperatureSettings>("/org/project-catalog/temperature-rules");
+}
+
+export async function updateLeadTemperatureTiers(
+  tiers: LeadTemperatureTier[],
+): Promise<LeadTemperatureSettings> {
+  return apiFetch<LeadTemperatureSettings>("/org/project-catalog/temperature-rules", {
+    method: "PUT",
+    body: JSON.stringify({ tiers }),
+  });
 }
 
 export async function updateLeadTemperatureRules(

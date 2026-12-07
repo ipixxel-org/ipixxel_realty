@@ -2086,6 +2086,9 @@ model OrgLeadTemperatureRule {
   hotFrom   Int?     @map("hot_from")
   warmFrom  Int?     @map("warm_from")
   coldFrom  Int?     @map("cold_from")
+  // Builder-defined options: [{ id, label, icon, iconUrl, from, to }]. When
+  // set it wins over the three *From columns (kept in step for older readers).
+  tiers     Json?
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("org_lead_temperature_rules")

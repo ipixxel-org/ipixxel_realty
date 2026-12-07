@@ -117,6 +117,8 @@ export class PrismaService
           "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
           CONSTRAINT "org_lead_temperature_rules_pkey" PRIMARY KEY ("org_id")
         )`,
+      // Builder-defined temperature options (migration 20261207100000).
+      `ALTER TABLE "projects"."org_lead_temperature_rules" ADD COLUMN IF NOT EXISTS "tiers" JSONB`,
     ];
 
     for (const sql of statements) {
