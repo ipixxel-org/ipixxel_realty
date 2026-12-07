@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo, type ChangeEvent, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo, type ChangeEvent, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { apiFetch, cancelPackageChangeRequest, changePlan, addCommonProjectTypes, createOrgCatalogOption, createOrgProjectType, deleteOrgCatalogOption, deleteOrgProjectType, getInvoices, getOrgCatalogOptions, getOrgProjectTypes, updateOrgProjectType, getOrgDomainInfo, getOrgLeadStageDisplays, getOrgPackageChangeRequest, getOrgPayments, getPlans, renewSubscription, requestCustomDomain, assignCustomDomain, deleteCustomDomain, submitPackageChangeRequest, updateOrgLeadStageDisplay, getLeadTemperatureRules, updateLeadTemperatureRules, type LeadTemperatureRules } from "@/lib/api";
-import { TEMPERATURE_RULE_ROWS, describeTemperatureRules, temperatureRulesError } from "@/lib/lead-temperature-rules";
+import { apiFetch, cancelPackageChangeRequest, changePlan, addCommonProjectTypes, createOrgCatalogOption, createOrgProjectType, deleteOrgCatalogOption, deleteOrgProjectType, getInvoices, getOrgCatalogOptions, getOrgProjectTypes, updateOrgProjectType, getOrgDomainInfo, getOrgLeadStageDisplays, getOrgPackageChangeRequest, getOrgPayments, getPlans, renewSubscription, requestCustomDomain, assignCustomDomain, deleteCustomDomain, submitPackageChangeRequest, updateOrgLeadStageDisplay, getLeadTemperatureRules, updateLeadTemperatureTiers, uploadFileToMediaLibrary, type LeadTemperatureTier } from "@/lib/api";
+import { MAX_TEMPERATURE_TIERS, describeTemperatureTiers, newTierId, temperatureTiersError } from "@/lib/lead-temperature-rules";
 import type { BillingRenewResult, ChangePlanResult, CrmLeadStatus, InvoiceRow, OrgBillingSummary, OrgCatalogCategory, OrgCatalogOption, OrgDomainInfo, OrgIndustry, OrgProjectType, PackageChangeRequestRow, PaymentRow, PaymentStatus, Plan, SafeOrganisation, UpdateOrganisationSettingsInput } from "@/lib/types";
 import { DEFAULT_LEAD_STAGES, LEAD_STAGE_ORDER, useLeadStages } from "@/lib/lead-stages";
 import type { IconName } from "@/components/icons";
@@ -1136,34 +1136,62 @@ function CatalogSection({
   );
 }
 
+type TierDraft = {
+  id: string;
+  label: string;
+  icon: string;
+  iconUrl: string | null;
+  from: string;
+  to: string;
+};
+
+function tierToDraft(t: LeadTemperatureTier): TierDraft {
+  return {
+    id: t.id,
+    label: t.label,
+    icon: t.icon ?? "",
+    iconUrl: t.iconUrl,
+    from: t.from?.toString() ?? "",
+    to: t.to?.toString() ?? "",
+  };
+}
+
+function draftToTier(d: TierDraft): LeadTemperatureTier {
+  const num = (s: string) => (s.trim() ? Number(s) : null);
+  const from = num(d.from);
+  return {
+    id: d.id,
+    label: d.label.trim(),
+    icon: d.icon.trim() || null,
+    iconUrl: d.iconUrl,
+    from,
+    to: from == null ? null : num(d.to),
+  };
+}
+
 /**
  * Lead temperature from Audit updates: how many times a contact resubmitted
- * a form decides the Hot / Warm / Cold pill shown beside the lead's own
- * temperature on the lead page. Blank = that temperature isn't used.
+ * a form decides the pill shown on the lead page. Fully builder-defined:
+ * each option has its own label, emoji or uploaded logo, and a from–to range
+ * of updates ("to" blank = and more; "from" blank = option not used).
  */
 function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
-  const [saved, setSaved] = useState<LeadTemperatureRules | null>(null);
-  const [draft, setDraft] = useState<Record<keyof LeadTemperatureRules, string>>({
-    hotFrom: "",
-    warmFrom: "",
-    coldFrom: "",
-  });
+  const [saved, setSaved] = useState<LeadTemperatureTier[] | null>(null);
+  const [rows, setRows] = useState<TierDraft[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
     let cancelled = false;
     getLeadTemperatureRules()
       .then((rules) => {
         if (cancelled) return;
-        setSaved(rules);
-        setDraft({
-          hotFrom: rules.hotFrom?.toString() ?? "",
-          warmFrom: rules.warmFrom?.toString() ?? "",
-          coldFrom: rules.coldFrom?.toString() ?? "",
-        });
+        setSaved(rules.tiers);
+        setRows(rules.tiers.map(tierToDraft));
       })
       .catch((e) => {
         if (!cancelled) setLoadError(e instanceof Error ? e.message : "Failed to load.");
@@ -1173,18 +1201,51 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
     };
   }, []);
 
-  const parsed: LeadTemperatureRules = {
-    hotFrom: draft.hotFrom.trim() ? Number(draft.hotFrom) : null,
-    warmFrom: draft.warmFrom.trim() ? Number(draft.warmFrom) : null,
-    coldFrom: draft.coldFrom.trim() ? Number(draft.coldFrom) : null,
-  };
-  const invalid = temperatureRulesError(parsed);
-  const dirty =
-    saved != null &&
-    (parsed.hotFrom !== saved.hotFrom ||
-      parsed.warmFrom !== saved.warmFrom ||
-      parsed.coldFrom !== saved.coldFrom);
-  const preview = invalid ? [] : describeTemperatureRules(parsed);
+  const parsed = rows.map(draftToTier);
+  const invalid = temperatureTiersError(parsed);
+  const dirty = saved != null && JSON.stringify(parsed) !== JSON.stringify(saved);
+  const preview = invalid ? [] : describeTemperatureTiers(parsed);
+  const busy = !canEdit || saving;
+
+  function patchRow(id: string, patch: Partial<TierDraft>) {
+    setNotice(null);
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  }
+
+  function addRow() {
+    setNotice(null);
+    setRows((rs) => [
+      ...rs,
+      { id: newTierId(), label: "", icon: "", iconUrl: null, from: "", to: "" },
+    ]);
+  }
+
+  function removeRow(id: string) {
+    setNotice(null);
+    setRows((rs) => rs.filter((r) => r.id !== id));
+  }
+
+  async function uploadLogo(id: string, file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    if (!file.type.startsWith("image/")) {
+      setError("Choose an image file (PNG, JPG, SVG or WebP).");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Logo must be 2 MB or smaller.");
+      return;
+    }
+    setUploadingId(id);
+    try {
+      const media = await uploadFileToMediaLibrary(file, "lead-temperature");
+      patchRow(id, { iconUrl: media.publicUrl });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setUploadingId(null);
+    }
+  }
 
   async function save() {
     if (invalid) return;
@@ -1192,8 +1253,9 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
     setError(null);
     setNotice(null);
     try {
-      const rules = await updateLeadTemperatureRules(parsed);
-      setSaved(rules);
+      const rules = await updateLeadTemperatureTiers(parsed);
+      setSaved(rules.tiers);
+      setRows(rules.tiers.map(tierToDraft));
       setNotice("Saved.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
@@ -1202,11 +1264,13 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
     }
   }
 
+  const small = { fontSize: 12.5 } as const;
+
   return (
     <Card
       icon="properties"
       title="Lead temperature by updates"
-      sub="Mark a lead Hot, Warm or Cold from how many times the same contact submitted a form again (its Audit updates). Shown beside the lead's temperature — leave a box blank to not use it."
+      sub="Label a lead from how many times the same contact submitted a form again (its Audit updates). Each option has its own logo, label and range — e.g. Hot Lead from 2 to 6 updates. Leave “to” blank for “and more”, and “from” blank to not use an option."
     >
       {loadError ? (
         <p className="muted" style={{ margin: 0 }}>{loadError}</p>
@@ -1214,16 +1278,101 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
         <p className="muted" style={{ margin: 0 }}>Loading…</p>
       ) : (
         <div data-testid="temperature-rules">
-          <div style={{ display: "grid", gap: 10, maxWidth: 440 }}>
-            {TEMPERATURE_RULE_ROWS.map((r) => (
-              <label
-                key={r.key}
-                style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5 }}
+          <div style={{ display: "grid", gap: 10 }}>
+            {rows.map((r) => (
+              <div
+                key={r.id}
+                data-testid="temperature-tier-row"
+                style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13.5 }}
               >
-                <span style={{ width: 120, fontWeight: 600 }}>
-                  {r.icon} {r.label}
-                </span>
-                <span className="muted" style={{ fontSize: 12.5 }}>from</span>
+                {/* Logo: uploaded image, else emoji */}
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 8,
+                    border: "1px solid #e2e8f0",
+                    background: "#f8fafc",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    flexShrink: 0,
+                    position: "relative",
+                  }}
+                  title={r.iconUrl ? "Logo" : "Emoji (or upload a logo)"}
+                >
+                  {r.iconUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.iconUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                  ) : (
+                    <input
+                      value={r.icon}
+                      maxLength={8}
+                      placeholder="🙂"
+                      aria-label={`${r.label || "Option"}: emoji`}
+                      disabled={busy}
+                      onChange={(e) => patchRow(r.id, { icon: e.target.value })}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        border: "none",
+                        background: "transparent",
+                        textAlign: "center",
+                        fontSize: 18,
+                        outline: "none",
+                      }}
+                    />
+                  )}
+                </div>
+                {canEdit ? (
+                  <>
+                    <input
+                      ref={(el) => {
+                        fileInputs.current[r.id] = el;
+                      }}
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        void uploadLogo(r.id, e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                    {r.iconUrl ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        disabled={busy}
+                        onClick={() => patchRow(r.id, { iconUrl: null })}
+                        title="Remove logo (use emoji)"
+                      >
+                        Remove logo
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        disabled={busy || uploadingId === r.id}
+                        onClick={() => fileInputs.current[r.id]?.click()}
+                      >
+                        {uploadingId === r.id ? "Uploading…" : "Upload logo"}
+                      </button>
+                    )}
+                  </>
+                ) : null}
+
+                <input
+                  className="inp"
+                  value={r.label}
+                  maxLength={40}
+                  placeholder="Label, e.g. Hot Lead"
+                  aria-label="Option label"
+                  disabled={busy}
+                  onChange={(e) => patchRow(r.id, { label: e.target.value })}
+                  style={{ width: 160 }}
+                />
+                <span className="muted" style={small}>from</span>
                 <input
                   className="inp"
                   type="number"
@@ -1232,26 +1381,64 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
                   step={1}
                   inputMode="numeric"
                   placeholder="—"
-                  aria-label={`${r.label}: from how many updates`}
-                  value={draft[r.key]}
-                  disabled={!canEdit || saving}
-                  onChange={(e) => {
-                    setNotice(null);
-                    setDraft((d) => ({ ...d, [r.key]: e.target.value }));
-                  }}
-                  style={{ width: 90 }}
+                  aria-label={`${r.label || "Option"}: from how many updates`}
+                  value={r.from}
+                  disabled={busy}
+                  onChange={(e) => patchRow(r.id, { from: e.target.value })}
+                  style={{ width: 80 }}
                 />
-                <span className="muted" style={{ fontSize: 12.5 }}>updates</span>
-              </label>
+                <span className="muted" style={small}>to</span>
+                <input
+                  className="inp"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="∞"
+                  aria-label={`${r.label || "Option"}: to how many updates`}
+                  value={r.to}
+                  disabled={busy || !r.from.trim()}
+                  onChange={(e) => patchRow(r.id, { to: e.target.value })}
+                  style={{ width: 80 }}
+                />
+                <span className="muted" style={small}>updates</span>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={busy}
+                    onClick={() => removeRow(r.id)}
+                    aria-label={`Remove ${r.label || "option"}`}
+                    title="Remove option"
+                    style={{ color: "#b91c1c" }}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </div>
             ))}
           </div>
+
+          {canEdit && rows.length < MAX_TEMPERATURE_TIERS ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ marginTop: 10 }}
+              disabled={busy}
+              onClick={addRow}
+              data-testid="temperature-tier-add"
+            >
+              + Add option
+            </button>
+          ) : null}
 
           <div style={{ marginTop: 12, fontSize: 12.5 }}>
             {invalid ? (
               <span style={{ color: "#b91c1c" }}>{invalid}</span>
             ) : preview.length ? (
               <span className="muted">
-                {preview.join(" · ")}. Fewer updates than the lowest number: no auto temperature.
+                {preview.join(" · ")}. Updates outside every range: no auto temperature.
               </span>
             ) : (
               <span className="muted">Not used — no lead gets an automatic temperature.</span>

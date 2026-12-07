@@ -28,7 +28,9 @@ import {
 import { isValidLoosePhone } from '../../common/utils/phone.util';
 import { diffLeadData } from '../../common/utils/lead-submission-diff.util';
 import {
-  resolveAutoTemperature,
+  parseStoredTiers,
+  resolveTemperatureTier,
+  tiersFromLegacy,
   type LeadTemperatureKey,
 } from '../../common/utils/lead-temperature-rules.util';
 import {
@@ -1319,17 +1321,34 @@ export class LeadsService implements OnModuleInit {
   private async autoTemperatureFor(
     orgId: string,
     submissionCount: number | null | undefined,
-  ): Promise<LeadTemperatureKey | null> {
+  ): Promise<{
+    autoTemperature: LeadTemperatureKey | null;
+    autoTemperatureTier: { id: string; label: string; icon: string | null; iconUrl: string | null } | null;
+  }> {
+    const none = { autoTemperature: null, autoTemperatureTier: null };
     const updates = Math.max(0, (submissionCount ?? 1) - 1);
-    if (updates === 0) return null;
+    if (updates === 0) return none;
     try {
       const rules = await this.prisma.orgLeadTemperatureRule.findUnique({
         where: { orgId },
-        select: { hotFrom: true, warmFrom: true, coldFrom: true },
+        select: { hotFrom: true, warmFrom: true, coldFrom: true, tiers: true },
       });
-      return resolveAutoTemperature(updates, rules);
+      if (!rules) return none;
+      const tiers = parseStoredTiers(rules.tiers) ?? tiersFromLegacy(rules);
+      const tier = resolveTemperatureTier(updates, tiers);
+      if (!tier) return none;
+      const key = (['hot', 'warm', 'cold'] as const).find((k) => k === tier.id) ?? null;
+      return {
+        autoTemperature: key,
+        autoTemperatureTier: {
+          id: tier.id,
+          label: tier.label,
+          icon: tier.icon,
+          iconUrl: tier.iconUrl,
+        },
+      };
     } catch {
-      return null;
+      return none;
     }
   }
 
@@ -1403,7 +1422,7 @@ export class LeadsService implements OnModuleInit {
       ...this.toListItem(lead),
       ...this.leadEditFields(lead),
       auditUnseen,
-      autoTemperature,
+      ...autoTemperature,
       standaloneUnit: this.standaloneUnitFor(lead, unitLabels),
       projectTeam: this.projectTeamFor(lead, teams),
       activities: lead.activities.map(toActivity),

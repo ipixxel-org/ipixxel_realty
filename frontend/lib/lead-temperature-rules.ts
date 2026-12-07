@@ -1,4 +1,64 @@
-import type { LeadTemperatureRules } from "./api";
+import type { LeadTemperatureRules, LeadTemperatureTier } from "./api";
+
+// --- Builder-defined options (label, emoji/logo, from–to range) -------------
+
+export const MAX_TEMPERATURE_TIERS = 20;
+
+/** Pill colours for the built-ins; custom options use the neutral look. */
+export const TIER_COLORS: Record<string, { bg: string; color: string; border: string }> = {
+  hot: { bg: "#fef2f2", color: "#b91c1c", border: "#fecaca" },
+  warm: { bg: "#fffbeb", color: "#b45309", border: "#fde68a" },
+  cold: { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+};
+export const NEUTRAL_TIER_COLORS = { bg: "#f8fafc", color: "#334155", border: "#e2e8f0" };
+
+export function newTierId(): string {
+  return `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Plain-words preview: ["2–6 updates → 🔥 Hot Lead", "10+ updates → VIP"]. */
+export function describeTemperatureTiers(tiers: LeadTemperatureTier[]): string[] {
+  const plural = (n: number) => (n === 1 ? "update" : "updates");
+  return tiers
+    .filter((t): t is LeadTemperatureTier & { from: number } => t.from != null && t.from > 0)
+    .sort((a, b) => a.from - b.from)
+    .map((t) => {
+      const range =
+        t.to == null
+          ? `${t.from}+ ${plural(t.from)}`
+          : t.to === t.from
+            ? `${t.from} ${plural(t.from)}`
+            : `${t.from}–${t.to} updates`;
+      const icon = t.iconUrl ? "" : t.icon ? `${t.icon} ` : "";
+      return `${range} → ${icon}${t.label.trim()}`;
+    });
+}
+
+/** null when the drafted options are valid, else a message for the form. */
+export function temperatureTiersError(tiers: LeadTemperatureTier[]): string | null {
+  if (tiers.length > MAX_TEMPERATURE_TIERS) return `At most ${MAX_TEMPERATURE_TIERS} options.`;
+  const bad = (v: number | null) => v != null && (!Number.isInteger(v) || v < 1 || v > 1000);
+  for (const t of tiers) {
+    const name = t.label.trim() || "An option";
+    if (!t.label.trim()) return "Every option needs a label.";
+    if (t.label.trim().length > 40) return "Keep labels to 40 characters.";
+    if (bad(t.from) || bad(t.to)) return "Use whole numbers from 1 to 1000.";
+    if (t.from == null && t.to != null) return `${name}: set the "from" number too.`;
+    if (t.from != null && t.to != null && t.to < t.from) {
+      return `${name}: "to" must not be less than "from".`;
+    }
+  }
+  const ranges = tiers
+    .filter((t) => t.from != null)
+    .map((t) => ({ label: t.label.trim(), from: t.from as number, to: t.to ?? Infinity }))
+    .sort((a, b) => a.from - b.from);
+  for (let i = 1; i < ranges.length; i++) {
+    if (ranges[i].from <= ranges[i - 1].to) {
+      return `${ranges[i - 1].label} and ${ranges[i].label} overlap — ranges must not share a number.`;
+    }
+  }
+  return null;
+}
 
 // Org rule (Settings > Project Catalogs): lead temperature from how many times
 // the contact resubmitted a form (its Audit updates). Each threshold is "from

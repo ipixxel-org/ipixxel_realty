@@ -11,8 +11,14 @@ import { CatalogCategoryValue } from './dto/list-catalog-options-query.dto';
 import { UpdateLeadTemperatureRulesDto } from './dto/update-lead-temperature-rules.dto';
 import {
   EMPTY_TEMPERATURE_RULES,
+  legacyFromTiers,
+  parseStoredTiers,
   temperatureRulesError,
+  temperatureTiersError,
+  tiersFromLegacy,
   type LeadTemperatureRules,
+  type LeadTemperatureSettings,
+  type LeadTemperatureTier,
 } from '../../common/utils/lead-temperature-rules.util';
 
 @Injectable()
@@ -96,20 +102,49 @@ export class OrgProjectCatalogService {
     return option;
   }
 
-  /** The org's "temperature from Audit updates" rule; all null when unset. */
-  async getTemperatureRules(orgId: string): Promise<LeadTemperatureRules> {
+  /**
+   * The org's "temperature from Audit updates" rule. `tiers` is always filled:
+   * the saved builder options, or the three built-ins derived from the legacy
+   * thresholds (all unused when nothing was saved).
+   */
+  async getTemperatureRules(orgId: string): Promise<LeadTemperatureSettings> {
     const row = await this.prisma.orgLeadTemperatureRule.findUnique({
       where: { orgId },
     });
-    return row
+    const legacy: LeadTemperatureRules = row
       ? { hotFrom: row.hotFrom, warmFrom: row.warmFrom, coldFrom: row.coldFrom }
       : { ...EMPTY_TEMPERATURE_RULES };
+    const tiers = parseStoredTiers(row?.tiers) ?? tiersFromLegacy(legacy);
+    return { ...legacy, tiers };
   }
 
   async updateTemperatureRules(
     orgId: string,
     dto: UpdateLeadTemperatureRulesDto,
-  ): Promise<LeadTemperatureRules> {
+  ): Promise<LeadTemperatureSettings> {
+    if (dto.tiers) {
+      const tiers: LeadTemperatureTier[] = dto.tiers.map((t) => ({
+        id: t.id.trim(),
+        label: t.label.trim(),
+        icon: t.icon?.trim() || null,
+        iconUrl: t.iconUrl?.trim() || null,
+        from: t.from ?? null,
+        to: t.from == null ? null : (t.to ?? null),
+      }));
+      const tierError = temperatureTiersError(tiers);
+      if (tierError) throw new BadRequestException(tierError);
+      const legacy = legacyFromTiers(tiers);
+      const data = { ...legacy, tiers: tiers as unknown as Prisma.InputJsonValue };
+      await this.prisma.orgLeadTemperatureRule.upsert({
+        where: { orgId },
+        create: { orgId, ...data },
+        update: data,
+      });
+      return { ...legacy, tiers };
+    }
+
+    // Legacy payload (hot/warm/cold thresholds only): clears any saved tiers
+    // so the thresholds are what resolves.
     const rules: LeadTemperatureRules = {
       hotFrom: dto.hotFrom ?? null,
       warmFrom: dto.warmFrom ?? null,
@@ -120,8 +155,8 @@ export class OrgProjectCatalogService {
     await this.prisma.orgLeadTemperatureRule.upsert({
       where: { orgId },
       create: { orgId, ...rules },
-      update: rules,
+      update: { ...rules, tiers: Prisma.DbNull },
     });
-    return rules;
+    return { ...rules, tiers: tiersFromLegacy(rules) };
   }
 }

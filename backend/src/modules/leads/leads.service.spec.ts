@@ -1075,6 +1075,29 @@ describe('LeadsService', () => {
       );
     });
 
+    it("uses the org's custom options (label, logo, from–to range)", async () => {
+      prisma.lead.findFirst.mockResolvedValue(detailRow(4)); // 3 updates
+      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
+        hotFrom: null,
+        warmFrom: null,
+        coldFrom: null,
+        tiers: [
+          { id: 'hot', label: 'Hot Lead', icon: '🔥', iconUrl: null, from: 1, to: 2 },
+          { id: 'vip', label: 'VIP', icon: null, iconUrl: 'https://cdn.x/vip.png', from: 3, to: 6 },
+        ],
+      });
+
+      const result = await service.getById('org-1', 'lead-1', actor());
+
+      expect(result.autoTemperature).toBeNull();
+      expect(result.autoTemperatureTier).toEqual({
+        id: 'vip',
+        label: 'VIP',
+        icon: null,
+        iconUrl: 'https://cdn.x/vip.png',
+      });
+    });
+
     it('has no auto temperature without a rule, and never breaks the page', async () => {
       prisma.lead.findFirst.mockResolvedValue(detailRow(4));
       prisma.orgLeadTemperatureRule.findUnique.mockRejectedValue(new Error('no table'));
