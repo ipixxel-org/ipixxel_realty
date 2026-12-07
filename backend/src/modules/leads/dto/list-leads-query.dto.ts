@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
@@ -31,6 +32,13 @@ export class ListLeadsQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  // Temperature option id (Settings > Project Catalogs): only leads whose
+  // Audit updates fall in that option's from–to range.
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  temperature?: string;
 
   // Billing v2: only leads assigned to users paused by the plan.
   @IsOptional()

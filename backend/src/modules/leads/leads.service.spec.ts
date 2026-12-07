@@ -100,6 +100,67 @@ describe('LeadsService', () => {
       );
     });
 
+    it("filters by a temperature option's from–to range of updates", async () => {
+      prisma.lead.findMany.mockResolvedValue([]);
+      prisma.lead.count.mockResolvedValue(0);
+      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
+        hotFrom: null,
+        warmFrom: null,
+        coldFrom: null,
+        tiers: [
+          { id: 'hot', label: 'Hot Lead', icon: '🔥', iconUrl: null, from: 2, to: 6 },
+          { id: 'vip', label: 'VIP', icon: null, iconUrl: null, from: 10, to: null },
+        ],
+      });
+
+      await service.list('org-1', actor(), { temperature: 'hot' });
+      expect(prisma.lead.findMany.mock.calls[0][0].where).toEqual({
+        AND: [{ orgId: 'org-1' }, { submissionCount: { gte: 3, lte: 7 } }],
+      });
+
+      await service.list('org-1', actor(), { temperature: 'vip' });
+      expect(prisma.lead.findMany.mock.calls[1][0].where).toEqual({
+        AND: [{ orgId: 'org-1' }, { submissionCount: { gte: 11 } }],
+      });
+
+      await service.list('org-1', actor(), { temperature: 'gone' });
+      expect(prisma.lead.findMany.mock.calls[2][0].where).toEqual({
+        AND: [{ orgId: 'org-1' }, { id: { in: [] } }],
+      });
+    });
+
+    it('filters by the legacy hot/warm/cold thresholds too', async () => {
+      prisma.lead.findMany.mockResolvedValue([]);
+      prisma.lead.count.mockResolvedValue(0);
+      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
+        hotFrom: 2,
+        warmFrom: 4,
+        coldFrom: 6,
+        tiers: null,
+      });
+
+      await service.list('org-1', actor(), { temperature: 'warm' });
+      expect(prisma.lead.findMany.mock.calls[0][0].where).toEqual({
+        AND: [{ orgId: 'org-1' }, { submissionCount: { gte: 5, lte: 6 } }],
+      });
+    });
+
+    it('lists only the temperature options in use, for the filter', async () => {
+      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
+        hotFrom: 2,
+        warmFrom: null,
+        coldFrom: 6,
+        tiers: null,
+      });
+
+      const options = await service.listTemperatureOptions('org-1');
+
+      expect(options.map((o) => [o.id, o.from, o.to])).toEqual([
+        ['hot', 2, 5],
+        ['cold', 6, null],
+      ]);
+    });
+
     it('sales user only sees leads assigned to them', async () => {
       prisma.lead.findMany.mockResolvedValue([]);
       prisma.lead.count.mockResolvedValue(0);

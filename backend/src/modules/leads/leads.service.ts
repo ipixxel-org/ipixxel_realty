@@ -32,6 +32,7 @@ import {
   resolveTemperatureTier,
   tiersFromLegacy,
   type LeadTemperatureKey,
+  type LeadTemperatureTier,
 } from '../../common/utils/lead-temperature-rules.util';
 import {
   actorLeadOrClauses,
@@ -1119,6 +1120,9 @@ export class LeadsService implements OnModuleInit {
     if (query.status) and.push({ status: query.status as never });
     if (query.source) and.push({ source: query.source });
     if (query.assignedToId) and.push({ assignedToId: query.assignedToId });
+    if (query.temperature) {
+      and.push(await this.temperatureLeadMatch(orgId, query.temperature));
+    }
     // Billing v2: leads whose assignee is paused by the plan.
     if (query.needsReassign) {
       and.push({ assignedTo: { billingPausedAt: { not: null } } });
@@ -1311,6 +1315,53 @@ export class LeadsService implements OnModuleInit {
       update: { seenCount, seenAt: new Date() },
     });
     return { auditUnseen: 0 };
+  }
+
+  /** The org's temperature options: saved tiers, else the legacy three. */
+  private async orgTemperatureTiers(orgId: string): Promise<LeadTemperatureTier[]> {
+    try {
+      const rules = await this.prisma.orgLeadTemperatureRule.findUnique({
+        where: { orgId },
+        select: { hotFrom: true, warmFrom: true, coldFrom: true, tiers: true },
+      });
+      if (!rules) return [];
+      return parseStoredTiers(rules.tiers) ?? tiersFromLegacy(rules);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Lead Center filter options: only options in use (with a "from"). */
+  async listTemperatureOptions(orgId: string) {
+    const tiers = await this.orgTemperatureTiers(orgId);
+    return tiers
+      .filter((t) => t.from != null && t.from >= 1)
+      .map((t) => ({
+        id: t.id,
+        label: t.label,
+        icon: t.icon,
+        iconUrl: t.iconUrl,
+        from: t.from,
+        to: t.to,
+      }));
+  }
+
+  /**
+   * List filter for one temperature option: Audit updates (submissionCount - 1)
+   * inside its from–to range. An unknown or unused option matches nothing.
+   */
+  private async temperatureLeadMatch(
+    orgId: string,
+    tierId: string,
+  ): Promise<Prisma.LeadWhereInput> {
+    const tier = (await this.orgTemperatureTiers(orgId)).find((t) => t.id === tierId);
+    if (!tier || tier.from == null || tier.from < 1) return { id: { in: [] } };
+    return {
+      submissionCount: {
+        gte: tier.from + 1,
+        ...(tier.to != null ? { lte: tier.to + 1 } : {}),
+      },
+    };
   }
 
   /**

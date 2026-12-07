@@ -760,8 +760,14 @@ export async function getCrmLeads(
   if (params?.page) q.set("page", String(params.page));
   if (params?.limit) q.set("limit", String(params.limit));
   if (params?.needsReassign) q.set("needsReassign", "true");
+  if (params?.temperature) q.set("temperature", params.temperature);
   const s = q.toString();
   return apiFetch<CrmLeadListResponse>(`/org/leads${s ? `?${s}` : ""}`);
+}
+
+/** Temperature options in use (Settings > Project Catalogs), for the Lead Center filter. */
+export async function getLeadTemperatureOptions(): Promise<LeadTemperatureTier[]> {
+  return apiFetch<LeadTemperatureTier[]>("/org/leads/temperature-options");
 }
 
 export async function getCrmLead(

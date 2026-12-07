@@ -9,10 +9,13 @@ import {
   assignCrmLead,
   getCrmAssignableUsers,
   getCrmLeads,
+  getLeadTemperatureOptions,
   getMarketingPlatform,
   syncAllOrgGoogleSheetsLeads,
+  type LeadTemperatureTier,
 } from "@/lib/api";
 import { Modal, ModalActions } from "@/components/ui/modal";
+import { LeadTemperatureFilter } from "@/components/org/lead-temperature-filter";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import type { CrmLead, CrmLeadStatus } from "@/lib/types";
@@ -87,6 +90,22 @@ export default function OrgLeadsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState(() => searchParams.get("assignedTo") ?? "");
+  // Temperature filter: the org's options from Settings > Project Catalogs.
+  const [temperatureFilter, setTemperatureFilter] = useState("");
+  const [temperatureOptions, setTemperatureOptions] = useState<LeadTemperatureTier[]>([]);
+  useEffect(() => {
+    let mounted = true;
+    getLeadTemperatureOptions()
+      .then((opts) => {
+        if (mounted) setTemperatureOptions(opts);
+      })
+      .catch(() => {
+        // No rule, no table or no access: just hide the filter.
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   // Billing v2: leads whose assignee is paused by the plan ("Needs reassigning").
   const locks = usePlanLocks();
   const [needsReassign, setNeedsReassign] = useState(() => searchParams.get("needsReassign") === "1");
@@ -175,7 +194,7 @@ export default function OrgLeadsPage() {
     }
   };
 
-  const filterKey = `${search}|${statusFilter}|${assigneeFilter}|${needsReassign}`;
+  const filterKey = `${search}|${statusFilter}|${assigneeFilter}|${needsReassign}|${temperatureFilter}`;
   const [pageFor, setPageFor] = useState({ key: filterKey, page: 1 });
   const page = pageFor.key === filterKey ? pageFor.page : 1;
   const setPage = useCallback((p: number) => setPageFor({ key: filterKey, page: p }), [filterKey]);
@@ -190,6 +209,7 @@ export default function OrgLeadsPage() {
         status: (statusFilter || undefined) as CrmLeadStatus | undefined,
         assignedToId: assigneeFilter || undefined,
         needsReassign: needsReassign || undefined,
+        temperature: temperatureFilter || undefined,
       });
       // The last row on a later page was removed — step back to the last page.
       if (res.data.length === 0 && page > 1 && res.total > 0) {
@@ -210,7 +230,7 @@ export default function OrgLeadsPage() {
         e instanceof Error ? e.message : "Failed to load leads.",
       );
     }
-  }, [search, statusFilter, assigneeFilter, needsReassign, page, setPage]);
+  }, [search, statusFilter, assigneeFilter, needsReassign, temperatureFilter, page, setPage]);
 
   useEffect(() => {
     load();
@@ -555,6 +575,14 @@ export default function OrgLeadsPage() {
             </div>
 
             <div className="lc-toolbar-controls" style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "nowrap", flexShrink: 0 }}>
+              {temperatureOptions.length > 0 ? (
+                <LeadTemperatureFilter
+                  options={temperatureOptions}
+                  value={temperatureFilter}
+                  onChange={setTemperatureFilter}
+                />
+              ) : null}
+
               <select
                 className="lc-select-pill"
                 style={{ width: "auto" }}

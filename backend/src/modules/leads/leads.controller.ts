@@ -94,6 +94,17 @@ export class LeadsController {
    * Must be before :id to avoid route collision.
    */
   @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
+  /**
+   * The org's temperature options (Settings > Project Catalogs) for the Lead
+   * Center filter. Read-only, under the CRM pill — sales users need not have
+   * the Projects pill to filter by temperature.
+   */
+  @RequirePermission('crm', 'view')
+  @Get('temperature-options')
+  listTemperatureOptions(@CurrentUser() user: JwtPayload) {
+    return this.service.listTemperatureOptions(user.orgId as string);
+  }
+
   @RequirePermission('crm', 'edit')
   @Get('assignable')
   listAssignableUsers(@CurrentUser() user: JwtPayload) {
