@@ -310,9 +310,16 @@ export default function OrgLeadDetailPage() {
   const purpose = lead.purpose || "—";
   // A standalone-unit lead has no project: its form's "project" value is the
   // unit's label, so show it under Unit instead.
-  const project = lead.standaloneUnit
-    ? "—"
-    : lead.project?.name ?? field(lead.data, "Project", "project");
+  // A linked project always wins. A project-less lead from a form embedded on
+  // an outside page reads "External page" — its "Project" field holds the
+  // form name, which already shows in the Form row.
+  const project = lead.project?.name
+    ? lead.project.name
+    : lead.externalEmbed
+      ? "External page"
+      : lead.standaloneUnit
+        ? "—"
+        : field(lead.data, "Project", "project");
   const unit = lead.standaloneUnit?.label ?? field(lead.data, "Unit", "unit");
 
   const avatarInitials = name
