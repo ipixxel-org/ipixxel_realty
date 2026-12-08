@@ -214,6 +214,9 @@ function toActivity(row: ActivityRow) {
   };
 }
 
+/** Lead Center "All Lead Type" filter value for leads with no type picked. */
+export const NEW_LEAD_TYPE_FILTER = '__new';
+
 @Injectable()
 export class LeadsService implements OnModuleInit {
   private readonly logger = new Logger(LeadsService.name);
@@ -1317,25 +1320,29 @@ export class LeadsService implements OnModuleInit {
     return { auditUnseen: 0 };
   }
 
-  /** The org's temperature options: saved tiers, else the legacy three. */
+  /**
+   * The org's lead types (Settings > Lead configuration): saved tiers, else the
+   * three built-ins (Hot / Warm / Cold) so telecallers always have options.
+   */
   private async orgTemperatureTiers(orgId: string): Promise<LeadTemperatureTier[]> {
     try {
       const rules = await this.prisma.orgLeadTemperatureRule.findUnique({
         where: { orgId },
         select: { hotFrom: true, warmFrom: true, coldFrom: true, tiers: true },
       });
-      if (!rules) return [];
-      return parseStoredTiers(rules.tiers) ?? tiersFromLegacy(rules);
+      return parseStoredTiers(rules?.tiers) ?? tiersFromLegacy(rules ?? null);
     } catch {
-      return [];
+      return tiersFromLegacy(null);
     }
   }
 
-  /** Lead Center filter options: only options in use (with a "from"). */
+  /**
+   * Lead types a telecaller can pick (lead type dropdowns) and filter by
+   * (Lead Center "All Lead Type"). Every configured option, in order.
+   */
   async listTemperatureOptions(orgId: string) {
     const tiers = await this.orgTemperatureTiers(orgId);
     return tiers
-      .filter((t) => t.from != null && t.from >= 1)
       .map((t) => ({
         id: t.id,
         label: t.label,
@@ -1347,21 +1354,17 @@ export class LeadsService implements OnModuleInit {
   }
 
   /**
-   * List filter for one temperature option: Audit updates (submissionCount - 1)
-   * inside its from–to range. An unknown or unused option matches nothing.
+   * List filter for one lead type: the type the telecaller picked
+   * (lead.temperature). NEW_LEAD_TYPE_FILTER = not picked yet.
    */
   private async temperatureLeadMatch(
-    orgId: string,
+    _orgId: string,
     tierId: string,
   ): Promise<Prisma.LeadWhereInput> {
-    const tier = (await this.orgTemperatureTiers(orgId)).find((t) => t.id === tierId);
-    if (!tier || tier.from == null || tier.from < 1) return { id: { in: [] } };
-    return {
-      submissionCount: {
-        gte: tier.from + 1,
-        ...(tier.to != null ? { lte: tier.to + 1 } : {}),
-      },
-    };
+    if (tierId === NEW_LEAD_TYPE_FILTER) {
+      return { OR: [{ temperature: null }, { temperature: '' }] };
+    }
+    return { temperature: tierId };
   }
 
   /**
@@ -1650,8 +1653,13 @@ export class LeadsService implements OnModuleInit {
       data = normalizeLeadData(merged);
     }
 
+    // "Sent" = present with a value (null clears). Not just an own property:
+    // with target ES2022+ class fields, the DTO instance owns every declared
+    // field as `undefined` even when the client left it out — treating those
+    // as sent wiped every other column on a partial PATCH ({ temperature }).
     const has = <K extends keyof UpdateLeadDto>(key: K): boolean =>
-      Object.prototype.hasOwnProperty.call(dto, key) === true;
+      Object.prototype.hasOwnProperty.call(dto, key) === true &&
+      dto[key] !== undefined;
     const bignum = (v: number | null | undefined) =>
       v == null ? null : BigInt(Math.trunc(v));
 
@@ -1731,7 +1739,20 @@ export class LeadsService implements OnModuleInit {
         : 'Unassigned';
       parts.push(`Assigned to ${name}`);
     }
-    parts.push('Lead details updated');
+    if (
+      has('temperature') &&
+      (dto.temperature || null) !== (existing.temperature || null)
+    ) {
+      const next = dto.temperature || null;
+      const label = next
+        ? (await this.orgTemperatureTiers(orgId)).find((t) => t.id === next)?.label ?? next
+        : 'New';
+      parts.push(`Lead type set to ${label}`);
+    }
+    const onlyType = (Object.keys(dto) as Array<keyof UpdateLeadDto>).every(
+      (k) => k === 'temperature' || !has(k),
+    );
+    if (!onlyType || parts.length === 0) parts.push('Lead details updated');
     await this.prisma.activityEvent.create({
       data: {
         orgId,
@@ -2108,6 +2129,7 @@ export class LeadsService implements OnModuleInit {
     createdAt: Date;
     submissionCount?: number | null;
     lastSubmittedAt?: Date | null;
+    temperature?: string | null;
   }) {
     const data =
       lead.data && typeof lead.data === 'object' && !Array.isArray(lead.data)
@@ -2155,6 +2177,9 @@ export class LeadsService implements OnModuleInit {
       // latest one landed.
       submissionCount: lead.submissionCount ?? 1,
       lastSubmittedAt: lead.lastSubmittedAt ?? lead.createdAt,
+      // Lead type (Settings > Lead configuration option id) the telecaller
+      // picked; null = "New" (not picked yet).
+      temperature: lead.temperature ?? null,
     };
   }
 }

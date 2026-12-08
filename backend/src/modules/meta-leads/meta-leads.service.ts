@@ -125,8 +125,10 @@ export class MetaLeadsService implements OnModuleInit {
 
   async ensureSettingsTable(): Promise<void> {
     try {
+      // One statement per call: Prisma sends raw SQL as a prepared statement,
+      // and Postgres rejects several commands in one (error 42601).
+      await this.prisma.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS "identity"`);
       await this.prisma.$executeRawUnsafe(`
-        CREATE SCHEMA IF NOT EXISTS "identity";
         CREATE TABLE IF NOT EXISTS "identity"."marketing_settings" (
           "id" VARCHAR(64) PRIMARY KEY,
           "meta_app_id" TEXT,

@@ -8,6 +8,8 @@ import { LeadsService } from './leads.service';
 import { PrismaService } from '../../database/prisma.service';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { signEmbedToken } from '../../common/utils/form-embed.util';
+import { plainToInstance } from 'class-transformer';
+import { UpdateLeadDto } from './dto/update-lead.dto';
 
 function actor(overrides: Partial<JwtPayload> = {}): JwtPayload {
   return { sub: 'user-1', orgId: 'org-1', roles: ['admin'], ...overrides };
@@ -100,65 +102,59 @@ describe('LeadsService', () => {
       );
     });
 
-    it("filters by a temperature option's from–to range of updates", async () => {
+    it('filters by the lead type the telecaller picked', async () => {
       prisma.lead.findMany.mockResolvedValue([]);
       prisma.lead.count.mockResolvedValue(0);
+
+      await service.list('org-1', actor(), { temperature: 'hot' });
+      expect(prisma.lead.findMany.mock.calls[0][0].where).toEqual({
+        AND: [{ orgId: 'org-1' }, { temperature: 'hot' }],
+      });
+
+      await service.list('org-1', actor(), { temperature: 'vip' });
+      expect(prisma.lead.findMany.mock.calls[1][0].where).toEqual({
+        AND: [{ orgId: 'org-1' }, { temperature: 'vip' }],
+      });
+    });
+
+    it('filters "New" to leads with no lead type picked', async () => {
+      prisma.lead.findMany.mockResolvedValue([]);
+      prisma.lead.count.mockResolvedValue(0);
+
+      await service.list('org-1', actor(), { temperature: '__new' });
+      expect(prisma.lead.findMany.mock.calls[0][0].where).toEqual({
+        AND: [
+          { orgId: 'org-1' },
+          { OR: [{ temperature: null }, { temperature: '' }] },
+        ],
+      });
+    });
+
+    it('lists every configured lead type, in order', async () => {
       prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
         hotFrom: null,
         warmFrom: null,
         coldFrom: null,
         tiers: [
-          { id: 'hot', label: 'Hot Lead', icon: '🔥', iconUrl: null, from: 2, to: 6 },
-          { id: 'vip', label: 'VIP', icon: null, iconUrl: null, from: 10, to: null },
+          { id: 'hot', label: 'Hot Lead', icon: '🔥', iconUrl: null, from: null, to: null },
+          { id: 'vip', label: 'VIP', icon: null, iconUrl: 'https://x/vip.png', from: null, to: null },
         ],
-      });
-
-      await service.list('org-1', actor(), { temperature: 'hot' });
-      expect(prisma.lead.findMany.mock.calls[0][0].where).toEqual({
-        AND: [{ orgId: 'org-1' }, { submissionCount: { gte: 3, lte: 7 } }],
-      });
-
-      await service.list('org-1', actor(), { temperature: 'vip' });
-      expect(prisma.lead.findMany.mock.calls[1][0].where).toEqual({
-        AND: [{ orgId: 'org-1' }, { submissionCount: { gte: 11 } }],
-      });
-
-      await service.list('org-1', actor(), { temperature: 'gone' });
-      expect(prisma.lead.findMany.mock.calls[2][0].where).toEqual({
-        AND: [{ orgId: 'org-1' }, { id: { in: [] } }],
-      });
-    });
-
-    it('filters by the legacy hot/warm/cold thresholds too', async () => {
-      prisma.lead.findMany.mockResolvedValue([]);
-      prisma.lead.count.mockResolvedValue(0);
-      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
-        hotFrom: 2,
-        warmFrom: 4,
-        coldFrom: 6,
-        tiers: null,
-      });
-
-      await service.list('org-1', actor(), { temperature: 'warm' });
-      expect(prisma.lead.findMany.mock.calls[0][0].where).toEqual({
-        AND: [{ orgId: 'org-1' }, { submissionCount: { gte: 5, lte: 6 } }],
-      });
-    });
-
-    it('lists only the temperature options in use, for the filter', async () => {
-      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue({
-        hotFrom: 2,
-        warmFrom: null,
-        coldFrom: 6,
-        tiers: null,
       });
 
       const options = await service.listTemperatureOptions('org-1');
 
-      expect(options.map((o) => [o.id, o.from, o.to])).toEqual([
-        ['hot', 2, 5],
-        ['cold', 6, null],
+      expect(options.map((o) => [o.id, o.label])).toEqual([
+        ['hot', 'Hot Lead'],
+        ['vip', 'VIP'],
       ]);
+    });
+
+    it('falls back to Hot / Warm / Cold when nothing is configured', async () => {
+      prisma.orgLeadTemperatureRule.findUnique.mockResolvedValue(null);
+
+      const options = await service.listTemperatureOptions('org-1');
+
+      expect(options.map((o) => o.id)).toEqual(['hot', 'warm', 'cold']);
     });
 
     it('sales user only sees leads assigned to them', async () => {
@@ -1288,6 +1284,52 @@ describe('LeadsService', () => {
         include: expect.anything() as never,
       });
       expect(result.assignedTo).toBeNull();
+    });
+  });
+
+  describe('update — partial PATCH', () => {
+    const existing = {
+      id: 'lead-1',
+      orgId: 'org-1',
+      data: { fullName: 'A' },
+      temperature: null,
+      assignedToId: null,
+    };
+
+    // Built the way ValidationPipe({ transform: true }) builds it: a class
+    // instance, which (ES2022+ class fields) owns every declared field as
+    // undefined even though the client sent only `temperature`.
+    function dtoOf(body: Record<string, unknown>): UpdateLeadDto {
+      return plainToInstance(UpdateLeadDto, body);
+    }
+
+    beforeEach(() => {
+      prisma.lead.findFirst.mockResolvedValue(existing);
+      prisma.lead.update.mockResolvedValue({ ...existing, id: 'lead-1' });
+      jest.spyOn(service, 'getById').mockResolvedValue({} as never);
+    });
+
+    it('writes only the lead type when only the lead type is sent', async () => {
+      await service.update('org-1', 'lead-1', actor(), dtoOf({ temperature: 'hot' }));
+
+      expect(prisma.lead.update).toHaveBeenCalledWith({
+        where: { id: 'lead-1' },
+        data: { temperature: 'hot' },
+      });
+      expect(prisma.activityEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ text: 'Lead type set to Hot Lead' }),
+        }),
+      );
+    });
+
+    it('still clears a field sent as null', async () => {
+      await service.update('org-1', 'lead-1', actor(), dtoOf({ city: null }));
+
+      expect(prisma.lead.update).toHaveBeenCalledWith({
+        where: { id: 'lead-1' },
+        data: { city: null },
+      });
     });
   });
 

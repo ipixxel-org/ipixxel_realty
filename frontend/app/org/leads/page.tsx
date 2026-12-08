@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import {
   assignCrmLead,
   getCrmAssignableUsers,
+  updateCrmLead,
   getCrmLeads,
   getLeadTemperatureOptions,
   getMarketingPlatform,
@@ -15,7 +16,7 @@ import {
   type LeadTemperatureTier,
 } from "@/lib/api";
 import { Modal, ModalActions } from "@/components/ui/modal";
-import { LeadTemperatureFilter } from "@/components/org/lead-temperature-filter";
+import { LeadTemperatureFilter, LeadTypeSelect } from "@/components/org/lead-temperature-filter";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import type { CrmLead, CrmLeadStatus } from "@/lib/types";
@@ -90,7 +91,8 @@ export default function OrgLeadsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState(() => searchParams.get("assignedTo") ?? "");
-  // Temperature filter: the org's options from Settings > Project Catalogs.
+  // Lead type: the org's options from Settings > Lead configuration (filter +
+  // the per-row LEAD TYPE dropdown a telecaller sets after the call).
   const [temperatureFilter, setTemperatureFilter] = useState("");
   const [temperatureOptions, setTemperatureOptions] = useState<LeadTemperatureTier[]>([]);
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function OrgLeadsPage() {
         if (mounted) setTemperatureOptions(opts);
       })
       .catch(() => {
-        // No rule, no table or no access: just hide the filter.
+        // No access: hide the filter; rows still show the lead's type.
       });
     return () => {
       mounted = false;
@@ -289,6 +291,29 @@ export default function OrgLeadsPage() {
       }
     },
     [canAssign, savingId],
+  );
+
+  const [typeSavingId, setTypeSavingId] = useState<string | null>(null);
+  const handleLeadType = useCallback(
+    async (lead: CrmLead, temperature: string | null) => {
+      if (!canAssign) return;
+      const previous = lead.temperature ?? null;
+      setTypeSavingId(lead.id);
+      setError(null);
+      // Optimistic: show the pick at once, roll back if the save fails.
+      setLeads((prev) => (prev ? prev.map((l) => (l.id === lead.id ? { ...l, temperature } : l)) : prev));
+      try {
+        await updateCrmLead(lead.id, { temperature });
+      } catch (e) {
+        setLeads((prev) =>
+          prev ? prev.map((l) => (l.id === lead.id ? { ...l, temperature: previous } : l)) : prev,
+        );
+        toast({ title: e instanceof Error ? e.message : "Could not update lead type.", variant: "error" });
+      } finally {
+        setTypeSavingId(null);
+      }
+    },
+    [canAssign, toast],
   );
 
   const assigneeOptions = useMemo(
@@ -575,13 +600,11 @@ export default function OrgLeadsPage() {
             </div>
 
             <div className="lc-toolbar-controls" style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "nowrap", flexShrink: 0 }}>
-              {temperatureOptions.length > 0 ? (
-                <LeadTemperatureFilter
-                  options={temperatureOptions}
-                  value={temperatureFilter}
-                  onChange={setTemperatureFilter}
-                />
-              ) : null}
+              <LeadTemperatureFilter
+                options={temperatureOptions}
+                value={temperatureFilter}
+                onChange={setTemperatureFilter}
+              />
 
               <select
                 className="lc-select-pill"
@@ -651,17 +674,17 @@ export default function OrgLeadsPage() {
                         style={{ cursor: "pointer", width: 16, height: 16, accentColor: "#2563eb" }}
                       />
                     </th>
-                    <th>
+                    <th style={{ minWidth: 210 }}>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                         LEAD <span style={{ opacity: 0.4, fontSize: 11 }}>⇅</span>
                       </div>
                     </th>
-                    <th>
+                    <th style={{ minWidth: 160 }}>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                         PROJECT <span style={{ opacity: 0.4, fontSize: 11 }}>⇅</span>
                       </div>
                     </th>
-                    <th>
+                    <th style={{ minWidth: 150 }}>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>EXTERNAL URL</div>
                     </th>
                     <th>
@@ -673,6 +696,9 @@ export default function OrgLeadsPage() {
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
                         SOURCE <span style={{ opacity: 0.4, fontSize: 11 }}>⇅</span>
                       </div>
+                    </th>
+                    <th style={{ minWidth: 150 }}>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>LEAD TYPE</div>
                     </th>
                     <th>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
@@ -701,8 +727,6 @@ export default function OrgLeadsPage() {
                     const isSelected = selectedLeads.has(lead.id);
                     const project = leadProject(lead);
                     const created = leadDate(lead.createdAt);
-                    // The update count (same contact resubmitting a form) is shown
-                    // beside the lead's temperature on the lead page, not here.
 
                     return (
                       <tr key={lead.id} style={{ background: isSelected ? "#f8fafc" : undefined }}>
@@ -742,7 +766,7 @@ export default function OrgLeadsPage() {
                                     marginTop: 2,
                                   }}
                                 >
-                                  <span>{phone}</span>
+                                  <span style={{ whiteSpace: "nowrap" }}>{phone}</span>
                                   <a
                                     href={`tel:${phone}`}
                                     style={{ color: "#64748b", display: "inline-flex", alignItems: "center" }}
@@ -817,6 +841,16 @@ export default function OrgLeadsPage() {
                           <span className="lc-badge-source">
                             {leadDisplaySource(lead)}
                           </span>
+                        </td>
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          <LeadTypeSelect
+                            size="sm"
+                            width={127}
+                            options={temperatureOptions}
+                            value={lead.temperature}
+                            disabled={typeSavingId === lead.id}
+                            onChange={canAssign ? (t) => void handleLeadType(lead, t) : undefined}
+                          />
                         </td>
                         <td>
                           {lead.assignedTo ? (

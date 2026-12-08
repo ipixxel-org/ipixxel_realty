@@ -33,8 +33,8 @@ export class ListLeadsQueryDto {
   @IsString()
   search?: string;
 
-  // Temperature option id (Settings > Project Catalogs): only leads whose
-  // Audit updates fall in that option's from–to range.
+  // Lead type option id (Settings > Lead configuration): only leads the
+  // telecaller marked with it; '__new' = not marked yet.
   @IsOptional()
   @IsString()
   @MaxLength(60)
