@@ -237,7 +237,7 @@ export class UpdateLeadDto {
   // --- Status & scoring (temperature only; status stays on /assign) ---
   @IsOptional()
   @IsString()
-  @MaxLength(20)
+  @MaxLength(60)
   temperature?: string | null;
 
   // --- Assignment ---

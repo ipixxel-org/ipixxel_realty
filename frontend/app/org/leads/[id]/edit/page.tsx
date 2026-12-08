@@ -14,9 +14,13 @@ import {
   assignCrmLead,
   getCrmAssignableUsers,
   getCrmLead,
+  getLeadTemperatureOptions,
   getOrgCatalogOptions,
   updateCrmLead,
+  type LeadTemperatureTier,
 } from "@/lib/api";
+import { LeadTypeSelect } from "@/components/org/lead-temperature-filter";
+import { leadAttributionValue } from "@/lib/lead-attribution";
 import type {
   CrmLead,
   CrmLeadStatus,
@@ -33,6 +37,10 @@ import {
   formPageStyles,
 } from "@/components/forms/form-page";
 import "./lead-edit.css";
+
+/** Contact identity and source come from the capture: shown, not editable. */
+const LOCKED_INPUT_STYLE = { background: "#f8fafc", color: "#475569", cursor: "not-allowed" } as const;
+const LOCKED_TITLE = "Can't be edited";
 
 const SOURCES = ["Meta Lead Ad", "Google Ads", "Website form", "Portal (99acres)", "Walk-in", "Referral"];
 
@@ -127,7 +135,9 @@ function toForm(lead: CrmLead): FormState {
     projectId: lead.projectId ?? "",
     source: lead.source ?? "",
     campaign: lead.campaign || dataField(data, "campaign", "Campaign") || "",
-    landingPageUrl: dataField(data, "landingPageUrl", "url"),
+    // Same lookup as the lead page (column, then landing_page_url /
+    // landingPageUrl in the capture), then the older "url" key.
+    landingPageUrl: leadAttributionValue(lead, "landing_page_url") || dataField(data, "url"),
     utmSource: lead.utmSource || dataField(data, "utmSource", "utm_source") || "",
     utmMedium: lead.utmMedium || dataField(data, "utmMedium", "utm_medium") || "",
     utmCampaign: lead.utmCampaign || dataField(data, "utmCampaign", "utm_campaign") || "",
@@ -275,6 +285,8 @@ export default function OrgLeadEditPage() {
   // lead-only `lead_*` catalogs. One fetch, filtered per category.
   const [catalog, setCatalog] = useState<OrgCatalogOption[] | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  // Lead type options (Settings › Lead configuration).
+  const [leadTypeOptions, setLeadTypeOptions] = useState<LeadTemperatureTier[]>([]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => (f ? { ...f, [key]: value } : f));
@@ -309,6 +321,9 @@ export default function OrgLeadEditPage() {
     getCrmAssignableUsers()
       .then((res) => setAssignees(res.data.map((a) => ({ id: a.id, name: a.name }))))
       .catch(() => setAssignees([]));
+    getLeadTemperatureOptions()
+      .then(setLeadTypeOptions)
+      .catch(() => setLeadTypeOptions([]));
     getOrgCatalogOptions()
       .then((rows) => setCatalog(rows))
       .catch((e) => setCatalogError(e instanceof Error ? e.message : "Failed to load option lists."));
@@ -343,10 +358,11 @@ export default function OrgLeadEditPage() {
     const check = (v: string) =>
       v.trim() && !isValidLoosePhone(v) ? LOOSE_PHONE_MESSAGE : "";
     return form
-      ? { phone: check(form.phone), altPhone: check(form.altPhone), whatsapp: check(form.whatsapp) }
+      ? { phone: "", altPhone: check(form.altPhone), whatsapp: check(form.whatsapp) }
       : { phone: "", altPhone: "", whatsapp: "" };
   }, [form]);
-  const hasPhoneError = Boolean(phoneErrors.phone || phoneErrors.altPhone || phoneErrors.whatsapp);
+  // The primary phone is read-only here, so only the editable numbers count.
+  const hasPhoneError = Boolean(phoneErrors.altPhone || phoneErrors.whatsapp);
 
   async function save() {
     if (!lead || !form || saving) return;
@@ -357,12 +373,9 @@ export default function OrgLeadEditPage() {
     setSaving(true);
     setSaveError("");
     try {
+      // Name, phone, email and lead source are read-only here: not sent, so
+      // a save never rewrites the captured values.
       const payload: UpdateLeadInput = {
-        contact: {
-          fullName: form.fullName.trim(),
-          phone: form.phone.trim(),
-          email: form.email.trim(),
-        },
         altName: form.altName.trim() || null,
         altPhone: form.altPhone.trim() || null,
         whatsapp: form.whatsapp.trim() || null,
@@ -380,7 +393,6 @@ export default function OrgLeadEditPage() {
         parking: form.parking || null,
         requirementNotes: form.requirementNotes.trim() || null,
         projectId: form.projectId || null,
-        source: form.source.trim() || null,
         campaign: form.campaign.trim() || null,
         utmSource: form.utmSource.trim() || null,
         utmMedium: form.utmMedium.trim() || null,
@@ -545,8 +557,10 @@ export default function OrgLeadEditPage() {
                 <input
                   className="inp"
                   value={form.fullName}
-                  placeholder="e.g. Vikram Rao"
-                  onChange={(e) => set("fullName", e.target.value)}
+                  readOnly
+                  aria-readonly
+                  title={LOCKED_TITLE}
+                  style={LOCKED_INPUT_STYLE}
                 />
               </div>
               <div className="field">
@@ -566,14 +580,15 @@ export default function OrgLeadEditPage() {
                 <label>
                   Phone <span className="req">*</span>
                 </label>
-                <div className={formPageStyles.control} data-invalid={phoneErrors.phone ? true : undefined}>
+                <div className={formPageStyles.control} style={{ background: LOCKED_INPUT_STYLE.background }}>
                   <span className={formPageStyles.prefix}>🇮🇳 +91</span>
                   <input
                     className={formPageStyles.input}
                     value={form.phone}
-                    inputMode="tel"
-                    placeholder="98765 43102"
-                    onChange={(e) => set("phone", sanitizePhoneInput(e.target.value))}
+                    readOnly
+                    aria-readonly
+                    title={LOCKED_TITLE}
+                    style={LOCKED_INPUT_STYLE}
                   />
                 </div>
                 {phoneErrors.phone ? (
@@ -624,8 +639,10 @@ export default function OrgLeadEditPage() {
                   className="inp"
                   type="email"
                   value={form.email}
-                  placeholder="vikram.rao@example.com"
-                  onChange={(e) => set("email", e.target.value)}
+                  readOnly
+                  aria-readonly
+                  title={LOCKED_TITLE}
+                  style={LOCKED_INPUT_STYLE}
                 />
               </div>
 
@@ -791,7 +808,9 @@ export default function OrgLeadEditPage() {
                 <select
                   className="inp"
                   value={form.source}
-                  onChange={(e) => set("source", e.target.value)}
+                  disabled
+                  title={LOCKED_TITLE}
+                  style={LOCKED_INPUT_STYLE}
                 >
                   <option value="">Select source</option>
                   {SOURCES.map((s) => (
@@ -823,8 +842,11 @@ export default function OrgLeadEditPage() {
                 <input
                   className="inp"
                   value={form.landingPageUrl}
-                  placeholder="https://example.com/landing-page"
-                  onChange={(e) => set("landingPageUrl", e.target.value)}
+                  placeholder="—"
+                  readOnly
+                  aria-readonly
+                  title={form.landingPageUrl || LOCKED_TITLE}
+                  style={LOCKED_INPUT_STYLE}
                 />
               </div>
 
@@ -907,29 +929,16 @@ export default function OrgLeadEditPage() {
               </div>
               */}
 
-              {/* Temperature */}
+              {/* Lead type: picked by the telecaller after the call */}
               <div className="field">
-                <label>Temperature</label>
-                <div className="led-temp-group">
-                  {[
-                    { val: "hot", label: "🔥 Hot" },
-                    { val: "warm", label: "☀️ Warm" },
-                    { val: "cold", label: "❄️ Cold" },
-                  ].map((t) => {
-                    const isActive = form.temperature === t.val;
-                    return (
-                      <button
-                        key={t.val}
-                        type="button"
-                        className={`led-temp-btn ${isActive ? "active" : ""}`}
-                        onClick={() => set("temperature", t.val)}
-                      >
-                        {t.label}
-                        {isActive ? <span className="led-temp-check">✓</span> : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                <label htmlFor="lead-type-edit">Lead type</label>
+                <LeadTypeSelect
+                  id="lead-type-edit"
+                  variant="field"
+                  options={leadTypeOptions}
+                  value={form.temperature || null}
+                  onChange={(t) => set("temperature", t ?? "")}
+                />
               </div>
 
               {/* Lead source */}
@@ -938,7 +947,9 @@ export default function OrgLeadEditPage() {
                 <select
                   className="inp"
                   value={form.source}
-                  onChange={(e) => set("source", e.target.value)}
+                  disabled
+                  title={LOCKED_TITLE}
+                  style={LOCKED_INPUT_STYLE}
                 >
                   <option value="">Select source</option>
                   {SOURCES.map((s) => (

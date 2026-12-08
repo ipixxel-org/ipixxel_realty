@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, useMemo, type ChangeEvent, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { apiFetch, cancelPackageChangeRequest, changePlan, addCommonProjectTypes, createOrgCatalogOption, createOrgProjectType, deleteOrgCatalogOption, deleteOrgProjectType, getInvoices, getOrgCatalogOptions, getOrgProjectTypes, updateOrgProjectType, getOrgDomainInfo, getOrgLeadStageDisplays, getOrgPackageChangeRequest, getOrgPayments, getPlans, renewSubscription, requestCustomDomain, assignCustomDomain, deleteCustomDomain, submitPackageChangeRequest, updateOrgLeadStageDisplay, getLeadTemperatureRules, updateLeadTemperatureTiers, uploadFileToMediaLibrary, type LeadTemperatureTier } from "@/lib/api";
-import { MAX_TEMPERATURE_TIERS, describeTemperatureTiers, newTierId, temperatureTiersError } from "@/lib/lead-temperature-rules";
+import { LEAD_TYPE_ICONS, LEAD_TYPE_ICON_HINT, leadTypeIconSizeError, svgDimensions, MAX_TEMPERATURE_TIERS, newTierId, temperatureTiersError } from "@/lib/lead-temperature-rules";
 import type { BillingRenewResult, ChangePlanResult, CrmLeadStatus, InvoiceRow, OrgBillingSummary, OrgCatalogCategory, OrgCatalogOption, OrgDomainInfo, OrgIndustry, OrgProjectType, PackageChangeRequestRow, PaymentRow, PaymentStatus, Plan, SafeOrganisation, UpdateOrganisationSettingsInput } from "@/lib/types";
 import { DEFAULT_LEAD_STAGES, LEAD_STAGE_ORDER, useLeadStages } from "@/lib/lead-stages";
 import type { IconName } from "@/components/icons";
@@ -1136,13 +1137,65 @@ function CatalogSection({
   );
 }
 
+// The icon picker is portalled to <body>, outside the `.org` scope where the
+// .btn styles live, so its buttons carry the btn-ghost btn-sm look inline.
+const PICKER_BUTTON_STYLE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  padding: "7px 12px",
+  fontSize: 12.5,
+  fontWeight: 600,
+  fontFamily: "inherit",
+  lineHeight: 1.2,
+  borderRadius: 9,
+  border: "1px solid #e2e8f0",
+  background: "#ffffff",
+  color: "#334155",
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+/** Pixel size of an image file; [0, 0] when it can't be read. */
+async function imageFileDimensions(file: File): Promise<[number, number]> {
+  try {
+    if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+      return svgDimensions(await file.text());
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      return await new Promise<[number, number]>((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
+        img.onerror = () => resolve([0, 0]);
+        img.src = url;
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return [0, 0];
+  }
+}
+
+function pickerButtonHover(e: React.MouseEvent<HTMLButtonElement>) {
+  e.currentTarget.style.background = "#f8fafc";
+  e.currentTarget.style.borderColor = "#bfdbfe";
+  e.currentTarget.style.color = "#2563eb";
+}
+function pickerButtonLeave(e: React.MouseEvent<HTMLButtonElement>) {
+  e.currentTarget.style.background = "#ffffff";
+  e.currentTarget.style.borderColor = "#e2e8f0";
+  e.currentTarget.style.color = "#334155";
+}
+
 type TierDraft = {
   id: string;
   label: string;
   icon: string;
   iconUrl: string | null;
-  from: string;
-  to: string;
+  /** Kept as loaded (no longer edited here); the lead type is picked by hand now. */
+  from: number | null;
+  to: number | null;
 };
 
 function tierToDraft(t: LeadTemperatureTier): TierDraft {
@@ -1151,29 +1204,26 @@ function tierToDraft(t: LeadTemperatureTier): TierDraft {
     label: t.label,
     icon: t.icon ?? "",
     iconUrl: t.iconUrl,
-    from: t.from?.toString() ?? "",
-    to: t.to?.toString() ?? "",
+    from: t.from,
+    to: t.to,
   };
 }
 
 function draftToTier(d: TierDraft): LeadTemperatureTier {
-  const num = (s: string) => (s.trim() ? Number(s) : null);
-  const from = num(d.from);
   return {
     id: d.id,
     label: d.label.trim(),
     icon: d.icon.trim() || null,
     iconUrl: d.iconUrl,
-    from,
-    to: from == null ? null : num(d.to),
+    from: d.from,
+    to: d.to,
   };
 }
 
 /**
- * Lead temperature from Audit updates: how many times a contact resubmitted
- * a form decides the pill shown on the lead page. Fully builder-defined:
- * each option has its own label, emoji or uploaded logo, and a from–to range
- * of updates ("to" blank = and more; "from" blank = option not used).
+ * Lead configuration: the builder-defined lead types (Hot, Warm, Cold, …) a
+ * telecaller picks for a lead after calling the client. Each option has a
+ * label and an icon — a predefined one or an uploaded image.
  */
 function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
   const [saved, setSaved] = useState<LeadTemperatureTier[] | null>(null);
@@ -1183,6 +1233,10 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
+  // Where the icon picker sits on screen. It is portalled to <body>: the card
+  // clips its content, which hid the bottom of the picker on the lower rows.
+  const [pickerPos, setPickerPos] = useState<{ top: number; left: number } | null>(null);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
@@ -1201,10 +1255,54 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
     };
   }, []);
 
+  // Close the icon picker on outside click, Escape, page scroll or resize
+  // (it is fixed on screen, so it would drift away from its icon otherwise).
+  useEffect(() => {
+    if (!pickerFor) return;
+    const close = () => setPickerFor(null);
+    const onDown = (e: MouseEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el?.closest?.("[data-icon-picker]")) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    const onScroll = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("[data-icon-picker]")) return;
+      close();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [pickerFor]);
+
+  /** Open the picker under the icon, or above it when there is no room below. */
+  function togglePicker(id: string, button: HTMLElement) {
+    if (pickerFor === id) {
+      setPickerFor(null);
+      return;
+    }
+    const r = button.getBoundingClientRect();
+    const W = 236;
+    const H = 230;
+    const below = r.bottom + 6;
+    const top = below + H > window.innerHeight && r.top - 6 - H > 8 ? r.top - 6 - H : below;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - W - 8));
+    setPickerPos({ top, left });
+    setPickerFor(id);
+  }
+
   const parsed = rows.map(draftToTier);
   const invalid = temperatureTiersError(parsed);
   const dirty = saved != null && JSON.stringify(parsed) !== JSON.stringify(saved);
-  const preview = invalid ? [] : describeTemperatureTiers(parsed);
   const busy = !canEdit || saving;
 
   function patchRow(id: string, patch: Partial<TierDraft>) {
@@ -1216,7 +1314,7 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
     setNotice(null);
     setRows((rs) => [
       ...rs,
-      { id: newTierId(), label: "", icon: "", iconUrl: null, from: "", to: "" },
+      { id: newTierId(), label: "", icon: "", iconUrl: null, from: null, to: null },
     ]);
   }
 
@@ -1233,7 +1331,15 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setError("Logo must be 2 MB or smaller.");
+      setError("Icon must be 2 MB or smaller.");
+      return;
+    }
+    // Icons show in a small square: refuse wide / tiny images up front.
+    const [w, h] = await imageFileDimensions(file);
+    const vector = file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
+    const sizeError = leadTypeIconSizeError(w, h, { vector });
+    if (sizeError) {
+      setError(sizeError);
       return;
     }
     setUploadingId(id);
@@ -1264,13 +1370,11 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
     }
   }
 
-  const small = { fontSize: 12.5 } as const;
-
   return (
     <Card
       icon="properties"
-      title="Lead temperature by updates"
-      sub="Label a lead from how many times the same contact submitted a form again (its Audit updates). Each option has its own logo, label and range — e.g. Hot Lead from 2 to 6 updates. Leave “to” blank for “and more”, and “from” blank to not use an option."
+      title="Lead configuration"
+      sub="The lead types a telecaller can pick for a lead after calling the client — e.g. Hot, Warm, Cold. New leads start as “New”. Click an icon to choose a predefined one or upload your own."
     >
       {loadError ? (
         <p className="muted" style={{ margin: 0 }}>{loadError}</p>
@@ -1285,48 +1389,44 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
                 data-testid="temperature-tier-row"
                 style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13.5 }}
               >
-                {/* Logo: uploaded image, else emoji */}
-                <div
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 8,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    overflow: "hidden",
-                    flexShrink: 0,
-                    position: "relative",
-                  }}
-                  title={r.iconUrl ? "Logo" : "Emoji (or upload a logo)"}
-                >
-                  {r.iconUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.iconUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-                  ) : (
-                    <input
-                      value={r.icon}
-                      maxLength={8}
-                      placeholder="🙂"
-                      aria-label={`${r.label || "Option"}: emoji`}
-                      disabled={busy}
-                      onChange={(e) => patchRow(r.id, { icon: e.target.value })}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        border: "none",
-                        background: "transparent",
-                        textAlign: "center",
-                        fontSize: 18,
-                        outline: "none",
-                      }}
-                    />
-                  )}
-                </div>
-                {canEdit ? (
-                  <>
+                {/* Icon: click to pick a predefined icon or upload one */}
+                <div data-icon-picker style={{ position: "relative", flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    disabled={busy || uploadingId === r.id}
+                    onClick={(e) => togglePicker(r.id, e.currentTarget)}
+                    aria-label={`${r.label || "Option"}: choose icon`}
+                    aria-haspopup="dialog"
+                    aria-expanded={pickerFor === r.id}
+                    title={canEdit ? "Choose icon" : undefined}
+                    data-testid="temperature-icon-button"
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 8,
+                      border: "1px solid #e2e8f0",
+                      background: "#f8fafc",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden",
+                      padding: 0,
+                      fontSize: 18,
+                      cursor: busy ? "default" : "pointer",
+                    }}
+                  >
+                    {uploadingId === r.id ? (
+                      <span className="muted" style={{ fontSize: 11 }}>…</span>
+                    ) : r.iconUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={r.iconUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                    ) : r.icon ? (
+                      r.icon
+                    ) : (
+                      <span className="muted" style={{ fontSize: 16 }}>＋</span>
+                    )}
+                  </button>
+                  {canEdit ? (
                     <input
                       ref={(el) => {
                         fileInputs.current[r.id] = el;
@@ -1339,28 +1439,88 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
                         e.target.value = "";
                       }}
                     />
-                    {r.iconUrl ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={busy}
-                        onClick={() => patchRow(r.id, { iconUrl: null })}
-                        title="Remove logo (use emoji)"
-                      >
-                        Remove logo
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={busy || uploadingId === r.id}
-                        onClick={() => fileInputs.current[r.id]?.click()}
-                      >
-                        {uploadingId === r.id ? "Uploading…" : "Upload logo"}
-                      </button>
-                    )}
-                  </>
-                ) : null}
+                  ) : null}
+                  {pickerFor === r.id && pickerPos && canEdit ? createPortal(
+                    <div
+                      role="dialog"
+                      aria-label="Choose icon"
+                      data-icon-picker
+                      data-testid="temperature-icon-picker"
+                      style={{
+                        position: "fixed",
+                        top: pickerPos.top,
+                        left: pickerPos.left,
+                        zIndex: 1000,
+                        width: 236,
+                        padding: 10,
+                        background: "#fff",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 10,
+                        boxShadow: "0 10px 30px rgba(15,23,42,.12)",
+                      }}
+                    >
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4 }}>
+                        {LEAD_TYPE_ICONS.map((ic) => {
+                          const active = !r.iconUrl && r.icon === ic;
+                          return (
+                            <button
+                              key={ic}
+                              type="button"
+                              onClick={() => {
+                                patchRow(r.id, { icon: ic, iconUrl: null });
+                                setPickerFor(null);
+                              }}
+                              aria-label={`Use ${ic}`}
+                              style={{
+                                height: 32,
+                                borderRadius: 6,
+                                border: active ? "1px solid #2563eb" : "1px solid transparent",
+                                background: active ? "#eff6ff" : "transparent",
+                                fontSize: 18,
+                                cursor: "pointer",
+                                padding: 0,
+                              }}
+                            >
+                              {ic}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div style={{ borderTop: "1px solid #f1f5f9", marginTop: 8, paddingTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          style={PICKER_BUTTON_STYLE}
+                          onMouseEnter={pickerButtonHover}
+                          onMouseLeave={pickerButtonLeave}
+                          onClick={() => {
+                            setPickerFor(null);
+                            fileInputs.current[r.id]?.click();
+                          }}
+                        >
+                          Upload icon
+                        </button>
+                        {r.iconUrl || r.icon ? (
+                          <button
+                            type="button"
+                            style={PICKER_BUTTON_STYLE}
+                            onMouseEnter={pickerButtonHover}
+                            onMouseLeave={pickerButtonLeave}
+                            onClick={() => {
+                              patchRow(r.id, { icon: "", iconUrl: null });
+                              setPickerFor(null);
+                            }}
+                          >
+                            No icon
+                          </button>
+                        ) : null}
+                      </div>
+                      <div style={{ marginTop: 6, fontSize: 11.5, color: "#64748b" }}>
+                        Upload: {LEAD_TYPE_ICON_HINT.charAt(0).toLowerCase() + LEAD_TYPE_ICON_HINT.slice(1)}
+                      </div>
+                    </div>,
+                    document.body,
+                  ) : null}
+                </div>
 
                 <input
                   className="inp"
@@ -1370,39 +1530,8 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
                   aria-label="Option label"
                   disabled={busy}
                   onChange={(e) => patchRow(r.id, { label: e.target.value })}
-                  style={{ width: 160 }}
+                  style={{ width: 200 }}
                 />
-                <span className="muted" style={small}>from</span>
-                <input
-                  className="inp"
-                  type="number"
-                  min={1}
-                  max={1000}
-                  step={1}
-                  inputMode="numeric"
-                  placeholder="—"
-                  aria-label={`${r.label || "Option"}: from how many updates`}
-                  value={r.from}
-                  disabled={busy}
-                  onChange={(e) => patchRow(r.id, { from: e.target.value })}
-                  style={{ width: 80 }}
-                />
-                <span className="muted" style={small}>to</span>
-                <input
-                  className="inp"
-                  type="number"
-                  min={1}
-                  max={1000}
-                  step={1}
-                  inputMode="numeric"
-                  placeholder="∞"
-                  aria-label={`${r.label || "Option"}: to how many updates`}
-                  value={r.to}
-                  disabled={busy || !r.from.trim()}
-                  onChange={(e) => patchRow(r.id, { to: e.target.value })}
-                  style={{ width: 80 }}
-                />
-                <span className="muted" style={small}>updates</span>
                 {canEdit ? (
                   <button
                     type="button"
@@ -1433,17 +1562,9 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
             </button>
           ) : null}
 
-          <div style={{ marginTop: 12, fontSize: 12.5 }}>
-            {invalid ? (
-              <span style={{ color: "#b91c1c" }}>{invalid}</span>
-            ) : preview.length ? (
-              <span className="muted">
-                {preview.join(" · ")}. Updates outside every range: no auto temperature.
-              </span>
-            ) : (
-              <span className="muted">Not used — no lead gets an automatic temperature.</span>
-            )}
-          </div>
+          {invalid ? (
+            <div style={{ marginTop: 12, fontSize: 12.5, color: "#b91c1c" }}>{invalid}</div>
+          ) : null}
 
           {error ? <div className="form-alert" style={{ marginTop: 10 }}>{error}</div> : null}
 

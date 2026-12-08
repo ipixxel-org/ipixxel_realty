@@ -9,22 +9,12 @@ import { LeadStatusSelect } from "@/components/org/lead-status-select";
 import { StageBadge } from "@/lib/lead-stages";
 import { useAuth } from "@/lib/auth-context";
 import { isOrgAdmin } from "@/lib/session";
-import { addCrmLeadNote, assignCrmLead, getCrmLead, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLeadNextAction } from "@/lib/api";
+import { addCrmLeadNote, assignCrmLead, getCrmLead, getLeadTemperatureOptions, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLead, updateCrmLeadNextAction, type LeadTemperatureTier } from "@/lib/api";
 import type { AttributionLabel, CrmLead, CrmLeadStatus } from "@/lib/types";
 import { leadField, leadDisplaySource } from "@/lib/lead-display";
 import { attributionRows as allAttributionRows } from "@/lib/lead-attribution";
 import { LeadSubmissionAudit } from "@/components/org/lead-submission-audit";
-import { NEUTRAL_TIER_COLORS, TIER_COLORS } from "@/lib/lead-temperature-rules";
-
-// Pill look for the auto temperature (org's Audit-updates rule).
-const AUTO_TEMPERATURE: Record<
-  "hot" | "warm" | "cold",
-  { icon: string; label: string; bg: string; color: string; border: string }
-> = {
-  hot: { icon: "🔥", label: "Hot Lead", bg: "#fef2f2", color: "#b91c1c", border: "#fecaca" },
-  warm: { icon: "🌤️", label: "Warm Lead", bg: "#fffbeb", color: "#b45309", border: "#fde68a" },
-  cold: { icon: "❄️", label: "Cold Lead", bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
-};
+import { LeadTypeSelect } from "@/components/org/lead-temperature-filter";
 
 // Attribution keys still stored and tracked, but hidden from the lead detail card.
 // Remove a key from this set to show it again.
@@ -63,6 +53,18 @@ function localDateTime(value?: string | null) {
   const date = new Date(value);
   const offset = date.getTimezoneOffset();
   return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+}
+
+/**
+ * Heading for a `status_updated` timeline entry, from what it records: the
+ * backend logs pipeline status changes and lead edits (lead type, details)
+ * under the same type, so the text tells them apart.
+ */
+function statusEventTitle(text: string | null | undefined): string {
+  const t = text ?? "";
+  if (/status changed/i.test(t)) return "Status updated";
+  if (/^lead type set to/i.test(t) || /lead details updated/i.test(t)) return "Lead updated";
+  return "Status updated";
 }
 
 function DataRows({ entries, empty }: { entries: Array<[string, unknown]>; empty: string }) {
@@ -110,23 +112,9 @@ export default function OrgLeadDetailPage() {
   // Badge: updates THIS user has not looked at yet (per user, from the API).
   const auditUnseen = Math.max(0, lead?.auditUnseen ?? 0);
   const resubmissions = Math.max(0, (lead?.submissionCount ?? 1) - 1);
-  // Matched option: builder-defined tier (label + emoji/logo); older APIs
-  // only send the built-in key.
-  const autoTemp = (() => {
-    const tier = lead?.autoTemperatureTier;
-    if (tier) {
-      const colors = TIER_COLORS[tier.id] ?? NEUTRAL_TIER_COLORS;
-      return { ...colors, label: tier.label, icon: tier.icon, iconUrl: tier.iconUrl };
-    }
-    const key = lead?.autoTemperature;
-    return key ? { ...AUTO_TEMPERATURE[key], iconUrl: null as string | null } : null;
-  })();
-  // The lead's own (manually saved) temperature, shown read-only when no
-  // auto option matches. Edited on the lead's Edit page.
-  const savedTemp =
-    lead?.temperature && lead.temperature in AUTO_TEMPERATURE
-      ? AUTO_TEMPERATURE[lead.temperature as keyof typeof AUTO_TEMPERATURE]
-      : null;
+  // Lead type options (Settings › Lead configuration) for the header dropdown.
+  const [leadTypeOptions, setLeadTypeOptions] = useState<LeadTemperatureTier[]>([]);
+  const [savingType, setSavingType] = useState(false);
 
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
   const canAddNote = hasPermission("crm", "add") || canEditLead;
@@ -150,7 +138,25 @@ export default function OrgLeadDetailPage() {
     getOrgAttributionLabels()
       .then(setAttributionLabels)
       .catch(() => setAttributionLabels([]));
+    getLeadTemperatureOptions()
+      .then(setLeadTypeOptions)
+      .catch(() => setLeadTypeOptions([]));
   }, [id, authLoading, user]);
+
+  async function saveLeadType(temperature: string | null) {
+    if (!lead || !canEditLead || savingType) return;
+    setSavingType(true);
+    setActionError("");
+    try {
+      // Returns the full lead, timeline included ("Lead type set to …").
+      const fresh = await updateCrmLead(lead.id, { temperature });
+      setLead(fresh);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to update lead type.");
+    } finally {
+      setSavingType(false);
+    }
+  }
 
   async function confirmStatus(status: CrmLeadStatus, statusNote: string) {
     if (!lead || !canEditLead) return;
@@ -359,9 +365,6 @@ export default function OrgLeadDetailPage() {
               <Icon name="edit" size={13} /> Edit lead
             </Link>
           ) : null}
-          <button className="lc-icon-btn" style={{ width: 36, height: 36 }} type="button" title="More options">
-            <Icon name="dots" size={16} />
-          </button>
         </div>
       </div>
 
@@ -395,58 +398,23 @@ export default function OrgLeadDetailPage() {
                 <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", margin: 0 }}>
                   {name}
                 </h1>
-                {/* Temperature pill (no manual dropdown): the option the
-                    org's Audit-updates rule picked (Settings > Project
-                    Catalogs), else the lead's saved temperature, read-only. */}
-                {autoTemp ? (
-                  <span
-                    className="ld-hero-tag"
-                    data-testid="lead-auto-temperature"
-                    title={`Set automatically: updated ${resubmissions} ${resubmissions === 1 ? "time" : "times"} (Settings › Project Catalogs › Lead temperature by updates)`}
-                    style={{
-                      cursor: "default",
-                      background: autoTemp.bg,
-                      color: autoTemp.color,
-                      borderColor: autoTemp.border,
-                    }}
-                  >
-                    {autoTemp.iconUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={autoTemp.iconUrl}
-                        alt=""
-                        style={{ width: 14, height: 14, objectFit: "contain", borderRadius: 3 }}
-                      />
-                    ) : autoTemp.icon ? (
-                      <span>{autoTemp.icon}</span>
-                    ) : null}
-                    <span>{autoTemp.label}</span>
-                  </span>
-                ) : savedTemp ? (
-                  <span
-                    className="ld-hero-tag"
-                    data-testid="lead-temperature"
-                    style={{
-                      cursor: "default",
-                      background: savedTemp.bg,
-                      color: savedTemp.color,
-                      borderColor: savedTemp.border,
-                    }}
-                  >
-                    <span>{savedTemp.icon}</span>
-                    <span>{savedTemp.label}</span>
-                  </span>
-                ) : null}
+                {/* Lead type: "New" until the telecaller picks one after the
+                    call (options: Settings › Lead configuration). */}
+                <LeadTypeSelect
+                  options={leadTypeOptions}
+                  value={lead?.temperature}
+                  disabled={savingType}
+                  onChange={canEditLead ? (t) => void saveLeadType(t) : undefined}
+                />
 
-                {/* Total updates (same contact resubmitted a form) — the
-                    number the temperature above is worked out from. */}
+                {/* Total updates (same contact resubmitted a form). */}
                 {resubmissions > 0 ? (
                   <span
                     className="ld-hero-tag"
                     data-testid="lead-update-count"
                     title={`Same contact submitted again ${resubmissions} ${resubmissions === 1 ? "time" : "times"}${lead?.lastSubmittedAt ? ` — last on ${new Date(lead.lastSubmittedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}`}
                     style={{
-                      marginLeft: autoTemp || savedTemp ? 8 : 0,
+                      marginLeft: 8,
                       cursor: "default",
                       background: "#eff6ff",
                       color: "#1d4ed8",
@@ -672,7 +640,9 @@ export default function OrgLeadDetailPage() {
             </Reveal>
           ) : null}
 
-          {/* Card 2: Pipeline Status */}
+          {/* Card 2: Pipeline Status — hidden: the same status dropdown is in
+              the header ("Status"), so this card was a duplicate. Uncomment
+              to show it again.
           <Reveal delay={2}>
             <div className="ld-card">
               <div className="ld-card-head">
@@ -687,6 +657,7 @@ export default function OrgLeadDetailPage() {
               </div>
             </div>
           </Reveal>
+          */}
 
           {/* Card 3: Project Details */}
           <Reveal delay={3}>
@@ -934,7 +905,7 @@ export default function OrgLeadDetailPage() {
                         ? "Note added"
                         : isCreated
                         ? "Lead created"
-                        : "Status updated";
+                        : statusEventTitle(event.text);
 
                       return (
                         <div className="ld-timeline-item" key={event.id}>

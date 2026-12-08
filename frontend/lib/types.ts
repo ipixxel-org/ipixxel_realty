@@ -1764,7 +1764,7 @@ export interface GetCrmLeadsParams {
   limit?: number;
   /** Billing v2: only leads assigned to users paused by the plan. */
   needsReassign?: boolean;
-  /** Temperature option id: leads whose Audit updates fall in its range. */
+  /** Lead type option id (or "__new" for none picked): leads the telecaller marked with it. */
   temperature?: string;
 }
 
