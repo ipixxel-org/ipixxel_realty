@@ -710,13 +710,6 @@ export default function OrgLeadsPage() {
                         STATUS <span style={{ opacity: 0.4, fontSize: 11 }}>⇅</span>
                       </div>
                     </th>
-                    {canAssign ? (
-                      <th>
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-                          ACTIONS <span style={{ opacity: 0.4, fontSize: 11 }}>⇅</span>
-                        </div>
-                      </th>
-                    ) : null}
                     <th style={{ width: 44 }}></th>
                   </tr>
                 </thead>
@@ -853,7 +846,32 @@ export default function OrgLeadsPage() {
                           />
                         </td>
                         <td>
-                          {lead.assignedTo ? (
+                          {canAssign ? (
+                            // One column: the dropdown both shows and changes the assignee.
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <select
+                                className="lc-actions-select"
+                                value={lead.assignedTo?.id ?? ""}
+                                disabled={savingId === lead.id}
+                                title={
+                                  !lead.assignedTo && lead.projectTeam?.count
+                                    ? lead.projectTeam.names.join(", ")
+                                    : undefined
+                                }
+                                onChange={(e) => handleAssign(lead, e.target.value || null)}
+                              >
+                                <option value="">
+                                  {!lead.assignedTo && lead.projectTeam?.count ? "Project team" : "Unassigned"}
+                                </option>
+                                {rowAssigneeOptions(lead).map((a) => (
+                                  <option key={a.id} value={a.id}>
+                                    {a.name}
+                                  </option>
+                                ))}
+                              </select>
+                              {lead.assignedTo?.paused ? <PlanLockBadge kind="user_paused" /> : null}
+                            </div>
+                          ) : lead.assignedTo ? (
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <div className="lc-avatar-orange">
                                 {initialsFor(lead.assignedTo.name)}
@@ -884,25 +902,6 @@ export default function OrgLeadsPage() {
                             <StageBadge status={lead.status} />
                           )}
                         </td>
-                        {canAssign ? (
-                          <td>
-                            <select
-                              className="lc-actions-select"
-                              value={lead.assignedTo?.id ?? ""}
-                              disabled={savingId === lead.id}
-                              onChange={(e) =>
-                                handleAssign(lead, e.target.value || null)
-                              }
-                            >
-                              <option value="">Unassigned</option>
-                              {rowAssigneeOptions(lead).map((a) => (
-                                <option key={a.id} value={a.id}>
-                                  {a.name}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                        ) : null}
                         <td>
                           <Link
                             href={`/org/leads/${lead.id}`}
