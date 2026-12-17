@@ -46,7 +46,7 @@ export function FormWebsiteLabel({ websites, formId }: { websites: FormWebsites 
   return (
     <>
       {list.map((w) => (
-        <div key={w.domain} style={line}>
+        <div key={w.domain} style={{ ...line, gap: 8 }}>
           <Globe size={13} style={{ color: "var(--muted)" }} />
           <strong style={{ color: "var(--ink)", overflowWrap: "anywhere" }}>{w.domain}</strong>
           <span
@@ -61,6 +61,11 @@ export function FormWebsiteLabel({ websites, formId }: { websites: FormWebsites 
             {w.verified ? <CheckCircle2 size={12} /> : <Clock size={12} />}
             {w.verified ? "Verified" : "Not verified"}
           </span>
+          {w.projectName && (
+            <span style={{ fontSize: 11.5, color: "#64748b", overflowWrap: "anywhere" }}>
+              &nbsp;({w.projectName})
+            </span>
+          )}
         </div>
       ))}
     </>

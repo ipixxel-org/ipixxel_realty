@@ -6,6 +6,15 @@ export class AddEmbedDomainDto {
   domain!: string;
 
   /**
+   * Optional project name shown in Lead Center for external page leads
+   * ("Project Name (external page)"). Editable by the form owner.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  projectName?: string;
+
+  /**
    * The website is already verified for another of the owner's forms: reuse
    * that verification instead of uploading a new file.
    */
@@ -24,4 +33,15 @@ export class EmbedSessionDto {
   @IsString()
   @MaxLength(300)
   parentOrigin?: string;
+}
+
+export class UpdateEmbedDomainDto {
+  /**
+   * Optional project name shown in Lead Center for external page leads
+   * ("Project Name (external page)"). Editable by the form owner.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  projectName?: string;
 }

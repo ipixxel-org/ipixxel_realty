@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Get,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -14,7 +15,7 @@ import { PermissionGuard } from '../../common/guards/permission.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
-import { AddEmbedDomainDto } from './dto/form-embed.dto';
+import { AddEmbedDomainDto, UpdateEmbedDomainDto } from './dto/form-embed.dto';
 import { FormEmbedService } from './form-embed.service';
 
 const ENFORCE = { enforceForOrgAdmin: true } as const;
@@ -83,5 +84,16 @@ export class OrgFormEmbedController {
     @Param('domainId') domainId: string,
   ) {
     return this.service.remove(orgOf(user), id, domainId);
+  }
+
+  @RequirePermission('forms', 'edit', ENFORCE)
+  @Patch(':domainId')
+  updateProjectName(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+    @Param('domainId') domainId: string,
+    @Body() dto: UpdateEmbedDomainDto,
+  ) {
+    return this.service.update(orgOf(user), id, domainId, dto);
   }
 }

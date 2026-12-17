@@ -487,10 +487,11 @@ export async function addEmbedDomain(
   formId: string,
   domain: string,
   useVerified = false,
+  projectName?: string,
 ): Promise<FormEmbedDomain> {
   return apiFetch<FormEmbedDomain>(embedDomainPath(scope, formId), {
     method: "POST",
-    body: JSON.stringify(useVerified ? { domain, useVerified: true } : { domain }),
+    body: JSON.stringify({ domain, useVerified: useVerified ? true : undefined, projectName }),
   });
 }
 
@@ -517,6 +518,19 @@ export async function deleteEmbedDomain(
   domainId: string,
 ): Promise<{ deleted: boolean }> {
   return apiFetch<{ deleted: boolean }>(embedDomainPath(scope, formId, domainId), { method: "DELETE" });
+}
+
+/** Updates the editable project name on an embed domain. Works on verified domains too. */
+export async function updateEmbedDomain(
+  scope: FormScope,
+  formId: string,
+  domainId: string,
+  projectName: string | null,
+): Promise<FormEmbedDomain> {
+  return apiFetch<FormEmbedDomain>(embedDomainPath(scope, formId, domainId), {
+    method: "PATCH",
+    body: JSON.stringify({ projectName }),
+  });
 }
 
 export async function getForm(scope: FormScope, id: string): Promise<LeadFormRecord> {

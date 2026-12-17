@@ -8,6 +8,7 @@ import {
   deleteEmbedDomain,
   getEmbedDomainFile,
   listEmbedDomains,
+  updateEmbedDomain,
   verifyEmbedDomain,
   type FormScope,
 } from "@/lib/api";
@@ -98,17 +99,23 @@ export function EmbedCodePanel({
   const formId = form.backendId;
   const [domains, setDomains] = useState<FormEmbedDomain[] | null>(null);
   const [input, setInput] = useState("");
+  /** Project name shown in Lead Center for external page leads ("Project Name (external page)"). */
+  const [projectName, setProjectName] = useState("");
   /** Reuse a website already verified for another form (no new file). */
   const [useVerified, setUseVerified] = useState(false);
   /** What's running: "add", or "<action>:<domain id>". */
   const [busy, setBusy] = useState<string | null>(null);
   /** The last error, shown next to what caused it ("form" = the panel). */
   const [error, setError] = useState<{ at: string; text: string } | null>(null);
+  /** Transient message shown after a successful save. */
+  const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      setDomains(await listEmbedDomains(scope, formId));
+      const list = await listEmbedDomains(scope, formId);
+      setDomains(list);
+      setProjectName(list[0]?.projectName || "");
     } catch (e) {
       setError({ at: "form", text: errorText(e) });
     }
@@ -117,7 +124,12 @@ export function EmbedCodePanel({
   useEffect(() => {
     let cancelled = false;
     listEmbedDomains(scope, formId)
-      .then((list) => !cancelled && setDomains(list))
+      .then((list) => {
+        if (!cancelled) {
+          setDomains(list);
+          setProjectName(list[0]?.projectName || "");
+        }
+      })
       .catch((e: unknown) => !cancelled && setError({ at: "form", text: errorText(e) }));
     return () => {
       cancelled = true;
@@ -151,9 +163,10 @@ export function EmbedCodePanel({
     const domain = input.trim();
     if (!domain) return;
     void run("add", useVerified ? "reuse" : "form", async () => {
-      const created = await addEmbedDomain(scope, formId, domain, useVerified);
+      const created = await addEmbedDomain(scope, formId, domain, useVerified, projectName || undefined);
       setDomains((list) => [...(list ?? []), created]);
       setInput("");
+      setProjectName("");
       onChange?.();
     });
   };
@@ -175,6 +188,17 @@ export function EmbedCodePanel({
     run(`delete:${d.id}`, d.id, async () => {
       await deleteEmbedDomain(scope, formId, d.id);
       setDomains((list) => (list ?? []).filter((x) => x.id !== d.id));
+      setProjectName("");
+      onChange?.();
+    });
+
+  const updateProjectName = (d: FormEmbedDomain) =>
+    run(`project:${d.id}`, d.id, async () => {
+      const updated = await updateEmbedDomain(scope, formId, d.id, projectName);
+      setDomains((list) => (list ?? []).map((x) => (x.id === updated.id ? updated : x)));
+      setProjectName(updated.projectName || "");
+      setMessage("Saved");
+      setTimeout(() => setMessage(null), 2500);
       onChange?.();
     });
 
@@ -201,6 +225,19 @@ export function EmbedCodePanel({
 
         {canEdit && domains?.length === 0 ? (
           <form onSubmit={add} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ ...row, gap: 8, alignItems: "center" }}>
+              <label style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
+                Project name for Lead Center
+              </label>
+              <input
+                className="inp"
+                style={{ flex: 1, minWidth: 140 }}
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="e.g. Saritha Serena"
+                aria-label="Project name"
+              />
+            </div>
             <div style={row}>
               <input
                 className="inp"
@@ -335,6 +372,48 @@ export function EmbedCodePanel({
             {alert(d.id)}
           </div>
         ))}
+
+        {/* Project name for Lead Center — editable for any domain, verified or not */}
+        {(domains ?? []).length > 0 && canEdit && (
+          <div style={card}>
+            <div style={{ ...row, justifyContent: "space-between" }}>
+              <span style={{ ...row, fontWeight: 700 }}>Project name for Lead Center</span>
+            </div>
+            <div style={{ ...row, gap: 8, alignItems: "center", marginTop: 8 }}>
+              <input
+                className="inp"
+                style={{ flex: 1, minWidth: 200 }}
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="e.g. Saritha Serena"
+                aria-label="Project name"
+              />
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={busy !== null || !projectName.trim()}
+                onClick={() => {
+                  const d = (domains ?? [])[0];
+                  if (d) void updateProjectName(d);
+                }}
+              >
+                Save
+              </button>
+              {error && error.at === `project:${(domains ?? [])[0]?.id}` && (
+                <div className="form-alert" role="alert">{error.text}</div>
+              )}
+              {message && (
+                <div style={{ ...row, gap: 8, alignItems: "center", marginTop: 8 }}>
+                  <span style={{ fontSize: 12.5, color: "#059669" }}>{message}</span>
+                </div>
+              )}
+            </div>
+            <p style={muted}>
+              Shown in Lead Center as “<strong>{projectName || "—"}</strong> (external page)” for
+              leads captured from this form’s external website.
+            </p>
+          </div>
+        )}
 
         {anyVerified ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

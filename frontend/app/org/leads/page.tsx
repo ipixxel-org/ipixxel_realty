@@ -19,7 +19,7 @@ import { Modal, ModalActions } from "@/components/ui/modal";
 import { LeadTemperatureFilter, LeadTypeSelect } from "@/components/org/lead-temperature-filter";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
-import type { CrmLead, CrmLeadStatus } from "@/lib/types";
+import type { CrmAssignableUser, CrmLead, CrmLeadStatus } from "@/lib/types";
 import { leadDisplayName, leadDisplayPhone, leadDisplaySource, leadField } from "@/lib/lead-display";
 import { LEADS_FLASH_KEY } from "@/components/org/add-lead-form";
 import { ImportLeadsModal } from "@/components/org/import-leads-modal";
@@ -82,9 +82,9 @@ export default function OrgLeadsPage() {
     new: 0,
     won: 0,
   });
-  const [assignable, setAssignable] = useState<
-    { id: string; name: string }[] | null
-  >(null);
+  const [assignable, setAssignable] = useState<CrmAssignableUser[] | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
@@ -317,7 +317,12 @@ export default function OrgLeadsPage() {
   );
 
   const assigneeOptions = useMemo(
-    () => assignable?.map((a) => ({ id: a.id, name: a.name })) ?? [],
+    () =>
+      assignable?.map((a) => ({
+        id: a.id,
+        name: a.name,
+        role: a.role ?? null,
+      })) ?? [],
     [assignable],
   );
 
@@ -774,22 +779,31 @@ export default function OrgLeadsPage() {
                         </td>
                         <td>
                           {lead.externalEmbed && !lead.standaloneUnit ? (
-                            // Only a project the lead is really linked to: the form's own
-                            // "project" value is often just the form name.
-                            lead.project?.name ? (
-                              <>
-                                <div style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
-                                  {lead.project.name}
+                            // Show the embed domain's project name (set in the Embed modal)
+                            // instead of just the form name, so Lead Center displays
+                            // e.g. "mohona" instead of "External page (Get Price, ...)"
+                            <>
+                              <div
+                                style={{
+                                  fontWeight: 500,
+                                  color: "#0f172a",
+                                  fontSize: 13.5,
+                                }}
+                              >
+                                {lead.embedProjectName || lead.project?.name || "External page"}
+                              </div>
+                              {lead.embedProjectName && lead.formName?.trim() ? (
+                                <div
+                                  style={{
+                                    color: "#64748b",
+                                    fontSize: 12.5,
+                                    marginTop: 2,
+                                  }}
+                                >
+                                  External page ({lead.formName.trim()})
                                 </div>
-                                <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>
-                                  External page{lead.formName?.trim() ? ` (${lead.formName.trim()})` : ""}
-                                </div>
-                              </>
-                            ) : (
-                              <span style={{ color: "#64748b", fontSize: 12.5 }}>
-                                External page{lead.formName?.trim() ? ` (${lead.formName.trim()})` : ""}
-                              </span>
-                            )
+                              ) : null}
+                            </>
                           ) : project ? (
                             <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</span>
                           ) : lead.standaloneUnit ? (
@@ -860,14 +874,20 @@ export default function OrgLeadsPage() {
                                 }
                                 onChange={(e) => handleAssign(lead, e.target.value || null)}
                               >
-                                <option value="">
-                                  {!lead.assignedTo && lead.projectTeam?.count ? "Project team" : "Unassigned"}
-                                </option>
-                                {rowAssigneeOptions(lead).map((a) => (
-                                  <option key={a.id} value={a.id}>
-                                    {a.name}
+                                {lead.assignedTo ? null : (
+                                  <option value="">
+                                    {lead.projectTeam?.count ? "Project team" : "Unassigned"}
                                   </option>
-                                ))}
+                                )}
+                                {rowAssigneeOptions(lead).map((a) => {
+                                  const isOrgAdmin = a.role?.key === "admin";
+                                  return (
+                                    <option key={a.id} value={a.id}>
+                                      {a.name}
+                                      {isOrgAdmin ? " (orgadmin)" : null}
+                                    </option>
+                                  );
+                                })}
                               </select>
                               {lead.assignedTo?.paused ? <PlanLockBadge kind="user_paused" /> : null}
                             </div>
@@ -878,6 +898,18 @@ export default function OrgLeadsPage() {
                               </div>
                               <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
                                 {lead.assignedTo.name}
+                                {lead.assignedTo.role?.key === "admin" && (
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      color: "#64748b",
+                                      marginLeft: 6,
+                                      fontWeight: 400,
+                                    }}
+                                  >
+                                    (orgadmin)
+                                  </span>
+                                )}
                               </span>
                               {lead.assignedTo.paused ? <PlanLockBadge kind="user_paused" /> : null}
                             </div>

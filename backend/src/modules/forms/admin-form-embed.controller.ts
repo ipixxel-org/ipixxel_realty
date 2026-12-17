@@ -4,12 +4,13 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { SuperAdminGuard } from '../../common/guards/super-admin.guard';
-import { AddEmbedDomainDto } from './dto/form-embed.dto';
+import { AddEmbedDomainDto, UpdateEmbedDomainDto } from './dto/form-embed.dto';
 import { FormEmbedService } from './form-embed.service';
 
 // Same as OrgFormEmbedController, for the Super Admin's own forms (orgId null).
@@ -44,5 +45,10 @@ export class AdminFormEmbedController {
   @Delete(':domainId')
   remove(@Param('id') id: string, @Param('domainId') domainId: string) {
     return this.service.remove(null, id, domainId);
+  }
+
+  @Patch(':domainId')
+  updateProjectName(@Param('id') id: string, @Param('domainId') domainId: string, @Body() dto: UpdateEmbedDomainDto) {
+    return this.service.update(null, id, domainId, dto);
   }
 }
