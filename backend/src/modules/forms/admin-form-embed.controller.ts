@@ -29,6 +29,7 @@ export class AdminFormEmbedController {
   add(@Param('id') id: string, @Body() dto: AddEmbedDomainDto) {
     return this.service.add(null, id, dto.domain, {
       useVerified: dto.useVerified === true,
+      projectName: dto.projectName,
     });
   }
 

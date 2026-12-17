@@ -7,6 +7,12 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateFormDto } from './dto/create-form.dto';
 import { UpdateFormDto } from './dto/update-form.dto';
+import {
+  AGENT_ROLE_KEYS,
+  MANAGER_ROLE_KEYS,
+  formAssignmentOf,
+  publicFormContent,
+} from '../../common/utils/form-assignment.util';
 
 // A form row is either:
 //   * owner == null  -> platform-wide (Super Admin console) form, or
@@ -93,7 +99,99 @@ export class FormsService {
       orderBy: { updatedAt: 'desc' },
     });
     if (!row) throw new NotFoundException('Form not found');
-    return row;
+    return { ...row, content: publicFormContent(row.content) };
+  }
+
+  /**
+   * People an org form's external leads can go to: active, unpaused users
+   * with the Manager role (Manager dropdown) or Sales / Telecaller (Agents).
+   */
+  async assignmentOptions(orgId: string) {
+    const users = await this.prisma.user.findMany({
+      where: {
+        orgId,
+        status: 'active',
+        billingPausedAt: null,
+        userRoles: {
+          some: {
+            role: {
+              status: 'active',
+              key: { in: [...MANAGER_ROLE_KEYS, ...AGENT_ROLE_KEYS] },
+            },
+          },
+        },
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        userRoles: {
+          where: { role: { status: 'active' } },
+          select: { role: { select: { key: true, name: true } } },
+        },
+      },
+      orderBy: [{ firstName: 'asc' }, { createdAt: 'asc' }],
+    });
+    type Row = (typeof users)[number];
+    const roleIn = (u: Row, keys: readonly string[]) =>
+      u.userRoles.find((ur) => keys.includes(ur.role.key))?.role ?? null;
+    const toOption = (u: Row, keys: readonly string[]) => {
+      const role = roleIn(u, keys);
+      return {
+        id: u.id,
+        name: [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email,
+        email: u.email,
+        role: role ? { key: role.key, name: role.name } : null,
+      };
+    };
+    return {
+      managers: users
+        .filter((u) => roleIn(u, MANAGER_ROLE_KEYS))
+        .map((u) => toOption(u, MANAGER_ROLE_KEYS)),
+      agents: users
+        .filter((u) => roleIn(u, AGENT_ROLE_KEYS))
+        .map((u) => toOption(u, AGENT_ROLE_KEYS)),
+    };
+  }
+
+  /**
+   * Keeps only a Manager / Agents of this org with the right role, so a
+   * crafted request can't route leads to another org's users. Anyone not
+   * eligible is dropped silently (see form-assignment.util).
+   */
+  private async cleanAssignment(
+    owner: string | null,
+    content: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    if (!('assignment' in content)) return content;
+    const { managerId, agentIds } = formAssignmentOf(content);
+    if (!owner || (!managerId && agentIds.length === 0)) {
+      const rest = { ...content };
+      delete rest.assignment;
+      return rest;
+    }
+    const ids = [...new Set([...(managerId ? [managerId] : []), ...agentIds])];
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: ids }, orgId: owner },
+      select: {
+        id: true,
+        userRoles: { select: { role: { select: { key: true } } } },
+      },
+    });
+    const roleKeys = new Map(
+      users.map((u) => [u.id, u.userRoles.map((ur) => ur.role.key)]),
+    );
+    const hasRole = (id: string, keys: readonly string[]) =>
+      (roleKeys.get(id) ?? []).some((k) => keys.includes(k));
+    return {
+      ...content,
+      assignment: {
+        managerId:
+          managerId && hasRole(managerId, MANAGER_ROLE_KEYS) ? managerId : null,
+        agentIds: agentIds.filter((id) => hasRole(id, AGENT_ROLE_KEYS)),
+      },
+    };
   }
 
   create(owner: string | null, dto: CreateFormDto) {
@@ -112,7 +210,9 @@ export class FormsService {
 
   async update(owner: string | null, id: string, dto: UpdateFormDto) {
     const row = await this.get(owner, id);
-    const content = dto.content ? (dto.content as Record<string, unknown>) : (row.content as Record<string, unknown>);
+    const content = dto.content
+      ? await this.cleanAssignment(owner, dto.content as Record<string, unknown>)
+      : (row.content as Record<string, unknown>);
     const data: Prisma.LeadFormUpdateInput = { content: content as Prisma.InputJsonObject };
     if (dto.name) {
       data.name = dto.name.trim();
@@ -121,10 +221,75 @@ export class FormsService {
       // renamed definition when only content changed.
       data.name = stringifyName(content);
     }
-    return this.prisma.leadForm.update({
+    const saved = await this.prisma.leadForm.update({
       where: { id },
       data,
       select: FORM_SELECT,
+    });
+    if (owner && dto.content) {
+      await this.moveLeadsToNewManager(
+        owner,
+        id,
+        formAssignmentOf(row.content).managerId,
+        formAssignmentOf(content).managerId,
+      );
+    }
+    return saved;
+  }
+
+  /**
+   * When a form with a Manager is saved, its external leads that are still with the
+   * default owner (the org admin, the previous Manager, or nobody) move to the
+   * new Manager, or back to the org admin when the Manager is removed. Leads
+   * someone already gave to an agent keep their agent. Only embed-form leads
+   * with no project: project leads follow the project's team.
+   */
+  private async moveLeadsToNewManager(
+    orgId: string,
+    formId: string,
+    oldManagerId: string | null,
+    newManagerId: string | null,
+  ) {
+    // Also runs on a re-save with the same Manager, so leads that came in
+    // before the Manager was set catch up; it never touches agents' leads.
+    if (!oldManagerId && !newManagerId) return;
+    const [admins, newManager] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          orgId,
+          status: 'active',
+          userRoles: { some: { role: { key: 'admin' } } },
+        },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      }),
+      newManagerId
+        ? this.prisma.user.findFirst({
+            where: {
+              id: newManagerId,
+              orgId,
+              status: 'active',
+              billingPausedAt: null,
+            },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    // Same default as a new lead: the Manager, else the first org admin.
+    const target = newManager?.id ?? admins[0]?.id ?? null;
+    if (!target) return;
+    const defaultOwners = [
+      ...admins.map((a) => a.id),
+      ...(oldManagerId ? [oldManagerId] : []),
+    ].filter((uid) => uid !== target);
+    await this.prisma.lead.updateMany({
+      where: {
+        orgId,
+        projectId: null,
+        data: { path: ['embedFormId'], equals: formId },
+        OR: [{ assignedToId: null }, { assignedToId: { in: defaultOwners } }],
+      },
+      data: { assignedToId: target },
     });
   }
 

@@ -38,6 +38,8 @@ describe('LeadsService', () => {
     leadSubmission: { create: jest.Mock; findMany: jest.Mock };
     leadAuditView: { findUnique: jest.Mock; upsert: jest.Mock };
     orgLeadTemperatureRule: { findUnique: jest.Mock };
+    leadForm?: { findMany: jest.Mock; findUnique?: jest.Mock };
+    formEmbedDomain?: { findMany?: jest.Mock; findFirst: jest.Mock };
     $transaction: jest.Mock;
   };
 
@@ -77,6 +79,11 @@ describe('LeadsService', () => {
         upsert: jest.fn().mockResolvedValue({}),
       },
       orgLeadTemperatureRule: { findUnique: jest.fn().mockResolvedValue(null) },
+      leadForm: { findMany: jest.fn().mockResolvedValue([]) },
+      formEmbedDomain: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       // Interactive transactions run the callback against the same mock.
       $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     };
@@ -252,6 +259,80 @@ describe('LeadsService', () => {
         new: 'https://abc.com/index.html',
         old: 'https://abc.com/',
         hosted: null,
+      });
+    });
+
+    it("shows the website's current project name, so a rename updates earlier leads", async () => {
+      const row = (id: string, data: unknown, embedProjectName: string | null) => ({
+        id,
+        orgId: 'org-1',
+        status: 'new',
+        createdAt: new Date(),
+        assignedTo: null,
+        project: null,
+        projectId: null,
+        embedProjectName,
+        data,
+      });
+      prisma.lead.findMany.mockResolvedValue([
+        row('renamed', { embedFormId: 'form-a' }, 'Old name'),
+        row('cleared', { embedFormId: 'form-b' }, 'Old name'),
+        row('site-gone', { embedFormId: 'form-c' }, 'Kept name'),
+      ]);
+      prisma.lead.count.mockResolvedValue(3);
+      (prisma as unknown as { formEmbedDomain: { findMany: jest.Mock } }).formEmbedDomain.findMany =
+        jest.fn().mockResolvedValue([
+          { formId: 'form-a', projectName: 'Saritha Serena' },
+          { formId: 'form-b', projectName: null },
+        ]);
+
+      const result = await service.list('org-1', actor());
+      const byId = Object.fromEntries(result.data.map((l) => [l.id, l.embedProjectName]));
+      expect(byId).toEqual({
+        renamed: 'Saritha Serena',
+        cleared: null,
+        'site-gone': 'Kept name',
+      });
+    });
+
+    it("offers an external lead's form Agents, and the org-wide list without them", async () => {
+      const row = (id: string, data: unknown, projectId: string | null = null) => ({
+        id,
+        orgId: 'org-1',
+        status: 'new',
+        createdAt: new Date(),
+        assignedTo: null,
+        project: null,
+        projectId,
+        data,
+      });
+      prisma.lead.findMany.mockResolvedValue([
+        row('team', { embedFormId: 'form-team' }),
+        row('no-team', { embedFormId: 'form-empty' }),
+        row('plain', {}),
+      ]);
+      prisma.lead.count.mockResolvedValue(3);
+      prisma.leadForm!.findMany.mockResolvedValue([
+        { id: 'form-team', content: { assignment: { managerId: 'mgr-1', agentIds: ['ag-1', 'ag-gone'] } } },
+        { id: 'form-empty', content: {} },
+      ]);
+      // 'ag-gone' is no longer active, so the query doesn't return it.
+      const roles = (key: string) => [{ role: { key, name: key === 'sales' ? 'Sales' : 'Manager' } }];
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'mgr-1', firstName: 'Rohit', lastName: 'Kumar', email: 'r@x.com', userRoles: roles('manager') },
+        { id: 'ag-1', firstName: 'Aman', lastName: 'Verma', email: 'a@x.com', userRoles: roles('sales') },
+      ]);
+
+      const result = await service.list('org-1', actor());
+      const byId = Object.fromEntries(result.data.map((l) => [l.id, l.assignableAgents]));
+      expect(byId).toEqual({
+        // The form's Manager first, then its Agents.
+        team: [
+          { id: 'mgr-1', name: 'Rohit Kumar', role: { key: 'manager', name: 'Manager' } },
+          { id: 'ag-1', name: 'Aman Verma', role: { key: 'sales', name: 'Sales' } },
+        ],
+        'no-team': null,
+        plain: null,
       });
     });
   });
@@ -574,6 +655,7 @@ describe('LeadsService', () => {
         },
         formEmbedDomain: {
           findMany: jest.fn().mockResolvedValue([{ verifiedHosts: ['abc.com'] }]),
+          findFirst: jest.fn().mockResolvedValue(null),
         },
         organisation: { findUnique: jest.fn().mockResolvedValue(null) },
       });
@@ -684,6 +766,60 @@ describe('LeadsService', () => {
           captureChannel: 'hosted_form',
         });
         expect(saved.data).not.toHaveProperty('embedHost');
+      });
+
+      describe("the form's lead assignment", () => {
+        function withAssignment(assignment: unknown) {
+          prisma.leadForm!.findUnique!.mockResolvedValue({
+            id: 'form-1',
+            orgId: 'org-42',
+            name: 'Terra Alegria Phase 2',
+            content: { assignment },
+          });
+        }
+        // The form's Manager is found only while active; the org admin always.
+        function users({ managerActive }: { managerActive: boolean }) {
+          prisma.user.findFirst.mockImplementation(
+            ({ where }: { where: { id?: string } }) =>
+              Promise.resolve(
+                where.id === 'mgr-1'
+                  ? managerActive
+                    ? { id: 'mgr-1' }
+                    : null
+                  : where.id
+                    ? null
+                    : { id: 'admin-1' },
+              ),
+          );
+        }
+        const submit = (extra: Record<string, unknown> = {}) =>
+          service.createFromPublic({
+            landingPageId: 'embed_form-1',
+            embedToken: embedToken('https://abc.com'),
+            data,
+            ...extra,
+          });
+
+        it("gives a new external lead to the form's Manager", async () => {
+          withAssignment({ managerId: 'mgr-1', agentIds: ['ag-1'] });
+          users({ managerActive: true });
+          await submit();
+          expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('mgr-1');
+        });
+
+        it('falls back to the org admin when the form has no Manager', async () => {
+          withAssignment({ managerId: null, agentIds: ['ag-1'] });
+          users({ managerActive: true });
+          await submit();
+          expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('admin-1');
+        });
+
+        it('still saves the lead, with the org admin, when the Manager left', async () => {
+          withAssignment({ managerId: 'mgr-1', agentIds: [] });
+          users({ managerActive: false });
+          await submit();
+          expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('admin-1');
+        });
       });
 
       it('saves the outside website as the landing URL and its page as the referrer', async () => {

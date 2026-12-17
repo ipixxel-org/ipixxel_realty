@@ -20,6 +20,8 @@ import { LeadTemperatureFilter, LeadTypeSelect } from "@/components/org/lead-tem
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import type { CrmAssignableUser, CrmLead, CrmLeadStatus } from "@/lib/types";
+import { externalProjectLabel } from "@/lib/external-lead-label";
+import { assigneeOptionLabel } from "@/lib/assignee-label";
 import { leadDisplayName, leadDisplayPhone, leadDisplaySource, leadField } from "@/lib/lead-display";
 import { LEADS_FLASH_KEY } from "@/components/org/add-lead-form";
 import { ImportLeadsModal } from "@/components/org/import-leads-modal";
@@ -782,28 +784,11 @@ export default function OrgLeadsPage() {
                             // Show the embed domain's project name (set in the Embed modal)
                             // instead of just the form name, so Lead Center displays
                             // e.g. "mohona" instead of "External page (Get Price, ...)"
-                            <>
-                              <div
-                                style={{
-                                  fontWeight: 500,
-                                  color: "#0f172a",
-                                  fontSize: 13.5,
-                                }}
-                              >
-                                {lead.embedProjectName || lead.project?.name || "External page"}
-                              </div>
-                              {lead.embedProjectName && lead.formName?.trim() ? (
-                                <div
-                                  style={{
-                                    color: "#64748b",
-                                    fontSize: 12.5,
-                                    marginTop: 2,
-                                  }}
-                                >
-                                  External page ({lead.formName.trim()})
-                                </div>
-                              ) : null}
-                            </>
+                            // "Project name (External page)"; with no name set,
+                            // "External page (form name)".
+                            <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
+                              {externalProjectLabel(lead)}
+                            </span>
                           ) : project ? (
                             <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{project}</span>
                           ) : lead.standaloneUnit ? (
@@ -879,15 +864,11 @@ export default function OrgLeadsPage() {
                                     {lead.projectTeam?.count ? "Project team" : "Unassigned"}
                                   </option>
                                 )}
-                                {rowAssigneeOptions(lead).map((a) => {
-                                  const isOrgAdmin = a.role?.key === "admin";
-                                  return (
-                                    <option key={a.id} value={a.id}>
-                                      {a.name}
-                                      {isOrgAdmin ? " (orgadmin)" : null}
-                                    </option>
-                                  );
-                                })}
+                                {rowAssigneeOptions(lead).map((a) => (
+                                  <option key={a.id} value={a.id}>
+                                    {assigneeOptionLabel(a)}
+                                  </option>
+                                ))}
                               </select>
                               {lead.assignedTo?.paused ? <PlanLockBadge kind="user_paused" /> : null}
                             </div>

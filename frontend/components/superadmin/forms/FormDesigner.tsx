@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import DOMPurify from "isomorphic-dompurify";
 import Link from "next/link";
 import {
@@ -113,6 +113,8 @@ export interface FormDesignerProps {
   backHref?: string;
   backLabel?: string;
   isSaving?: boolean;
+  /** Optional full-width row shown under the top bar (e.g. org Lead assignment). */
+  topbarExtra?: ReactNode;
 }
 
 export function FormDesigner({
@@ -122,6 +124,7 @@ export function FormDesigner({
   backHref = "/admin-console/forms",
   backLabel = "Back to Forms",
   isSaving = false,
+  topbarExtra,
 }: FormDesignerProps) {
   const fields = form.fields ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(fields[0]?.id ?? null);
@@ -302,6 +305,7 @@ export function FormDesigner({
             <span>{isSaving ? "Saving…" : "Save Form"}</span>
           </button>
         </div>
+        {topbarExtra ? <div className="fb-topbar-extra">{topbarExtra}</div> : null}
       </div>
 
       {/* 3-Column Studio Grid */}

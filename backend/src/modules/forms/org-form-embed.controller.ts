@@ -52,6 +52,7 @@ export class OrgFormEmbedController {
   ) {
     return this.service.add(orgOf(user), id, dto.domain, {
       useVerified: dto.useVerified === true,
+      projectName: dto.projectName,
     });
   }
 
