@@ -25,7 +25,7 @@ import {
   verificationFile,
   type HostCheckFailure,
 } from './embed-domain-verifier';
-import type { EmbedSessionDto } from './dto/form-embed.dto';
+import type { EmbedSessionDto, UpdateEmbedDomainDto } from './dto/form-embed.dto';
 
 const VERIFY_COOLDOWN_MS = 10_000;
 
@@ -110,6 +110,7 @@ export class FormEmbedService {
     return rows.map((row) => ({
       formId: row.formId,
       domain: row.domain,
+      projectName: row.projectName,
       verified: this.isVerified(row),
     }));
   }
@@ -251,6 +252,24 @@ export class FormEmbedService {
     return { deleted: true };
   }
 
+  /** Updates the editable project name on an embed domain. */
+  async update(
+    owner: string | null,
+    formId: string,
+    domainId: string,
+    dto: UpdateEmbedDomainDto,
+  ) {
+    await this.getRow(owner, formId, domainId);
+    const updated = await this.prisma.formEmbedDomain.updateMany({
+      where: { id: domainId, formId, orgId: owner },
+      data: {
+        projectName: dto.projectName ?? null,
+      },
+    });
+    if (updated.count === 0) throw new NotFoundException('Website not found');
+    return this.toView(await this.getRow(owner, formId, domainId));
+  }
+
   // --- Public side ---
 
   /**
@@ -350,6 +369,7 @@ export class FormEmbedService {
     return {
       id: row.id,
       domain: row.domain,
+      projectName: row.projectName,
       fileName: verificationFile(fileSecret(row)).fileName,
       verified: this.isVerified(row),
       verifiedHosts: row.verifiedHosts,

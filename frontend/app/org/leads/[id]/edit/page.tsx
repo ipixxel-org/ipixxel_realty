@@ -277,7 +277,9 @@ export default function OrgLeadEditPage() {
   // Target of a pending pipeline status change — every change needs a note.
   const [pendingStatus, setPendingStatus] = useState<CrmLeadStatus | null>(null);
   const { label: stageLabel } = useLeadStages();
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  const [projects, setProjects] = useState<
+    { id: string; name: string; managerId: string | null; managerName: string | null }[]
+  >([]);
   const [assignees, setAssignees] = useState<{ id: string; name: string }[]>([]);
   // Org option lists. Configuration reads `unit_type`, Facing/Parking read the
   // shared `facing` / `parking` catalogs (same value sets as units); Tags and
@@ -316,7 +318,16 @@ export default function OrgLeadEditPage() {
   useEffect(() => {
     if (!canEditLead) return;
     apiFetch<ProjectsListResponse>("/org/projects?page=1&limit=100")
-      .then((res) => setProjects(res.data.map((p) => ({ id: p.id, name: p.name }))))
+      .then((res) =>
+        setProjects(
+          res.data.map((p) => ({
+            id: p.id,
+            name: p.name,
+            managerId: p.managerId ?? null,
+            managerName: p.manager?.name ?? null,
+          })),
+        ),
+      )
       .catch(() => setProjects([]));
     getCrmAssignableUsers()
       .then((res) => setAssignees(res.data.map((a) => ({ id: a.id, name: a.name }))))
@@ -789,7 +800,24 @@ export default function OrgLeadEditPage() {
                 <select
                   className="inp"
                   value={form.projectId}
-                  onChange={(e) => set("projectId", e.target.value)}
+                  onChange={(e) => {
+                    const newProjectId = e.target.value;
+                    set("projectId", newProjectId);
+                    // When a project with a manager is selected, default the
+                    // lead's assignee to that project's manager so the lead is
+                    // owned by the project manager rather than left as
+                    // "Unassigned" / orgadmin.
+                    if (newProjectId) {
+                      const selectedProject = projects.find((p) => p.id === newProjectId);
+                      if (selectedProject?.managerId) {
+                        set("assignedToId", selectedProject.managerId);
+                      }
+                    } else {
+                      // Project cleared — clear the assignee so the backend
+                      // defaults it to the org admin (no project → org admin).
+                      set("assignedToId", "");
+                    }
+                  }}
                 >
                   <option value="">No project</option>
                   {projects.map((p) => (

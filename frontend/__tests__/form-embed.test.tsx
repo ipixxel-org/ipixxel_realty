@@ -309,6 +309,7 @@ describe("EmbedCodePanel", () => {
   const domain = (over: Partial<FormEmbedDomain> = {}): FormEmbedDomain => ({
     id: "d1",
     domain: "abc.com",
+    projectName: null,
     fileName: "bigestate-verify-0123456789abcdef.txt",
     verified: false,
     verifiedHosts: [],

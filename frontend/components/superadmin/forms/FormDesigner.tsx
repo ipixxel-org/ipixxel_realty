@@ -123,7 +123,8 @@ export function FormDesigner({
   backLabel = "Back to Forms",
   isSaving = false,
 }: FormDesignerProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(form.fields[0]?.id ?? null);
+  const fields = form.fields ?? [];
+  const [selectedId, setSelectedId] = useState<string | null>(fields[0]?.id ?? null);
   const [rightTab, setRightTab] = useState<"field" | "logic" | "form">("field");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showPreview, setShowPreview] = useState(false);
@@ -131,13 +132,13 @@ export function FormDesigner({
   const [paletteSearch, setPaletteSearch] = useState("");
   const [copiedKey, setCopiedKey] = useState(false);
 
-  const selected = form.fields.find((f) => f.id === selectedId) ?? null;
-  const stepCount = Math.max(1, form.stepCount ?? 1, ...form.fields.map((f) => (f.step ?? 0) + 1));
+  const selected = fields.find((f) => f.id === selectedId) ?? null;
+  const stepCount = Math.max(1, form.stepCount ?? 1, ...fields.map((f) => (f.step ?? 0) + 1));
 
   const canvasFields = useMemo(() => {
-    if (!form.multiStep || stepFilter === "all") return form.fields;
-    return form.fields.filter((f) => (f.step ?? 0) === stepFilter);
-  }, [form.fields, form.multiStep, stepFilter]);
+    if (!form.multiStep || stepFilter === "all") return fields;
+    return (fields).filter((f) => (f.step ?? 0) === stepFilter);
+  }, [fields, form.multiStep, stepFilter]);
 
   function patch(partial: Partial<FormDefinition>) {
     onChange({ ...form, ...partial, updatedAt: new Date().toISOString() });
@@ -146,7 +147,7 @@ export function FormDesigner({
   function patchField(id: string, next: FormLeadField) {
     onChange({
       ...form,
-      fields: form.fields.map((f) => (f.id === id ? next : f)),
+      fields: fields.map((f) => (f.id === id ? next : f)),
       updatedAt: new Date().toISOString(),
     });
   }
@@ -154,22 +155,22 @@ export function FormDesigner({
   function addField(type: FormFieldType) {
     const field = defaultField(type);
     if (form.multiStep && stepFilter !== "all") field.step = stepFilter;
-    onChange({ ...form, fields: [...form.fields, field], updatedAt: new Date().toISOString() });
+    onChange({ ...form, fields: [...fields, field], updatedAt: new Date().toISOString() });
     setSelectedId(field.id);
     setRightTab("field");
     toast.success(`Added ${FIELD_TYPE_LABEL[type]} field`);
   }
 
   function duplicateField(id: string) {
-    const idx = form.fields.findIndex((f) => f.id === id);
+    const idx = fields.findIndex((f) => f.id === id);
     if (idx < 0) return;
-    const orig = form.fields[idx];
+    const orig = fields[idx];
     const copy: FormLeadField = {
       ...JSON.parse(JSON.stringify(orig)),
       id: `fld_${Math.random().toString(36).slice(2, 9)}`,
       label: `${orig.label} (Copy)`,
     };
-    const nextFields = [...form.fields];
+    const nextFields = [...fields];
     nextFields.splice(idx + 1, 0, copy);
     onChange({ ...form, fields: nextFields, updatedAt: new Date().toISOString() });
     setSelectedId(copy.id);
@@ -178,19 +179,19 @@ export function FormDesigner({
   }
 
   function moveField(id: string, dir: -1 | 1) {
-    const idx = form.fields.findIndex((f) => f.id === id);
+    const idx = fields.findIndex((f) => f.id === id);
     const next = idx + dir;
-    if (idx < 0 || next < 0 || next >= form.fields.length) return;
-    const fields = [...form.fields];
-    const [item] = fields.splice(idx, 1);
-    fields.splice(next, 0, item);
-    onChange({ ...form, fields, updatedAt: new Date().toISOString() });
+    if (idx < 0 || next < 0 || next >= fields.length) return;
+    const nextFields = [...fields];
+    const [item] = nextFields.splice(idx, 1);
+    nextFields.splice(next, 0, item);
+    onChange({ ...form, fields: nextFields, updatedAt: new Date().toISOString() });
   }
 
   function removeField(id: string) {
-    const fields = form.fields.filter((f) => f.id !== id);
-    onChange({ ...form, fields, updatedAt: new Date().toISOString() });
-    if (selectedId === id) setSelectedId(fields[0]?.id ?? null);
+    const nextFields = fields.filter((f) => f.id !== id);
+    onChange({ ...form, fields: nextFields, updatedAt: new Date().toISOString() });
+    if (selectedId === id) setSelectedId(nextFields[0]?.id ?? null);
     toast.info("Field removed");
   }
 
@@ -243,7 +244,7 @@ export function FormDesigner({
               <div className="fb-meta-pills">
                 <span className="fb-count-badge">
                   <Layers size={12} />
-                  {form.fields.length} Fields
+                  {fields.length} Fields
                 </span>
                 <button
                   type="button"
@@ -345,12 +346,12 @@ export function FormDesigner({
               onClick={() => setStepFilter("all")}
             >
               <span>Show All Fields</span>
-              <b>{form.fields.length}</b>
+              <b>{fields.length}</b>
             </button>
 
             {form.multiStep
               ? Array.from({ length: stepCount }, (_, i) => {
-                const count = form.fields.filter((f) => (f.step ?? 0) === i).length;
+                const count = fields.filter((f) => (f.step ?? 0) === i).length;
                 return (
                   <button
                     key={i}
@@ -431,7 +432,7 @@ export function FormDesigner({
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <Layers size={14} style={{ color: "var(--brand)" }} />
               <span>
-                Interactive Canvas · {canvasFields.length} of {form.fields.length} Fields Active
+                Interactive Canvas · {canvasFields.length} of {fields.length} Fields Active
               </span>
             </div>
             <span style={{ fontSize: 11, color: "var(--muted)" }}>
@@ -925,7 +926,7 @@ export function FormDesigner({
                           }}
                         >
                           <option value="">Select target field…</option>
-                          {form.fields
+                          {fields
                             .filter((f) => f.id !== selected.id)
                             .map((f) => (
                               <option key={f.id} value={f.id}>
@@ -991,7 +992,7 @@ export function FormDesigner({
                             rules: [
                               ...(selected.logic?.rules ?? []),
                               {
-                                field: form.fields.find((f) => f.id !== selected.id)?.id ?? "",
+                                field: fields.find((f) => f.id !== selected.id)?.id ?? "",
                                 op: "eq",
                                 value: "",
                               },
@@ -1240,7 +1241,7 @@ export function FormDesigner({
                       }}
                     >
                       <option value="">Select Field…</option>
-                      {form.fields.map((f) => (
+                      {fields.map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.label}
                         </option>
@@ -1290,7 +1291,7 @@ export function FormDesigner({
                       downloadRules: [
                         ...(form.downloadRules ?? []),
                         {
-                          field: form.fields[0]?.id ?? "",
+                          field: fields[0]?.id ?? "",
                           op: "eq",
                           value: "",
                           url: "",

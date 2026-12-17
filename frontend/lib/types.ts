@@ -1519,6 +1519,7 @@ export interface FormPage {
 export interface FormWebsite {
   formId: string;
   domain: string;
+  projectName: string | null;
   verified: boolean;
 }
 
@@ -1526,6 +1527,8 @@ export interface FormWebsite {
 export interface FormEmbedDomain {
   id: string;
   domain: string;
+  /** Optional project name shown in Lead Center for external page leads ("Project Name (external page)"). */
+  projectName: string | null;
   /** The TXT file that must be at the root of the website. */
   fileName: string;
   verified: boolean;
@@ -1567,6 +1570,7 @@ export type CrmLeadStatus =
 export interface CrmAssignee {
   id: string;
   name: string;
+  role?: { key: string; name: string } | null;
   /** Billing v2: the assignee is paused by the plan — the lead needs reassigning. */
   paused?: boolean;
 }
@@ -1640,6 +1644,8 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
   projectId: string | null;
   project: { id: string; name: string } | null;
   formName: string | null;
+  /** Project name from the embed domain, shown in Lead Center for external page leads. */
+  embedProjectName: string | null;
   source: string | null;
   platform?: string | null;
   data: Record<string, unknown>;

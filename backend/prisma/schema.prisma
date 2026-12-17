@@ -1812,6 +1812,7 @@ model FormEmbedDomain {
   orgId         String?   @map("org_id")
   domain        String
   token         String
+  projectName   String?   @map("project_name")
   verifiedHosts String[]  @default([]) @map("verified_hosts")
   verifiedAt    DateTime? @map("verified_at")
   lastCheckedAt DateTime? @map("last_checked_at")
@@ -1933,6 +1934,8 @@ model Lead {
   landingPageId  String?    @map("landing_page_id")
   projectId      String?    @map("project_id")
   formName       String?    @map("form_name")
+  /** Project name from the embed domain, shown in Lead Center for external page leads. */
+  embedProjectName String? @map("embed_project_name")
   source         String?    @default("website") // website | popup | floorplan | preview | project-widget
   data           Json
   status         LeadStatus @default(new)

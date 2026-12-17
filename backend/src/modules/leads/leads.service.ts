@@ -555,7 +555,18 @@ export class LeadsService implements OnModuleInit {
       });
     }
 
-    const assignedToId = await this.nextRoundRobinAssignee(resolvedOrgId, projectId);
+    const assignedToId = await this.resolveDefaultAssigneeId(resolvedOrgId, projectId);
+
+    // For external embed submissions, carry the embed domain's project name
+    // so Lead Center can show it instead of just the form name.
+    const embedProjectName = embedForm
+      ? (
+          await this.prisma.formEmbedDomain.findFirst({
+            where: { formId: embedForm.id },
+            select: { projectName: true },
+          })
+        )?.projectName ?? null
+      : null;
 
     const lead = await this.prisma.lead.create({
       data: {
@@ -563,6 +574,7 @@ export class LeadsService implements OnModuleInit {
         landingPageId: resolvedLandingPageId,
         projectId,
         formName: dto.formName ?? null,
+        embedProjectName,
         source: attribution.source ?? dto.source ?? 'website',
         data: data as Prisma.InputJsonValue,
         configurations: [],
@@ -646,7 +658,7 @@ export class LeadsService implements OnModuleInit {
 
     const assignedToId =
       dto.assignedToId ??
-      (await this.nextRoundRobinAssignee(orgId, dto.projectId ?? null));
+      (await this.resolveDefaultAssigneeId(orgId, dto.projectId ?? null));
 
     const lead = await this.insertCrmLead(orgId, actor, {
       projectId: dto.projectId ?? null,
@@ -715,7 +727,7 @@ export class LeadsService implements OnModuleInit {
       }
 
       try {
-        const assignedToId = await this.nextRoundRobinAssignee(
+        const assignedToId = await this.resolveDefaultAssigneeId(
           orgId,
           projectId,
         );
@@ -1027,6 +1039,38 @@ export class LeadsService implements OnModuleInit {
     return match ?? null;
   }
 
+  /**
+   * Default assignee for a new lead when none is explicitly provided.
+   *   - If a project is given and it has a manager, use the project manager.
+   *   - Otherwise fall back to the org's admin user.
+   *   - Otherwise null (stays unassigned).
+   * Managers and admins are excluded from the per-project sales-agent list
+   * (EXCLUDED_ROLE_KEYS in lead-assignee.util.ts), so they appear only as the
+   * default owner — they can still reassign to any sales agent/telecaller later.
+   */
+  private async resolveDefaultAssigneeId(
+    orgId: string,
+    projectId: string | null,
+  ): Promise<string | null> {
+    if (projectId) {
+      const project = await this.prisma.project.findFirst({
+        where: { id: projectId, orgId },
+        select: { managerId: true },
+      });
+      if (project?.managerId) return project.managerId;
+    }
+    const admin = await this.prisma.user.findFirst({
+      where: {
+        orgId,
+        status: 'active',
+        userRoles: { some: { role: { key: 'admin' } } },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    return admin?.id ?? null;
+  }
+
   private async nextRoundRobinAssignee(
     orgId: string,
     projectId: string | null,
@@ -1187,6 +1231,10 @@ export class LeadsService implements OnModuleInit {
               lastName: true,
               email: true,
               billingPausedAt: true,
+              userRoles: {
+                select: { role: { select: { key: true, name: true } } },
+                take: 1,
+              },
             },
           },
           project: {
@@ -1663,6 +1711,14 @@ export class LeadsService implements OnModuleInit {
     const bignum = (v: number | null | undefined) =>
       v == null ? null : BigInt(Math.trunc(v));
 
+    // When the project is set or cleared and the caller did not explicitly
+    // pick an assignee, default to the project's manager — else the org admin
+    // — so the lead is never left dangling as "Unassigned" after a project
+    // change. Clearing the project (null) falls back to the org admin.
+    if (has('projectId') && dto.assignedToId == null) {
+      dto.assignedToId = await this.resolveDefaultAssigneeId(orgId, dto.projectId ?? null);
+    }
+
     const updated = await this.prisma.lead.update({
       where: { id: leadId },
       data: {
@@ -2105,6 +2161,7 @@ export class LeadsService implements OnModuleInit {
     projectId?: string | null;
     project?: { id: string; name: string } | null;
     formName: string | null;
+    embedProjectName: string | null;
     source: string | null;
     platform?: string | null;
     medium?: string | null;
@@ -2125,6 +2182,7 @@ export class LeadsService implements OnModuleInit {
       lastName: string | null;
       email: string;
       billingPausedAt?: Date | null;
+      userRoles?: Array<{ role: { key: string; name: string } }>;
     } | null;
     createdAt: Date;
     submissionCount?: number | null;
@@ -2144,6 +2202,7 @@ export class LeadsService implements OnModuleInit {
       projectId: lead.projectId ?? null,
       project: lead.project ?? null,
       formName: lead.formName,
+      embedProjectName: lead.embedProjectName ?? null,
       source: lead.source,
       platform: lead.platform ?? null,
       medium: lead.medium ?? null,
@@ -2168,6 +2227,7 @@ export class LeadsService implements OnModuleInit {
               [lead.assignedTo.firstName, lead.assignedTo.lastName]
                 .filter(Boolean)
                 .join(' ') || lead.assignedTo.email,
+            role: lead.assignedTo.userRoles?.[0]?.role ?? null,
             // Billing v2: the assignee is paused — the lead needs reassigning.
             ...(lead.assignedTo.billingPausedAt ? { paused: true } : {}),
           }
