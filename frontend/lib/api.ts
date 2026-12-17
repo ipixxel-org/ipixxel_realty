@@ -474,6 +474,21 @@ export async function listFormPages(): Promise<{ formId: string; pages: FormPage
   return apiFetch(`${formPath("org")}/page-usage`);
 }
 
+export interface FormAssignmentUser {
+  id: string;
+  name: string;
+  email: string;
+  role: { key: string; name: string } | null;
+}
+
+/** Org users for a form's Lead assignment: Managers, and Sales / Telecaller Agents. */
+export async function getFormAssignmentOptions(): Promise<{
+  managers: FormAssignmentUser[];
+  agents: FormAssignmentUser[];
+}> {
+  return apiFetch("/org/forms/assignment-options");
+}
+
 export async function listEmbedDomains(scope: FormScope, formId: string): Promise<FormEmbedDomain[]> {
   return apiFetch<FormEmbedDomain[]>(embedDomainPath(scope, formId));
 }

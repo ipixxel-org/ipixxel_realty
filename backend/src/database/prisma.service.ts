@@ -58,6 +58,8 @@ export class PrismaService
       `ALTER TABLE "billing"."plans" ADD COLUMN IF NOT EXISTS "capabilities" JSONB`,
       `ALTER TABLE "billing"."plans" ADD COLUMN IF NOT EXISTS "is_system" BOOLEAN NOT NULL DEFAULT false`,
       `ALTER TABLE "access"."teams" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'active'`,
+      `ALTER TABLE "templates"."form_embed_domains" ADD COLUMN IF NOT EXISTS "project_name" TEXT`,
+      `ALTER TABLE "templates"."leads" ADD COLUMN IF NOT EXISTS "embed_project_name" TEXT`,
       `ALTER TABLE "audit"."support_tickets" ADD COLUMN IF NOT EXISTS "hold_reason" TEXT`,
       `ALTER TABLE "audit"."support_tickets" ADD COLUMN IF NOT EXISTS "assigned_to_id" TEXT`,
       `ALTER TYPE "templates"."OrgDomainRequestStatus" ADD VALUE IF NOT EXISTS 'changes_requested'`,

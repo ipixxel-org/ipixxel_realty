@@ -3337,7 +3337,9 @@
 .superadmin .fb-title-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  row-gap: 6px;
 }
 
 .superadmin .fb-title-input {
@@ -3370,33 +3372,49 @@
   align-items: center;
   gap: 8px;
   padding-left: 8px;
+  flex-shrink: 0;
+}
+
+/* Both pills: one line, same height, never squeezed into a stack. */
+.superadmin .fb-count-badge,
+.superadmin .fb-status-pill {
+  height: 26px;
+  box-sizing: border-box;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .superadmin .fb-count-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
+  gap: 6px;
+  padding: 0 11px;
   border-radius: 999px;
-  background: #f1f5f9;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .superadmin .fb-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
+  gap: 7px;
+  padding: 0 12px;
   border-radius: 999px;
   background: #ecfdf5;
   color: #047857;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  border: 1px solid #d1fae5;
+  border: 1px solid #a7f3d0;
   transition: all 0.15s ease;
+}
+
+.superadmin .fb-status-dot {
+  flex-shrink: 0;
 }
 
 .superadmin .fb-status-pill:hover {
@@ -3442,6 +3460,39 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Optional row under the top bar (org Lead assignment); only when present. */
+.superadmin .fb-studio-topbar:has(> .fb-topbar-extra) {
+  flex-wrap: wrap;
+}
+
+/* With the extra row, the title block takes only the space left over, so the
+   Desktop / Full Preview / Save buttons stay on the first row, on the right. */
+.superadmin .fb-studio-topbar:has(> .fb-topbar-extra) > .fb-topbar-left {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.superadmin .fb-studio-topbar:has(> .fb-topbar-extra) > .fb-topbar-actions {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.superadmin .fb-studio-topbar:has(> .fb-topbar-extra) .fb-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.superadmin .fb-studio-topbar:has(> .fb-topbar-extra) .fb-title-input {
+  min-width: 0;
+  width: 100%;
+}
+
+.superadmin .fb-topbar-extra {
+  flex: 1 0 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 
 .superadmin .fb-devices-toggle {

@@ -9,6 +9,7 @@ import { useSaveForm } from "@/components/forms/FormNotice";
 import { getFormDef } from "@/lib/openpage/forms-backend";
 import { DynamicLeadForm } from "@/components/openpage/dynamic-lead-form";
 import { useAuth } from "@/lib/auth-context";
+import { FormLeadAssignment } from "@/components/forms/FormLeadAssignment";
 // FormDesigner's builder chrome is styled under `.superadmin` (fb-* rules in
 // superadmin.css, all superadmin-prefixed); the wrapper below gives the editor
 // those styles inside the org shell without leaking them org-wide.
@@ -73,6 +74,14 @@ export default function OrgFormEditorPage() {
           backHref="/org/forms"
           backLabel="Back to Lead Forms"
           isSaving={saving}
+          topbarExtra={
+            <FormLeadAssignment
+              value={form.assignment}
+              onChange={(assignment) =>
+                setForm((prev) => (prev ? { ...prev, assignment } : prev))
+              }
+            />
+          }
         />
       </div>
 

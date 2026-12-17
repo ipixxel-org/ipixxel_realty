@@ -57,6 +57,13 @@ export class OrgFormsController {
     return this.usage.listPages(orgOf(user));
   }
 
+  /** Managers and Agents for a form's Lead assignment dropdowns. */
+  @RequirePermission('forms', 'edit', ENFORCE)
+  @Get('assignment-options')
+  assignmentOptions(@CurrentUser() user: JwtPayload) {
+    return this.service.assignmentOptions(orgOf(user));
+  }
+
   @RequirePermission('forms', 'view', ENFORCE)
   @Get(':id')
   get(@CurrentUser() user: JwtPayload, @Param('id') id: string) {

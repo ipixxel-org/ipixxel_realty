@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { Check, CheckCircle2, Clock, Copy, Download, Globe, RefreshCw, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Clock, Copy, Download, FolderKanban, Globe, RefreshCw, Trash2 } from "lucide-react";
 import {
   ApiError,
   addEmbedDomain,
@@ -225,19 +225,6 @@ export function EmbedCodePanel({
 
         {canEdit && domains?.length === 0 ? (
           <form onSubmit={add} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ ...row, gap: 8, alignItems: "center" }}>
-              <label style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
-                Project name for Lead Center
-              </label>
-              <input
-                className="inp"
-                style={{ flex: 1, minWidth: 140 }}
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="e.g. Saritha Serena"
-                aria-label="Project name"
-              />
-            </div>
             <div style={row}>
               <input
                 className="inp"
@@ -258,6 +245,23 @@ export function EmbedCodePanel({
                     ? "Use verified website"
                     : "Add website"}
               </button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <label htmlFor="embed-project-name" style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
+                Project name for Lead Center (optional)
+              </label>
+              <input
+                id="embed-project-name"
+                className="inp"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="e.g. Saritha Serena"
+                aria-label="Project name"
+                maxLength={200}
+              />
+              <span style={{ ...muted, fontSize: 12 }}>
+                Leads from this website show as “{projectName.trim() || "Project name"} (External page)”.
+              </span>
             </div>
             <label style={{ ...row, gap: 8, fontSize: 13, cursor: "pointer", alignItems: "flex-start" }}>
               <input
@@ -299,6 +303,26 @@ export function EmbedCodePanel({
             <div style={{ ...row, justifyContent: "space-between" }}>
               <span style={{ ...row, fontWeight: 700 }}>
                 <Globe size={15} /> {d.domain}
+                {d.projectName ? (
+                  <span
+                    title="Project name shown in Lead Center"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "1px 9px",
+                      borderRadius: 999,
+                      background: "#eef2ff",
+                      border: "1px solid #c7d2fe",
+                      color: "#4338ca",
+                      fontSize: 12,
+                      fontWeight: 600,
+                    }}
+                  >
+                    <FolderKanban size={12} />
+                    {d.projectName}
+                  </span>
+                ) : null}
               </span>
               <span style={{ ...row, gap: 5, fontSize: 13, color: d.verified ? "#059669" : "#b45309" }}>
                 {d.verified ? <CheckCircle2 size={14} /> : <Clock size={14} />}
@@ -391,7 +415,10 @@ export function EmbedCodePanel({
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
-                disabled={busy !== null || !projectName.trim()}
+                disabled={
+                  busy !== null ||
+                  projectName.trim() === ((domains ?? [])[0]?.projectName ?? "").trim()
+                }
                 onClick={() => {
                   const d = (domains ?? [])[0];
                   if (d) void updateProjectName(d);
@@ -409,8 +436,9 @@ export function EmbedCodePanel({
               )}
             </div>
             <p style={muted}>
-              Shown in Lead Center as “<strong>{projectName || "—"}</strong> (external page)” for
-              leads captured from this form’s external website.
+              Shown in Lead Center as “<strong>{projectName.trim() || "Project name"}</strong> (External page)” for
+              every lead from this form’s external website, including earlier ones. Leave it blank to show
+              “External page (form name)”.
             </p>
           </div>
         )}

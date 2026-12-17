@@ -5,6 +5,8 @@ export type FormDefinition = SiteConfig["form"] & {
   pageId?: string;
   createdAt: string;
   updatedAt: string;
+  /** Org forms only: who external website leads go to (see FormLeadAssignment). */
+  assignment?: { managerId: string | null; agentIds: string[] };
 };
 
 const FORMS_KEY = "prestate.forms.v1";

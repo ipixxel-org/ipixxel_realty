@@ -484,15 +484,15 @@ describe('FormEmbedService', () => {
 
     it("lists each of the owner's forms with its website", async () => {
       await verified('org-a', 'form-a');
-      await service.add('org-a', 'form-a2', 'xyz.com');
+      await service.add('org-a', 'form-a2', 'xyz.com', { projectName: '  Saritha Serena ' });
       await service.add('org-b', 'form-b', 'other.com');
       await service.add(null, 'form-admin', 'admin.com');
       expect(await service.listAll('org-a')).toEqual([
-        { formId: 'form-a', domain: 'abc.com', verified: true },
-        { formId: 'form-a2', domain: 'xyz.com', verified: false },
+        { formId: 'form-a', domain: 'abc.com', projectName: null, verified: true },
+        { formId: 'form-a2', domain: 'xyz.com', projectName: 'Saritha Serena', verified: false },
       ]);
       expect(await service.listAll(null)).toEqual([
-        { formId: 'form-admin', domain: 'admin.com', verified: false },
+        { formId: 'form-admin', domain: 'admin.com', projectName: null, verified: false },
       ]);
     });
   });

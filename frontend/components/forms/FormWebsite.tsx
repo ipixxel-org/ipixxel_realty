@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Clock, Globe } from "lucide-react";
+import { CheckCircle2, Clock, FolderKanban, Globe } from "lucide-react";
 import { listFormWebsites, type FormScope } from "@/lib/api";
 import type { FormWebsite } from "@/lib/types";
 
@@ -62,8 +62,24 @@ export function FormWebsiteLabel({ websites, formId }: { websites: FormWebsites 
             {w.verified ? "Verified" : "Not verified"}
           </span>
           {w.projectName && (
-            <span style={{ fontSize: 11.5, color: "#64748b", overflowWrap: "anywhere" }}>
-              &nbsp;({w.projectName})
+            <span
+              title="Project name shown in Lead Center"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "1px 8px",
+                borderRadius: 999,
+                background: "#eef2ff",
+                border: "1px solid #c7d2fe",
+                color: "#4338ca",
+                fontSize: 11.5,
+                fontWeight: 600,
+                overflowWrap: "anywhere",
+              }}
+            >
+              <FolderKanban size={11} />
+              {w.projectName}
             </span>
           )}
         </div>

@@ -25,6 +25,7 @@ import {
   verificationFile,
   type HostCheckFailure,
 } from './embed-domain-verifier';
+import { publicFormContent } from '../../common/utils/form-assignment.util';
 import type { EmbedSessionDto, UpdateEmbedDomainDto } from './dto/form-embed.dto';
 
 const VERIFY_COOLDOWN_MS = 10_000;
@@ -125,7 +126,10 @@ export class FormEmbedService {
     owner: string | null,
     formId: string,
     input: string,
-    { useVerified = false }: { useVerified?: boolean } = {},
+    {
+      useVerified = false,
+      projectName,
+    }: { useVerified?: boolean; projectName?: string } = {},
   ) {
     await this.assertForm(owner, formId);
     const parsed = parseEmbedDomain(input);
@@ -162,6 +166,7 @@ export class FormEmbedService {
           formId,
           orgId: owner,
           domain,
+          projectName: projectName?.trim() || null,
           token: randomBytes(32).toString('hex'),
           ...(reused
             ? { verifiedHosts: reused.verifiedHosts, verifiedAt: new Date() }
@@ -263,7 +268,8 @@ export class FormEmbedService {
     const updated = await this.prisma.formEmbedDomain.updateMany({
       where: { id: domainId, formId, orgId: owner },
       data: {
-        projectName: dto.projectName ?? null,
+        // Blank clears it: Lead Center then shows "External page (form name)".
+        projectName: dto.projectName?.trim() || null,
       },
     });
     if (updated.count === 0) throw new NotFoundException('Website not found');
@@ -318,7 +324,7 @@ export class FormEmbedService {
       throw this.notAvailable();
     }
     return {
-      form,
+      form: { ...form, content: publicFormContent(form.content) },
       token: signEmbedToken({ formId: form.id, kind, parent }),
     };
   }
