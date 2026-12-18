@@ -96,10 +96,13 @@ export function ManagerPicker({
   onChange,
   current,
   loaded = true,
+  noun = "project",
 }: {
   managers: ProjectAssigneeCandidate[];
   value: string;
   onChange: (id: string) => void;
+  /** What's being assigned, for the no-managers note. */
+  noun?: "project" | "unit";
   /** The project's existing manager — kept selectable even if the list no longer includes them. */
   current?: { id: string; name: string } | null;
   /** False while the manager list is still loading. */
@@ -107,7 +110,7 @@ export function ManagerPicker({
 }) {
   if (!loaded) return <div className="hint">Loading managers…</div>;
   const extra = current && !managers.some((m) => m.id === current.id) ? current : null;
-  const autoNote = managers.length === 0 ? <NoManagersNote noun="project" /> : null;
+  const autoNote = managers.length === 0 ? <NoManagersNote noun={noun} /> : null;
   if (managers.length === 0 && !extra) return autoNote;
   const pick = (id: string) => onChange(value === id ? "" : id);
   const cards: { id: string; name: string; role: string; assigned: string | null; title?: string }[] = [
@@ -123,7 +126,7 @@ export function ManagerPicker({
   return (
     <>
     {autoNote}
-    <div className="opts project-assignee-options" role="radiogroup" aria-label="Project manager">
+    <div className="opts project-assignee-options" role="radiogroup" aria-label={noun === "unit" ? "Manager" : "Project manager"}>
       {cards.map((c) => {
         const on = value === c.id;
         return (
@@ -172,22 +175,81 @@ export function ProjectOwnerNote({
   agentCount,
   hasManagers,
   owner,
+  noun = "project",
 }: {
   managerId: string;
   agentCount: number;
   hasManagers: boolean;
   owner: { id: string; name: string } | null | undefined;
+  noun?: "project" | "unit";
 }) {
   if (managerId || agentCount > 0 || !hasManagers) return null;
   return (
     <div className="form-alert ok" role="status" style={{ fontSize: 13, marginTop: 10 }}>
       {owner ? (
         <>
-          No manager or sales agent selected — this project will be assigned to <b>{owner.name}</b> (Admin).
+          No manager or sales agent selected — this {noun} will be assigned to <b>{owner.name}</b> (Admin).
         </>
       ) : (
-        <>No manager or sales agent selected — this project will be assigned to the organisation admin.</>
+        <>No manager or sales agent selected — this {noun} will be assigned to the organisation admin.</>
       )}
+    </div>
+  );
+}
+
+/**
+ * Sales-agent cards in the same style as a project's Team & access: name,
+ * role, and the projects the person is already on. Toggle to add / remove.
+ * Used by the standalone-unit forms; the candidates are the project rule's
+ * (getProjectSalesAgentCandidates — anyone active except Admins / Managers).
+ */
+export function SalesAgentPicker({
+  agents,
+  value,
+  onChange,
+  loaded = true,
+}: {
+  agents: ProjectAssigneeCandidate[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+  /** False while the list is still loading. */
+  loaded?: boolean;
+}) {
+  if (!loaded) return <div className="hint">Loading agents…</div>;
+  if (agents.length === 0) {
+    return <div className="hint">No assignable users in your organisation yet — add them under Users.</div>;
+  }
+  return (
+    <div className="opts project-assignee-options">
+      {agents.map((u) => {
+        const on = value.includes(u.id);
+        const toggle = () => onChange(on ? value.filter((x) => x !== u.id) : [...value, u.id]);
+        const assigned = alreadyAssignedLabel(u.projects);
+        return (
+          <span
+            key={u.id}
+            role="checkbox"
+            aria-checked={on}
+            tabIndex={0}
+            title={alreadyAssignedLabel(u.projects, Infinity) ?? undefined}
+            className={`opt project-assignee-option ${on ? "on" : ""}`}
+            onClick={toggle}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle();
+              }
+            }}
+          >
+            <span className="b">{on ? "✓" : ""}</span>
+            <span className="project-assignee-meta">
+              <b>{u.name}</b>
+              <small className="project-assignee-role">{u.role?.name ?? "No role"}</small>
+              {assigned ? <small className="project-assignee-projects">{assigned}</small> : null}
+            </span>
+          </span>
+        );
+      })}
     </div>
   );
 }

@@ -12,10 +12,18 @@ const ROLE_LABELS: Record<string, string> = {
 export function labelForRoleKey(roleKey: string | null | undefined): string {
   if (!roleKey) return "Team Member";
   if (ROLE_LABELS[roleKey]) return ROLE_LABELS[roleKey];
+  // A custom role's key is `org_<first 8 of the org id>_<name>`
+  // (OrgPermissionsService.createOrgRole); the org id part isn't a label.
   return roleKey
+    .replace(/^org_[0-9a-f]{8}_/i, "")
     .replace(/^org_/, "")
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** True for the built-in roles, which keep their fixed labels. */
+export function isBuiltInRoleKey(roleKey: string | null | undefined): boolean {
+  return !!roleKey && roleKey in ROLE_LABELS;
 }
 
 export function sessionRoleFromKeys(

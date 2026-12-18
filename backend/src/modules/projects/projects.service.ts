@@ -826,27 +826,35 @@ export class ProjectsService {
   }
 
   /**
-   * STANDALONE-unit agents only (a project's own agents use the broader rule
-   * in `setSalesAgents`): every id must be someone the shared "who can hold a
-   * lead" rule allows — never trusted from the body. Same list
-   * `listSalesAgentCandidates` shows, so a direct API call can't attach anyone
-   * the picker wouldn't offer.
+   * STANDALONE-unit agents: the same rule as a project's sales agents
+   * (`setSalesAgents` / the project picker) — active members of this org who
+   * aren't Admin, Manager or Super Admin; custom roles qualify. Never trusted
+   * from the body: the unit forms list exactly `listProjectAssigneeCandidates`
+   * ('sales_agent'), so a direct API call can't attach anyone they wouldn't.
    *
    * Callers must pass only the ids being newly added to the set, not the
    * whole resubmitted list — an id that's already assigned may have since
-   * gone inactive or lost CRM access (a role/permission change made after
-   * they were assigned), and re-saving the *same* set, or removing a
-   * *different* agent, must not be blocked by that. Eligibility only gates
+   * gone inactive or changed role, and re-saving the *same* set, or removing
+   * a *different* agent, must not be blocked by that. Eligibility only gates
    * adding someone new.
    */
   private async assertAssignableAgents(orgId: string, userIds: string[]) {
     if (userIds.length === 0) return;
-    const eligible = new Set(
-      (await listLeadAssignableUsers(this.prisma, orgId)).map((u) => u.id),
-    );
-    if (!userIds.every((id) => eligible.has(id))) {
+    const candidates = await this.prisma.user.findMany({
+      where: { orgId, status: 'active', id: { in: userIds } },
+      select: {
+        id: true,
+        userRoles: { select: { role: { select: { key: true } } } },
+      },
+    });
+    if (
+      candidates.length !== userIds.length ||
+      candidates.some((user) =>
+        this.hasExcludedAgentRole(user.userRoles.map((ur) => ur.role.key)),
+      )
+    ) {
       throw new BadRequestException(
-        'Assigned agents must be organisation members who can be assigned leads (not admins or managers)',
+        'Assigned agents must be active organisation members (not admins or managers)',
       );
     }
   }
