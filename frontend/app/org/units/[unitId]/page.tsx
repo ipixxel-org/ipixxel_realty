@@ -6,10 +6,10 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { PROJECT_UNIT_ACTIONS } from "@/lib/permissions";
 import {
-  apiFetch,
   deleteStandaloneUnit,
   getOrgCatalogOptions,
-  getSalesAgentCandidates,
+  getProjectManagerCandidates,
+  getProjectSalesAgentCandidates,
   getStandaloneUnit,
   updateStandaloneUnit,
 } from "@/lib/api";
@@ -20,7 +20,9 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { FormActions, FormAlert, FormPage } from "@/components/forms/form-page";
 import {
   ConfigurationSelect,
-  NoManagersNote,
+  ManagerPicker,
+  ProjectOwnerNote,
+  SalesAgentPicker,
   UnitMediaFields,
   formatUpdatedAt,
   areaPricePerAreaLabel,
@@ -28,10 +30,8 @@ import {
 } from "@/components/org/project-form-fields";
 import "@/app/org/org.css";
 import type {
-  CrmAssignableUser,
   OrgCatalogOption,
-  OrgUser,
-  OrgUsersListResponse,
+  ProjectAssigneeCandidate,
   Unit,
   UnitStatus,
 } from "@/lib/types";
@@ -85,10 +85,6 @@ const toForm = (u: Unit): Form => ({
   agentAssign: u.salesAgentIds ?? [],
 });
 
-function userLabel(u: OrgUser): string {
-  return [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email;
-}
-
 export default function StandaloneUnitPage() {
   const params = useParams<{ unitId: string }>();
   const unitId = params?.unitId ?? "";
@@ -111,13 +107,16 @@ export default function StandaloneUnitPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Assignment pickers — same org-level lists a project's Team & access
-  // section uses.
-  const [managers, setManagers] = useState<OrgUser[]>([]);
+  // Assignment pickers — the same lists, rules and look as a project's
+  // Team & access section.
+  const [managers, setManagers] = useState<ProjectAssigneeCandidate[]>([]);
   const [managersLoaded, setManagersLoaded] = useState(false);
+  // The org admin a unit with no manager / agent goes to (named in the note).
+  const [defaultOwner, setDefaultOwner] = useState<{ id: string; name: string } | null>(null);
   const [salesAgentCandidates, setSalesAgentCandidates] = useState<
-    CrmAssignableUser[]
+    ProjectAssigneeCandidate[]
   >([]);
+  const [agentsLoaded, setAgentsLoaded] = useState(false);
 
   const load = useCallback(async () => {
     if (!accessToken || !unitId) return;
@@ -153,19 +152,39 @@ export default function StandaloneUnitPage() {
           e instanceof Error ? e.message : "Couldn't load configurations.",
         ),
       );
-    apiFetch<OrgUsersListResponse>(
-      "/org/users?role=manager&limit=100&status=active",
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    )
+    // Everyone holding the Manager role (never an admin), as on a project.
+    getProjectManagerCandidates()
       .then((res) => {
         setManagers(res.data);
+        setDefaultOwner(res.defaultOwner ?? null);
         setManagersLoaded(true);
       })
       .catch(() => setManagers([]));
-    getSalesAgentCandidates()
-      .then((res) => setSalesAgentCandidates(res.data))
+    // Everyone except Admins and Managers, custom roles included — the same
+    // rule as a project's sales agents (enforced on save too).
+    getProjectSalesAgentCandidates()
+      .then((res) => {
+        setSalesAgentCandidates(res.data);
+        setAgentsLoaded(true);
+      })
       .catch(() => setSalesAgentCandidates([]));
   }, [accessToken]);
+
+  // A unit made while the org had no Manager was auto-assigned the org admin.
+  // Now that Managers exist, the admin isn't a manager pick: show the unit as
+  // having no manager (the note names the admin it goes to), as a project does.
+  const autoAdminManager = Boolean(
+    unit?.managerId &&
+      managersLoaded &&
+      managers.length > 0 &&
+      defaultOwner &&
+      unit.managerId === defaultOwner.id &&
+      !managers.some((m) => m.id === unit.managerId),
+  );
+  // The manager the form shows and saves: none while it still holds the
+  // auto-assigned admin; any pick the user makes is kept as is.
+  const formManagerId =
+    form && autoAdminManager && form.managerId === unit?.managerId ? "" : form?.managerId ?? "";
 
   const facingOptions = (catalog ?? []).filter((option) => option.category === "facing");
   const parkingOptions = (catalog ?? []).filter((option) => option.category === "parking");
@@ -202,7 +221,7 @@ export default function StandaloneUnitPage() {
         notes: form.notes.trim() || null,
         floorPlanUrl: form.floorPlanUrl || null,
         galleryUrls: form.galleryUrls,
-        managerId: form.managerId || null,
+        managerId: formManagerId || null,
         salesAgentIds: form.agentAssign,
       });
       setUnit(updated);
@@ -272,7 +291,15 @@ export default function StandaloneUnitPage() {
     },
     { k: "Location / address", v: unit.addressLine ?? "—" },
     { k: "Owner / seller", v: unit.ownerName ?? "—" },
-    { k: "Manager", v: unit.manager?.name ?? "Unassigned" },
+    {
+      k: "Manager",
+      v:
+        unit.manager && !autoAdminManager
+          ? unit.manager.name
+          : unit.salesAgentIds.length === 0 && defaultOwner
+            ? `${defaultOwner.name} (Admin)`
+            : unit.manager?.name ?? "Unassigned",
+    },
     {
       k: "Assigned agents",
       v:
@@ -426,57 +453,30 @@ export default function StandaloneUnitPage() {
 
           <div className="sec">
             <div className="lbl">👤 Team &amp; access</div>
-            <div className="grid g2">
-              <div className="field">
-                <label>Manager</label>
-                {managersLoaded && managers.length === 0 ? (
-                  <NoManagersNote noun="unit" />
-                ) : (
-                  <select
-                    className="inp"
-                    value={form.managerId}
-                    onChange={(e) => patch({ managerId: e.target.value })}
-                  >
-                    <option value="">Unassigned</option>
-                    {managers.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {userLabel(m)}
-                      </option>
-                    ))}
-                    {/* The current manager (e.g. an auto-assigned admin) stays selectable. */}
-                    {unit.manager && !managers.some((m) => m.id === unit.manager?.id) ? (
-                      <option value={unit.manager.id}>{unit.manager.name}</option>
-                    ) : null}
-                  </select>
-                )}
-              </div>
+            <div className="field">
+              <label>Manager</label>
+              <ManagerPicker
+                managers={managers}
+                value={formManagerId}
+                onChange={(id) => patch({ managerId: id })}
+                // A current manager no longer in the list (other than the
+                // auto-assigned admin) stays selectable, as on a project.
+                current={unit.manager && !autoAdminManager ? unit.manager : null}
+                loaded={managersLoaded}
+                noun="unit"
+              />
             </div>
             <div className="field mb-0">
               <label>Assign sales agents</label>
-              {salesAgentCandidates.length === 0 ? (
-                <div className="hint">No assignable users in your organisation yet — add them under Users.</div>
-              ) : (
-                <div className="opts">
-                  {salesAgentCandidates.map((a) => {
-                    const on = form.agentAssign.includes(a.id);
-                    return (
-                      <span
-                        key={a.id}
-                        className={`opt ${on ? "on" : ""}`}
-                        onClick={() =>
-                          patch({
-                            agentAssign: on
-                              ? form.agentAssign.filter((x) => x !== a.id)
-                              : [...form.agentAssign, a.id],
-                          })
-                        }
-                      >
-                        <span className="b">{on ? "✓" : ""}</span>{a.name}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
+              <SalesAgentPicker
+                agents={salesAgentCandidates}
+                value={form.agentAssign}
+                onChange={(ids) => patch({ agentAssign: ids })}
+                loaded={agentsLoaded}
+              />
+              {managersLoaded ? (
+                <ProjectOwnerNote managerId={formManagerId} agentCount={form.agentAssign.length} hasManagers={managers.length > 0} owner={defaultOwner} noun="unit" />
+              ) : null}
               <div className="hint">
                 Controls whose All Units list this shows up in — org admins always see every unit.
               </div>

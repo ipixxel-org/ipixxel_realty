@@ -29,7 +29,7 @@ import {
   findMockAccount,
 } from "./mock/sessions";
 import { isOrgAdmin as isOrgAdminSession } from "./session";
-import { sessionRoleFromKeys, sessionRoleFromStoredToken } from "./role-session";
+import { isBuiltInRoleKey, sessionRoleFromKeys, sessionRoleFromStoredToken } from "./role-session";
 
 const STORAGE_KEYS = {
   accessToken: "be.access_token",
@@ -495,16 +495,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const meRes = await apiFetch<{ permissions: Permissions }>("/org/permissions/me", {
+      const meRes = await apiFetch<{
+        permissions: Permissions;
+        role?: string | null;
+        roleName?: string | null;
+      }>("/org/permissions/me", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (meRes?.permissions) {
         setUser((prev) => {
           if (!prev) return null;
           const mapped = sessionRoleFromStoredToken(prev.org_id, prev.onboarding_step);
+          // A custom role (Roles & permissions) shows its own name, e.g. "xyz",
+          // and follows a rename. Built-in roles keep their fixed labels.
+          const roleLabel =
+            mapped.role === "team_member" && meRes.roleName?.trim() && !isBuiltInRoleKey(meRes.role)
+              ? meRes.roleName.trim()
+              : mapped.roleLabel;
           if (
             JSON.stringify(prev.permissions ?? {}) === JSON.stringify(meRes.permissions) &&
-            prev.role === mapped.role
+            prev.role === mapped.role &&
+            prev.roleLabel === roleLabel
           ) {
             return prev;
           }
@@ -512,7 +523,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ...prev,
             permissions: meRes.permissions,
             role: mapped.role,
-            roleLabel: mapped.roleLabel,
+            roleLabel,
           };
           try {
             localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(updated));

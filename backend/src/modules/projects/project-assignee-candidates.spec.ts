@@ -33,3 +33,30 @@ describe('ProjectsService.listProjectAssigneeCandidates — defaultOwner', () =>
     expect(none.data.map((u) => u.id)).toEqual(['s1']);
   });
 });
+
+describe('ProjectsService standalone-unit agents — same rule as project agents', () => {
+  const assert = (rows: unknown[], ids: string[]) => {
+    const findMany = jest.fn().mockResolvedValue(rows);
+    const service = new ProjectsService({ user: { findMany } } as never, {} as never);
+    return (service as unknown as {
+      assertAssignableAgents: (o: string, ids: string[]) => Promise<void>;
+    }).assertAssignableAgents('org-1', ids);
+  };
+  const row = (id: string, key: string) => ({ id, userRoles: [{ role: { key } }] });
+
+  it('accepts sales, telecaller and custom-role users', async () => {
+    await expect(
+      assert([row('s', 'sales'), row('t', 'telecaller'), row('x', 'org_a1c222fc_xyz')], ['s', 't', 'x']),
+    ).resolves.toBeUndefined();
+  });
+
+  it('rejects admins, managers, and anyone not active in this org', async () => {
+    await expect(assert([row('a', 'admin')], ['a'])).rejects.toThrow('not admins or managers');
+    await expect(assert([row('m', 'manager')], ['m'])).rejects.toThrow('not admins or managers');
+    await expect(assert([], ['gone'])).rejects.toThrow('not admins or managers');
+  });
+
+  it('does nothing when no agent is being added', async () => {
+    await expect(assert([], [])).resolves.toBeUndefined();
+  });
+});
