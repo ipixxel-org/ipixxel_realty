@@ -68,7 +68,7 @@ export class OrgDashboardService {
     const callWhere: Prisma.CallLogWhereInput = { orgId };
 
     if (!seeAllLeads) {
-      leadWhere.OR = await actorLeadOrClauses(this.prisma, orgId, actor.sub);
+      leadWhere.OR = await actorLeadOrClauses(this.prisma, orgId, actor.sub, actor.roles);
       callWhere.agentId = actor.sub;
     }
 

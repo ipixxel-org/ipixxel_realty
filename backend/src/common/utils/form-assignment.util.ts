@@ -9,12 +9,30 @@
 //     back to the org admin, as before.
 //   - Lead Center: the Assigned To dropdown offers the form's Agents; with no
 //     Agents it offers the org-wide list, as before.
+//   - Agents: any active user who isn't an Admin or Manager (isFormAgent).
 //
 // Safety rule: a removed, disabled or paused user is simply skipped, never an
 // error, so a submitted lead is never lost.
 
+import { EXCLUDED_ROLE_KEYS } from './lead-assignee.util';
+
 export const MANAGER_ROLE_KEYS = ['manager'] as const;
+/** The built-in agent roles, listed first in role labels (see assigneeRole). */
 export const AGENT_ROLE_KEYS = ['sales', 'telecaller'] as const;
+
+/**
+ * Who can be a form's Agent: anyone holding an active role that isn't Super
+ * admin / Admin / Manager — the same rule as a project's sales agents
+ * (ProjectsService.hasExcludedAgentRole), so custom roles made under Roles &
+ * permissions ("xyz") qualify on external forms just as on projects.
+ * `activeRoleKeys`: the keys of the user's ACTIVE roles only.
+ */
+export function isFormAgent(activeRoleKeys: readonly string[]): boolean {
+  return (
+    activeRoleKeys.length > 0 &&
+    !activeRoleKeys.some((k) => EXCLUDED_ROLE_KEYS.has(k))
+  );
+}
 
 const MAX_AGENTS = 200;
 

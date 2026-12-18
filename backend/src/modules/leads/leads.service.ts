@@ -36,6 +36,7 @@ import {
 } from '../../common/utils/lead-temperature-rules.util';
 import {
   actorLeadOrClauses,
+  ASSIGNED_EVENT_PREFIX,
   canSeeAllLeads,
 } from '../../common/utils/lead-scope.util';
 import { listLeadAssignableUsers } from '../../common/utils/lead-assignee.util';
@@ -43,6 +44,7 @@ import {
   AGENT_ROLE_KEYS,
   MANAGER_ROLE_KEYS,
   formAssignmentOf,
+  isFormAgent,
   leadEmbedFormId,
 } from '../../common/utils/form-assignment.util';
 import { planLockedError } from '../../common/utils/plan-lock.util';
@@ -1182,10 +1184,17 @@ export class LeadsService implements OnModuleInit {
       },
     });
     const byId = new Map(users.map((u) => [u.id, u]));
-    // Only someone still holding the right role is offered.
+    // Only someone still holding the right role is offered: the Manager role
+    // for the Manager; for Agents, any active non-Admin / non-Manager role
+    // (custom roles included — isFormAgent, as the form's picker offers).
     const pick = (id: string, keys: readonly string[]) => {
       const u = byId.get(id);
-      if (!u?.userRoles?.some((ur) => keys.includes(ur.role.key))) return [];
+      const roleKeys = u?.userRoles?.map((ur) => ur.role.key) ?? [];
+      const eligible =
+        keys === AGENT_ROLE_KEYS
+          ? isFormAgent(roleKeys)
+          : roleKeys.some((k) => keys.includes(k));
+      if (!u || !eligible) return [];
       return [
         {
           id: u.id,
@@ -1314,7 +1323,7 @@ export class LeadsService implements OnModuleInit {
     actor: JwtPayload,
   ) {
     if (canSeeAllLeads(actor.roles)) return;
-    const scope = await actorLeadOrClauses(this.prisma, orgId, actor.sub);
+    const scope = await actorLeadOrClauses(this.prisma, orgId, actor.sub, actor.roles);
     const visible = await this.prisma.lead.count({
       where: { id: leadId, orgId, OR: scope },
     });
@@ -1364,7 +1373,7 @@ export class LeadsService implements OnModuleInit {
     }
 
     if (!canSeeAllLeads(actor.roles ?? [])) {
-      and.push({ OR: await actorLeadOrClauses(this.prisma, orgId, actor.sub) });
+      and.push({ OR: await actorLeadOrClauses(this.prisma, orgId, actor.sub, actor.roles) });
     }
 
     return and.length === 1 ? { orgId } : { AND: and };
@@ -1978,7 +1987,7 @@ export class LeadsService implements OnModuleInit {
         ? [assignee.firstName, assignee.lastName].filter(Boolean).join(' ') ||
           assignee.email
         : 'Unassigned';
-      parts.push(`Assigned to ${name}`);
+      parts.push(`${ASSIGNED_EVENT_PREFIX}${name}`);
     }
     if (
       has('temperature') &&
@@ -2139,7 +2148,7 @@ export class LeadsService implements OnModuleInit {
       : 'Unassigned';
     const parts: string[] = [];
     if (lead.assignedToId !== updated.assignedToId) {
-      parts.push(`Assigned to ${assigneeName}`);
+      parts.push(`${ASSIGNED_EVENT_PREFIX}${assigneeName}`);
     }
     if (dto.status && dto.status !== lead.status) {
       parts.push(

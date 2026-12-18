@@ -787,7 +787,19 @@ export class ProjectsService {
           projects: [...projects.values()],
         };
       });
-    return { data, total: data.length };
+    // Who owns a project with no manager: the earliest active org admin —
+    // the same person LeadsService.resolveDefaultAssigneeId gives its leads
+    // to. The forms name them ("This project is assigned to …").
+    const admin = users.find((user) =>
+      user.userRoles.some((ur) => ur.role.key === 'admin'),
+    );
+    const defaultOwner = admin
+      ? {
+          id: admin.id,
+          name: [admin.firstName, admin.lastName].filter(Boolean).join(' ') || admin.email,
+        }
+      : null;
+    return { data, total: data.length, defaultOwner };
   }
 
   async listSalesAgents(orgId: string, projectId: string) {

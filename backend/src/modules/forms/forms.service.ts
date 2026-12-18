@@ -10,6 +10,7 @@ import { UpdateFormDto } from './dto/update-form.dto';
 import {
   AGENT_ROLE_KEYS,
   MANAGER_ROLE_KEYS,
+  isFormAgent,
   formAssignmentOf,
   publicFormContent,
 } from '../../common/utils/form-assignment.util';
@@ -109,7 +110,9 @@ export class FormsService {
 
   /**
    * People an org form's external leads can go to: active, unpaused users
-   * with the Manager role (Manager dropdown) or Sales / Telecaller (Agents).
+   * with the Manager role (Manager dropdown), and everyone else who isn't an
+   * Admin or Manager (Agents) — Sales, Telecaller and custom roles alike, the
+   * same rule as a project's sales agents (isFormAgent).
    */
   async assignmentOptions(orgId: string) {
     const users = await this.prisma.user.findMany({
@@ -117,14 +120,7 @@ export class FormsService {
         orgId,
         status: 'active',
         billingPausedAt: null,
-        userRoles: {
-          some: {
-            role: {
-              status: 'active',
-              key: { in: [...MANAGER_ROLE_KEYS, ...AGENT_ROLE_KEYS] },
-            },
-          },
-        },
+        userRoles: { some: { role: { status: 'active' } } },
       },
       select: {
         id: true,
@@ -141,8 +137,10 @@ export class FormsService {
     type Row = (typeof users)[number];
     const roleIn = (u: Row, keys: readonly string[]) =>
       u.userRoles.find((ur) => keys.includes(ur.role.key))?.role ?? null;
+    const keysOf = (u: Row) => u.userRoles.map((ur) => ur.role.key);
     const toOption = (u: Row, keys: readonly string[]) => {
-      const role = roleIn(u, keys);
+      // Sales / Telecaller first; a custom role shows its own name.
+      const role = roleIn(u, keys) ?? u.userRoles[0]?.role ?? null;
       return {
         id: u.id,
         name: [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email,
@@ -155,7 +153,7 @@ export class FormsService {
         .filter((u) => roleIn(u, MANAGER_ROLE_KEYS))
         .map((u) => toOption(u, MANAGER_ROLE_KEYS)),
       agents: users
-        .filter((u) => roleIn(u, AGENT_ROLE_KEYS))
+        .filter((u) => isFormAgent(keysOf(u)))
         .map((u) => toOption(u, AGENT_ROLE_KEYS)),
     };
   }
@@ -181,9 +179,16 @@ export class FormsService {
       where: { id: { in: ids }, orgId: owner },
       select: {
         id: true,
-        userRoles: { select: { role: { select: { key: true } } } },
+        userRoles: { select: { role: { select: { key: true, status: true } } } },
       },
     });
+    // Agents are judged on their active roles (as the picker lists them).
+    const activeRoleKeys = new Map(
+      users.map((u) => [
+        u.id,
+        u.userRoles.filter((ur) => ur.role.status === 'active').map((ur) => ur.role.key),
+      ]),
+    );
     const roleKeys = new Map(
       users.map((u) => [u.id, u.userRoles.map((ur) => ur.role.key)]),
     );
@@ -194,7 +199,7 @@ export class FormsService {
       assignment: {
         managerId:
           managerId && hasRole(managerId, MANAGER_ROLE_KEYS) ? managerId : null,
-        agentIds: agentIds.filter((id) => hasRole(id, AGENT_ROLE_KEYS)),
+        agentIds: agentIds.filter((id) => isFormAgent(activeRoleKeys.get(id) ?? [])),
       },
     };
   }

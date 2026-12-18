@@ -257,7 +257,7 @@ export function FormLeadAssignment({ value, onChange }: Props) {
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search sales or telecaller users"
+                  placeholder="Search agents by name or email"
                 />
               </div>
               <div className={styles.list} role="listbox" aria-multiselectable="true">
@@ -283,7 +283,7 @@ export function FormLeadAssignment({ value, onChange }: Props) {
                 })}
                 {filteredAgents.length === 0 ? (
                   <div className={styles.empty}>
-                    {agents?.length ? "No one matches your search." : "No active Sales or Telecaller users."}
+                    {agents?.length ? "No one matches your search." : "No active users who can take leads (anyone except Admins and Managers)."}
                   </div>
                 ) : null}
               </div>
