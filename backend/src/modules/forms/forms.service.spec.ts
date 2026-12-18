@@ -96,3 +96,16 @@ describe('FormsService lead assignment', () => {
     expect(prisma.lead.updateMany).not.toHaveBeenCalled();
   });
 });
+
+describe('FormsService.getPublicByEmbed', () => {
+  it('finds a form by its row id (the Embed panel IFRAME src), embed id or content id', async () => {
+    const findFirst = jest.fn().mockResolvedValue({ id: 'row-1', orgId: 'org-1', name: 'F', content: { id: 'form_x' } });
+    const service = new FormsService({ leadForm: { findFirst } } as unknown as PrismaService);
+    await service.getPublicByEmbed(' row-1 ');
+    expect(findFirst.mock.calls[0][0].where.OR).toEqual([
+      { id: 'row-1' },
+      { content: { path: ['embed', 'id'], equals: 'row-1' } },
+      { content: { path: ['id'], equals: 'row-1' } },
+    ]);
+  });
+});

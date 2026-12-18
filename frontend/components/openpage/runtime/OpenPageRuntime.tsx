@@ -204,13 +204,17 @@ export function OpenPageRuntimeProvider({
         openPopup();
         return;
       }
-      const known = findFormById(ref, allForms);
+      // The Embed panel's IFRAME code carries the form's row id (backendId).
+      const byRowId = (list: FormDefinition[]) =>
+        list.find((f) => (f as { backendId?: string }).backendId === ref);
+      const known = findFormById(ref, allForms) ?? byRowId(allForms);
       if (known) {
         showFormPopup(known);
         return;
       }
       // Saved in this browser's form library (editor preview)?
-      const local = findFormById(ref, loadFormLibrary());
+      const library = loadFormLibrary();
+      const local = findFormById(ref, library) ?? byRowId(library);
       if (local) {
         setLinkedForms((prev) => (prev.some((f) => f.id === local.id) ? prev : [...prev, local]));
         showFormPopup(local);

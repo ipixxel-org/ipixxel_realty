@@ -99,7 +99,7 @@ export function EmbedCodePanel({
   const formId = form.backendId;
   const [domains, setDomains] = useState<FormEmbedDomain[] | null>(null);
   const [input, setInput] = useState("");
-  /** Project name shown in Lead Center for external page leads ("Project Name (external page)"). */
+  /** Project name shown in Lead Center for external page leads ("Project Name (External)"). */
   const [projectName, setProjectName] = useState("");
   /** Reuse a website already verified for another form (no new file). */
   const [useVerified, setUseVerified] = useState(false);
@@ -260,7 +260,7 @@ export function EmbedCodePanel({
                 maxLength={200}
               />
               <span style={{ ...muted, fontSize: 12 }}>
-                Leads from this website show as “{projectName.trim() || "Project name"} (External page)”.
+                Leads from this website show as “{projectName.trim() || "Project name"} (External)”.
               </span>
             </div>
             <label style={{ ...row, gap: 8, fontSize: 13, cursor: "pointer", alignItems: "flex-start" }}>
@@ -436,9 +436,9 @@ export function EmbedCodePanel({
               )}
             </div>
             <p style={muted}>
-              Shown in Lead Center as “<strong>{projectName.trim() || "Project name"}</strong> (External page)” for
+              Shown in Lead Center as “<strong>{projectName.trim() || "Project name"}</strong> (External)” for
               every lead from this form’s external website, including earlier ones. Leave it blank to show
-              “External page (form name)”.
+              “External (form name)”.
             </p>
           </div>
         )}

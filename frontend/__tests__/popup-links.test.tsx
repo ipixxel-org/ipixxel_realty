@@ -17,8 +17,17 @@ describe("popupTargetFromHref", () => {
     expect(popupTargetFromHref("/embed/form/emb_x/")).toEqual({ ref: "emb_x", fromUrl: true });
   });
 
+  it("reads a bare embed ID, form ID or form row id pasted from Forms", () => {
+    expect(popupTargetFromHref("emb_l387t74i7l2q")).toEqual({ ref: "emb_l387t74i7l2q", fromUrl: false });
+    expect(popupTargetFromHref(" form_i7yk7n6 ")).toEqual({ ref: "form_i7yk7n6", fromUrl: false });
+    expect(popupTargetFromHref("emb-site-visit")).toEqual({ ref: "emb-site-visit", fromUrl: false });
+    const row = "74926ffd-1cd0-4fc1-935c-fa9bc2a24865";
+    expect(popupTargetFromHref(row)).toEqual({ ref: row, fromUrl: false });
+    expect(popupTargetFromHref(`http://localhost:3001/embed/form/${row}`)).toEqual({ ref: row, fromUrl: true });
+  });
+
   it("leaves every other link alone", () => {
-    for (const href of ["", "#enquire", "#popular", "#popups", "https://example.com", "/about", "tel:+911234", "javascript:alert(1)", "https://x.com/embed/form/"]) {
+    for (const href of ["", "about", "embassy", "formula", "#enquire", "#popular", "#popups", "https://example.com", "/about", "tel:+911234", "javascript:alert(1)", "https://x.com/embed/form/"]) {
       expect(popupTargetFromHref(href)).toBeNull();
     }
   });
@@ -64,6 +73,23 @@ describe("popup links on the page", () => {
     fireEvent.click(screen.getByText("Enquire Now"));
     expect(api.getPublicFormByEmbed).toHaveBeenCalledWith("emb_abc456");
     await waitFor(() => expect(screen.getByRole("button", { name: /Send Brochure/ })).toBeTruthy());
+  });
+
+  it("a bare embed ID opens that form in a popup", async () => {
+    const visit = makeForm("Site visit");
+    page([makeForm("Main"), visit], visit.embed!.id);
+    fireEvent.click(screen.getByText("Enquire Now"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Send Site visit/ })).toBeTruthy());
+    expect(api.getPublicFormByEmbed).not.toHaveBeenCalled();
+  });
+
+  it("the IFRAME src (form row id) of a form on the page opens it without a lookup", async () => {
+    const row = "74926ffd-1cd0-4fc1-935c-fa9bc2a24865";
+    const visit = { ...makeForm("Site visit"), backendId: row } as FormDefinition;
+    page([makeForm("Main"), visit], `http://localhost:3001/embed/form/${row}`);
+    fireEvent.click(screen.getByText("Enquire Now"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Send Site visit/ })).toBeTruthy());
+    expect(api.getPublicFormByEmbed).not.toHaveBeenCalled();
   });
 
   it("ordinary links and clicks the editor already handled open nothing", () => {

@@ -83,7 +83,11 @@ export class FormsService {
     return row;
   }
 
-  /** Resolve a saved form by its public embed id (no auth). */
+  /**
+   * Resolve a saved form by its public embed id (no auth). Also takes the
+   * row id: it's what the Embed panel's IFRAME / script code carries, so a
+   * landing page button pointing at that URL can open the form in a popup.
+   */
   async getPublicByEmbed(embedId: string) {
     const id = embedId.trim();
     if (!id) throw new NotFoundException('Form not found');
@@ -91,6 +95,7 @@ export class FormsService {
     const row = await this.prisma.leadForm.findFirst({
       where: {
         OR: [
+          { id },
           { content: { path: ['embed', 'id'], equals: id } },
           { content: { path: ['id'], equals: id } },
         ],
