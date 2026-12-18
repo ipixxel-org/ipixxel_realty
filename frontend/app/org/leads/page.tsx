@@ -783,9 +783,9 @@ export default function OrgLeadsPage() {
                           {lead.externalEmbed && !lead.standaloneUnit ? (
                             // Show the embed domain's project name (set in the Embed modal)
                             // instead of just the form name, so Lead Center displays
-                            // e.g. "mohona" instead of "External page (Get Price, ...)"
-                            // "Project name (External page)"; with no name set,
-                            // "External page (form name)".
+                            // e.g. "mohona" instead of "External (Get Price, ...)"
+                            // "Project name (External)"; with no name set,
+                            // "External (form name)".
                             <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>
                               {externalProjectLabel(lead)}
                             </span>

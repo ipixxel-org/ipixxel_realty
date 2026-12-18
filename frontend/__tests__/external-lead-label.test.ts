@@ -5,17 +5,17 @@ import { assigneeOptionLabel } from "@/lib/assignee-label";
 describe("externalProjectLabel", () => {
   it("shows the project name set for the external website", () => {
     expect(externalProjectLabel({ embedProjectName: "Saritha Serena", formName: "Get Price" })).toBe(
-      "Saritha Serena (External page)",
+      "Saritha Serena (External)",
     );
   });
 
   it("falls back to the form name when no project name is set", () => {
-    expect(externalProjectLabel({ embedProjectName: null, formName: "Get Price" })).toBe("External page (Get Price)");
-    expect(externalProjectLabel({ embedProjectName: "  ", formName: "Get Price" })).toBe("External page (Get Price)");
+    expect(externalProjectLabel({ embedProjectName: null, formName: "Get Price" })).toBe("External (Get Price)");
+    expect(externalProjectLabel({ embedProjectName: "  ", formName: "Get Price" })).toBe("External (Get Price)");
   });
 
-  it("says just External page with neither", () => {
-    expect(externalProjectLabel({ embedProjectName: null, formName: null })).toBe("External page");
+  it("says just External with neither", () => {
+    expect(externalProjectLabel({ embedProjectName: null, formName: null })).toBe("External");
   });
 });
 

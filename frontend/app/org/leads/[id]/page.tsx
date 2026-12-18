@@ -318,7 +318,7 @@ export default function OrgLeadDetailPage() {
   // A standalone-unit lead has no project: its form's "project" value is the
   // unit's label, so show it under Unit instead.
   // A linked project always wins. A project-less lead from a form embedded on
-  // an outside page reads "Project name (External page)", or "External page
+  // an outside page reads "Project name (External)", or "External
   // (form name)" when the form's website has no project name.
   const project = lead.project?.name
     ? lead.project.name

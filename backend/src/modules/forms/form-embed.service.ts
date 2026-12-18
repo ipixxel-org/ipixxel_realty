@@ -268,7 +268,7 @@ export class FormEmbedService {
     const updated = await this.prisma.formEmbedDomain.updateMany({
       where: { id: domainId, formId, orgId: owner },
       data: {
-        // Blank clears it: Lead Center then shows "External page (form name)".
+        // Blank clears it: Lead Center then shows "External (form name)".
         projectName: dto.projectName?.trim() || null,
       },
     });

@@ -7,7 +7,7 @@ export class AddEmbedDomainDto {
 
   /**
    * Optional project name shown in Lead Center for external page leads
-   * ("Project Name (external page)"). Editable by the form owner.
+   * ("Project Name (External)"). Editable by the form owner.
    */
   @IsOptional()
   @IsString()
@@ -38,7 +38,7 @@ export class EmbedSessionDto {
 export class UpdateEmbedDomainDto {
   /**
    * Optional project name shown in Lead Center for external page leads
-   * ("Project Name (external page)"). Editable by the form owner.
+   * ("Project Name (External)"). Editable by the form owner.
    */
   @IsOptional()
   @IsString()

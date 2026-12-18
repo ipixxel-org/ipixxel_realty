@@ -1527,7 +1527,7 @@ export interface FormWebsite {
 export interface FormEmbedDomain {
   id: string;
   domain: string;
-  /** Optional project name shown in Lead Center for external page leads ("Project Name (external page)"). */
+  /** Optional project name shown in Lead Center for external page leads ("Project Name (External)"). */
   projectName: string | null;
   /** The TXT file that must be at the root of the website. */
   fileName: string;
