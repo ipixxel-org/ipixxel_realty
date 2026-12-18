@@ -161,6 +161,38 @@ export function ManagerPicker({
 }
 
 /**
+ * Team & access: with no Project manager and no sales agent picked, the
+ * project — and every lead it gets — goes to the org admin (LeadsService
+ * .resolveDefaultAssigneeId). Says who, by name. Hidden once a manager or an
+ * agent is picked, and when the org has no managers at all (NoManagersNote
+ * already says the admin is auto-assigned).
+ */
+export function ProjectOwnerNote({
+  managerId,
+  agentCount,
+  hasManagers,
+  owner,
+}: {
+  managerId: string;
+  agentCount: number;
+  hasManagers: boolean;
+  owner: { id: string; name: string } | null | undefined;
+}) {
+  if (managerId || agentCount > 0 || !hasManagers) return null;
+  return (
+    <div className="form-alert ok" role="status" style={{ fontSize: 13, marginTop: 10 }}>
+      {owner ? (
+        <>
+          No manager or sales agent selected — this project will be assigned to <b>{owner.name}</b> (Admin).
+        </>
+      ) : (
+        <>No manager or sales agent selected — this project will be assigned to the organisation admin.</>
+      )}
+    </div>
+  );
+}
+
+/**
  * Shown in place of a manager pick when the organisation has no Manager at
  * all (a small agency run by one admin): the server then auto-assigns the
  * org admin (ProjectsService.resolveManagerId), so nothing blocks on it.

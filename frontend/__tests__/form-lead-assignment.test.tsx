@@ -76,7 +76,7 @@ describe("FormLeadAssignment", () => {
     mockOptions();
     render(<Harness />);
     fireEvent.click(await screen.findByText("Any CRM user"));
-    fireEvent.change(screen.getByPlaceholderText("Search sales or telecaller users"), {
+    fireEvent.change(screen.getByPlaceholderText("Search agents by name or email"), {
       target: { value: "neha" },
     });
     await waitFor(() => expect(screen.queryByText("Aman Verma")).toBeNull());

@@ -182,7 +182,7 @@ describe('LeadsService', () => {
       );
     });
 
-    it('manager user only sees leads assigned to them', async () => {
+    it('manager user sees leads assigned to them, and the ones they handed off', async () => {
       prisma.lead.findMany.mockResolvedValue([]);
       prisma.lead.count.mockResolvedValue(0);
 
@@ -193,7 +193,16 @@ describe('LeadsService', () => {
         expect.objectContaining({
           AND: expect.arrayContaining([
             { orgId: 'org-1' },
-            { OR: [{ assignedToId: 'mgr-2' }] },
+            {
+              OR: [
+                { assignedToId: 'mgr-2' },
+                {
+                  activities: {
+                    some: { agentId: 'mgr-2', text: { startsWith: 'Assigned to ' } },
+                  },
+                },
+              ],
+            },
           ]),
         }),
       );
@@ -334,6 +343,25 @@ describe('LeadsService', () => {
         'no-team': null,
         plain: null,
       });
+    });
+
+    it("offers a form Agent with a custom role (made under Roles & permissions), never an Admin", async () => {
+      prisma.lead.findMany.mockResolvedValue([
+        { id: 'team', orgId: 'org-1', status: 'new', createdAt: new Date(), assignedTo: null, project: null, projectId: null, data: { embedFormId: 'form-team' } },
+      ]);
+      prisma.lead.count.mockResolvedValue(1);
+      prisma.leadForm!.findMany.mockResolvedValue([
+        { id: 'form-team', content: { assignment: { managerId: null, agentIds: ['xyz-1', 'admin-1'] } } },
+      ]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'xyz-1', firstName: 'Neha', lastName: null, email: 'n@x.com', userRoles: [{ role: { key: 'xyz', name: 'xyz' } }] },
+        { id: 'admin-1', firstName: 'Boss', lastName: null, email: 'b@x.com', userRoles: [{ role: { key: 'admin', name: 'Admin' } }] },
+      ]);
+
+      const result = await service.list('org-1', actor());
+      expect(result.data[0].assignableAgents).toEqual([
+        { id: 'xyz-1', name: 'Neha', role: { key: 'xyz', name: 'xyz' } },
+      ]);
     });
   });
 

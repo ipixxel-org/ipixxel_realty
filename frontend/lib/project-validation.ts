@@ -39,8 +39,8 @@ export interface ProjectRequiredValues {
   managerId: string;
   /**
    * True once the manager list has loaded empty — a small agency with no
-   * Manager. The project is then auto-assigned to the org admin server-side,
-   * so the manager pick stops being required.
+   * Manager. The project is then auto-assigned to the org admin server-side.
+   * (The manager pick is optional either way; kept so callers stay unchanged.)
    */
   noManagers?: boolean;
 }
@@ -93,9 +93,8 @@ export function projectRequirements(
       { id: "address", label: "Full address", error: "Full address is required.", filled: !!v.address.trim() },
       { id: "city", label: "City", error: "City is required.", filled: !!v.city.trim() },
     ],
-    6: [
-      { id: "managerId", label: "Project manager", error: "Assign a project manager.", filled: !!v.managerId || !!v.noManagers },
-    ],
+    // Step 7 (Team & access): a Project manager is optional. With none, the
+    // project and its leads go to the org admin, and the form says so.
   };
   for (const [step, fields] of Object.entries(extra)) {
     if (fields.length === 0) continue;

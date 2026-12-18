@@ -1,7 +1,7 @@
 import { FormsService } from './forms.service';
 import type { PrismaService } from '../../database/prisma.service';
 
-const roles = (key: string) => ({ userRoles: [{ role: { key } }] });
+const roles = (key: string, status = 'active') => ({ userRoles: [{ role: { key, status } }] });
 
 /** A form whose saved content has `assignment`, and the org's users. */
 function setup(savedAssignment: unknown) {

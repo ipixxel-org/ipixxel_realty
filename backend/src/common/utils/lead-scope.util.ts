@@ -1,5 +1,9 @@
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../database/prisma.service';
+import { MANAGER_ROLE_KEYS } from './form-assignment.util';
+
+/** How a reassignment's timeline entry starts (LeadsService assign / update). */
+export const ASSIGNED_EVENT_PREFIX = 'Assigned to ';
 
 // NOTE: this is a hard-coded role-key check. A custom role that an org grants
 // org-wide lead access to will NOT be recognised here — it only matches the
@@ -46,6 +50,8 @@ export async function actorLeadOrClauses(
   prisma: Pick<PrismaService, 'project' | 'projectSalesAgent'>,
   orgId: string,
   actorId: string,
+  /** The actor's role keys. A Manager also keeps the leads they handed off. */
+  roles?: string[],
 ): Promise<Prisma.LeadWhereInput[]> {
   const [managed, salesLinks] = await Promise.all([
     prisma.project.findMany({
@@ -106,6 +112,18 @@ export async function actorLeadOrClauses(
     orClauses.push({
       assignedToId: null,
       data: { path: ['project'], equals: name },
+    });
+  }
+
+  // A Manager who hands a lead to an agent keeps it: a lead they could see
+  // only because it was theirs (an external form's lead, a lead outside their
+  // projects) would otherwise vanish from their Lead Center on reassignment.
+  // Both reassign paths (assign / update) log "Assigned to …" by the actor.
+  if (roles?.some((r) => (MANAGER_ROLE_KEYS as readonly string[]).includes(r))) {
+    orClauses.push({
+      activities: {
+        some: { agentId: actorId, text: { startsWith: ASSIGNED_EVENT_PREFIX } },
+      },
     });
   }
 

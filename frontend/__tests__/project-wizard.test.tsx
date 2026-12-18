@@ -271,3 +271,36 @@ describe("project wizard — project-level floor plan", () => {
     expect(screen.getByText(/Per-unit-type floor plans are added per configuration/)).toBeInTheDocument();
   });
 });
+
+describe("project wizard — Team & access: manager is optional", () => {
+  const MANAGER = { id: "m1", firstName: "Milu", lastName: "Nayak", email: "milu@x.test", name: "Milu Nayak", role: { key: "manager", name: "Manager" }, projects: [] };
+  const AGENT = { id: "a1", firstName: "Subham", lastName: "Nayak", email: "subham@x.test", name: "Subham Nayak", role: { key: "sales", name: "Sales" }, projects: [] };
+
+  it("doesn't require a manager, and names the admin until a manager or agent is picked", async () => {
+    const api = await import("@/lib/api");
+    vi.mocked(api.getProjectManagerCandidates).mockResolvedValueOnce({ data: [MANAGER], total: 1, defaultOwner: { id: "ad1", name: "Rakesh Admin" } } as never);
+    vi.mocked(api.getProjectSalesAgentCandidates).mockResolvedValueOnce({ data: [AGENT], total: 1 } as never);
+    const user = userEvent.setup();
+    render(<AddNewProjectPage />);
+    await jumpTo(user, "Team & access");
+
+    // No required marker, and the owner note names the admin.
+    expect(screen.getByText("Project manager").querySelector(".req")).toBeNull();
+    const note = await screen.findByRole("status");
+    expect(note).toHaveTextContent("this project will be assigned to Rakesh Admin (Admin)");
+
+    // Picking a manager hides it; clearing brings it back; an agent hides it too.
+    await user.click(screen.getByRole("radio", { name: /Milu Nayak/ }));
+    expect(screen.queryByRole("status")).toBeNull();
+    await user.click(screen.getByRole("radio", { name: /Milu Nayak/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("assigned to Rakesh Admin");
+    await user.click(screen.getByText("Subham Nayak"));
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // With managers available but none picked, the step still moves on.
+    await user.click(screen.getByText("Subham Nayak"));
+    await user.click(screen.getByRole("button", { name: /Next Step/ }));
+    expect(screen.getByRole("heading", { name: /Documents & media/ })).toBeInTheDocument();
+    expect(screen.queryByText("Assign a project manager.")).toBeNull();
+  });
+});

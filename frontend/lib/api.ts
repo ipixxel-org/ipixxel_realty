@@ -481,7 +481,7 @@ export interface FormAssignmentUser {
   role: { key: string; name: string } | null;
 }
 
-/** Org users for a form's Lead assignment: Managers, and Sales / Telecaller Agents. */
+/** Org users for a form's Lead assignment: Managers, and Agents (anyone active except Admins and Managers). */
 export async function getFormAssignmentOptions(): Promise<{
   managers: FormAssignmentUser[];
   agents: FormAssignmentUser[];

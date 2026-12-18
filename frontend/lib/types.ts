@@ -1801,6 +1801,8 @@ export interface ProjectAssigneeCandidate {
 export interface ProjectAssigneeCandidatesResponse {
   data: ProjectAssigneeCandidate[];
   total: number;
+  /** The org admin who owns a project (and gets its leads) when it has no manager. */
+  defaultOwner?: { id: string; name: string } | null;
 }
 
 export interface AssignLeadInput {

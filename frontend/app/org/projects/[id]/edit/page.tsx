@@ -30,6 +30,7 @@ import {
   CatalogOptions,
   ConfigSizePriceTable,
   ManagerPicker,
+  ProjectOwnerNote,
   MoneyInput,
   SpecificationRows,
   type ConfigSizePriceRow,
@@ -173,6 +174,8 @@ export default function OrgProjectEditPage() {
   const [status, setStatus] = useState<ProjectStatus>("active");
   const [managers, setManagers] = useState<ProjectAssigneeCandidate[]>([]);
   const [managersLoaded, setManagersLoaded] = useState(false);
+  // The org admin a project with no manager goes to (named under Team & access).
+  const [defaultOwner, setDefaultOwner] = useState<{ id: string; name: string } | null>(null);
   const [currentManager, setCurrentManager] = useState<{ id: string; name: string } | null>(null);
 
   // --- Pricing & payment ---
@@ -426,7 +429,7 @@ export default function OrgProjectEditPage() {
     // Everyone holding the manager role (same set the Users list gives for
     // role=manager), each with the projects they're already on.
     getProjectManagerCandidates()
-      .then((res) => { setManagers(res.data); setManagersLoaded(true); })
+      .then((res) => { setManagers(res.data); setManagersLoaded(true); setDefaultOwner(res.defaultOwner ?? null); })
       .catch(() => setManagers([]));
     // Everyone except Admins and Managers, resolved server-side — the same
     // rule the PUT enforces.
@@ -1376,10 +1379,9 @@ export default function OrgProjectEditPage() {
             <div className="card-h"><span className="t">Team &amp; access</span></div>
             <div className="card-b">
               <div>
-                <div className={fieldClass("managerId")}>
-                  <label>Project manager <span className="req">*</span></label>
+                <div className="field">
+                  <label>Project manager</label>
                   <ManagerPicker managers={managers} value={managerId} onChange={setManagerId} current={currentManager} loaded={managersLoaded} />
-                  {fieldError("managerId") ? <div className="field-err">{fieldError("managerId")}</div> : null}
                 </div>
                 {/* Intentionally hidden: this is a free-text regional label ("Ahmedabad — West"), not a
                     reference to the real Team model (org-teams module) — Project.salesTeam is stored
@@ -1433,6 +1435,7 @@ export default function OrgProjectEditPage() {
                     })}
                   </div>
                 )}
+                {managersLoaded ? <ProjectOwnerNote managerId={managerId} agentCount={agentAssign.length} hasManagers={managers.length > 0} owner={defaultOwner} /> : null}
               </div>
               {/* Intentionally hidden: the backing booking approval feature is not implemented yet and may return later. */}
               {/* <div className="sw-row"><div className="tx"><b>Require manager approval on bookings</b></div><div className={`switch ${requireBookingApproval ? "on" : ""}`} onClick={() => setRequireBookingApproval(!requireBookingApproval)} /></div> */}
