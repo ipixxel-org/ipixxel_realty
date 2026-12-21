@@ -29,6 +29,7 @@ import { CountUp } from "@/components/superadmin/count-up";
 import { ListPager, usePagedRows } from "@/components/ui/list-pager";
 import { Reveal } from "@/components/superadmin/reveal";
 import { useAuth } from "@/lib/auth-context";
+import { FORM_EMBED_ACTION } from "@/lib/permissions";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmbedCodePanel } from "@/components/forms/EmbedCodePanel";
@@ -86,6 +87,8 @@ export default function OrgFormsPage() {
   const canCreate = hasPermission("forms", "add");
   const canEdit = hasPermission("forms", "edit");
   const canDelete = hasPermission("forms", "delete");
+  // Lead Forms > Embed code: the </> button and the popup behind it.
+  const canEmbed = hasPermission("forms", FORM_EMBED_ACTION);
   const { websites, reload: reloadWebsites } = useFormWebsites("org", canView);
   const formPages = useFormPages(canView);
 
@@ -769,6 +772,7 @@ export default function OrgFormsPage() {
                           <Pencil size={12} /> Edit
                         </Link>
                         ) : null}
+                        {canEmbed ? (
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
@@ -777,6 +781,7 @@ export default function OrgFormsPage() {
                         >
                           <Code2 size={13} /> Embed
                         </button>
+                        ) : null}
                         <Link
                           href={`/org/forms/${form.backendId}?preview=1`}
                           className="btn btn-ghost btn-sm"
@@ -830,7 +835,7 @@ export default function OrgFormsPage() {
               form={form}
               websites={websites}
               formPages={formPages}
-              onEmbed={() => setEmbedFor(form)}
+              onEmbed={canEmbed ? () => setEmbedFor(form) : undefined}
               onDuplicate={canCreate ? () => duplicate(form.backendId) : undefined}
               onDelete={canDelete ? () => setDeleteFor(form) : undefined}
               canEdit={canEdit}
@@ -843,7 +848,7 @@ export default function OrgFormsPage() {
 
       {/* Embed Modal */}
       <Modal
-        open={!!embedFor}
+        open={!!embedFor && canEmbed}
         onClose={() => setEmbedFor(null)}
         title={embedFor ? `Embed “${embedFor.name}”` : "Embed Form"}
         description="Use this form on your landing pages, or on an external website you've verified."
@@ -859,7 +864,7 @@ export default function OrgFormsPage() {
             key={embedFor.backendId}
             scope="org"
             form={embedFor}
-            canEdit={canEdit}
+            canEdit={canEmbed}
             onChange={reloadWebsites}
           />
         )}
@@ -916,8 +921,8 @@ function OrgVisualFormCard({
   form: BackedForm;
   websites: FormWebsites | null;
   formPages: FormPages | null;
-  onEmbed: () => void;
-  // Omitted handlers hide their menu item (the user lacks that permission).
+  // Omitted handlers hide their button / menu item (the user lacks that permission).
+  onEmbed?: () => void;
   onDuplicate?: () => void;
   onDelete?: () => void;
   onCopyId: () => void;
@@ -1163,6 +1168,7 @@ function OrgVisualFormCard({
             <Eye size={14} />
           </Link>
 
+          {onEmbed ? (
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -1178,6 +1184,7 @@ function OrgVisualFormCard({
           >
             <Code2 size={14} />
           </button>
+          ) : null}
 
           {/* More menu — only when there is something in it */}
           {onDuplicate || onDelete ? (

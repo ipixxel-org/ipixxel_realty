@@ -5,10 +5,16 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "lead-1" }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
+// Lead Center pills the member holds; everything unless a test narrows it.
+const perms = vi.hoisted(() => ({ admin: true, allowed: null as string[] | null }));
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "u1" }, isLoading: false, hasPermission: () => true }),
+  useAuth: () => ({
+    user: { id: "u1" },
+    isLoading: false,
+    hasPermission: (_m: string, a: string) => perms.allowed === null || perms.allowed.includes(a),
+  }),
 }));
-vi.mock("@/lib/session", () => ({ isOrgAdmin: () => true }));
+vi.mock("@/lib/session", () => ({ isOrgAdmin: () => perms.admin }));
 
 const lead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/lib/api", async (orig) => ({
@@ -62,5 +68,35 @@ describe("Lead edit: Project of interest", () => {
     lead.current = makeLead({ projectId: "p1", project: { id: "p1", name: "Sobha One" } });
     render(<OrgLeadEditPage />);
     await waitFor(() => expect(projectSelect().selectedOptions[0]?.textContent).toBe("Sobha One"));
+  });
+});
+
+describe("Lead edit: Lead Center > Status", () => {
+  const statusSelect = () => screen.getByText("Pipeline status").parentElement!.querySelector("select")!;
+
+  it("locks the pipeline status for a member with Edit but not Status", async () => {
+    perms.admin = false;
+    perms.allowed = ["view", "edit"];
+    try {
+      lead.current = makeLead({ externalEmbed: false });
+      render(<OrgLeadEditPage />);
+      await waitFor(() => expect(statusSelect()).toBeDisabled());
+    } finally {
+      perms.admin = true;
+      perms.allowed = null;
+    }
+  });
+
+  it("leaves it open with Status", async () => {
+    perms.admin = false;
+    perms.allowed = ["view", "edit", "status"];
+    try {
+      lead.current = makeLead({ externalEmbed: false });
+      render(<OrgLeadEditPage />);
+      await waitFor(() => expect(statusSelect()).not.toBeDisabled());
+    } finally {
+      perms.admin = true;
+      perms.allowed = null;
+    }
   });
 });

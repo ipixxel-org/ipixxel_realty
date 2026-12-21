@@ -9,7 +9,7 @@ import { Icon } from "@/components/icons";
 import { ProjectPageHead } from "@/components/org/project-tabs";
 import { assignCrmLead, getCrmAssignableUsers, getCrmLeads } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { PROJECT_LEAD_ACTION } from "@/lib/permissions";
+import { LEAD_CENTER_ACTIONS, PROJECT_LEAD_ACTION } from "@/lib/permissions";
 import type { CrmLead, CrmLeadStatus } from "@/lib/types";
 import { leadDisplayName, leadDisplayPhone, leadDisplaySource } from "@/lib/lead-display";
 import { LEADS_FLASH_KEY } from "@/components/org/add-lead-form";
@@ -43,7 +43,9 @@ export default function OrgProjectLeadsPage() {
   const params = useParams<{ id: string }>();
   const projectId = params?.id ?? "";
   const { isOrgAdmin, hasPermission } = useAuth();
-  const canAssign = Boolean(isOrgAdmin?.()) || hasPermission("crm", "edit");
+  // Lead Center > Assign: the Assigned To dropdown. Status: the status dropdown.
+  const canAssign = Boolean(isOrgAdmin?.()) || hasPermission("crm", LEAD_CENTER_ACTIONS.assign);
+  const canChangeStatus = Boolean(isOrgAdmin?.()) || hasPermission("crm", LEAD_CENTER_ACTIONS.status);
   // Projects > Add lead (enforced for the org admin too).
   const canAdd = hasPermission("projects", PROJECT_LEAD_ACTION);
   const { label: stageLabel } = useLeadStages();
@@ -108,7 +110,7 @@ export default function OrgProjectLeadsPage() {
   const stats = kpi;
 
   const handleAssign = useCallback(async (lead: CrmLead, assignedToId: string | null, status?: CrmLeadStatus, note?: string) => {
-    if (!canAssign || savingId) return;
+    if (!(canAssign || canChangeStatus) || savingId) return;
     setSavingId(lead.id);
     setError(null);
     try {
@@ -128,7 +130,7 @@ export default function OrgProjectLeadsPage() {
     } finally {
       setSavingId(null);
     }
-  }, [canAssign, savingId]);
+  }, [canAssign, canChangeStatus, savingId]);
 
   const assigneeOptions = useMemo(
     () => assignable?.map((a) => ({ id: a.id, name: a.name })) ?? [],
@@ -180,7 +182,7 @@ export default function OrgProjectLeadsPage() {
                       <td><span className="u"><span className={`av ${phone ? "a2" : ""}`}>{initialsFor(name)}</span><span><Link className="nm" href={`/org/leads/${lead.id}`}>{name}</Link>{phone ? <br /> : null}{phone ? <span className="sm">{phone}</span> : null}</span></span></td>
                       <td><span className={`badge ${sourceBadgeClass(lead.source)}`}>{leadDisplaySource(lead)}</span></td>
                       <td>{lead.assignedTo ? <span className="u"><span className="av a3">{initialsFor(lead.assignedTo.name)}</span><span className="nm">{lead.assignedTo.name}</span></span> : <span className="muted">Unassigned</span>}</td>
-                      <td>{canAssign ? <LeadStatusSelect value={lead.status} disabled={savingId === lead.id} onConfirm={(status, note) => handleAssign(lead, lead.assignedTo?.id ?? null, status, note)} /> : <StageBadge status={lead.status} />}</td>
+                      <td>{canChangeStatus ? <LeadStatusSelect value={lead.status} disabled={savingId === lead.id} onConfirm={(status, note) => handleAssign(lead, lead.assignedTo?.id ?? null, status, note)} /> : <StageBadge status={lead.status} />}</td>
                       {canAssign ? <td><select className="inp" style={{ width: "auto" }} value={lead.assignedTo?.id ?? ""} disabled={savingId === lead.id} onChange={(e) => handleAssign(lead, e.target.value || null)}><option value="">Unassigned</option>{assigneeOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></td> : null}
                     </tr>
                   );

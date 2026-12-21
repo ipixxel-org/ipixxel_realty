@@ -18,6 +18,9 @@ const FULL = {
   canActivate: true,
   canDeactivate: true,
   canAddLead: true,
+  canAssign: true,
+  canStatus: true,
+  canEmbed: true,
 };
 
 function ctx(): ExecutionContext {
@@ -54,12 +57,13 @@ function makeGuard(
 describe('dashboard module actions', () => {
   it('is view-only', () => {
     expect(moduleActions('dashboard')).toEqual(['view']);
+    // Lead Center: Assign and Status instead of Delete and Approve.
     expect(moduleActions('crm')).toEqual([
       'view',
       'add',
       'edit',
-      'delete',
-      'approve',
+      'assign',
+      'status',
     ]);
   });
 
@@ -74,13 +78,20 @@ describe('dashboard module actions', () => {
       canActivate: false,
       canDeactivate: false,
       canAddLead: false,
+      canAssign: false,
+      canStatus: false,
+      canEmbed: false,
     });
+    // Lead Center: Assign and Status, no Delete or Approve.
     expect(clampToModuleActions({ moduleKey: 'crm', ...FULL })).toEqual({
       moduleKey: 'crm',
       ...FULL,
+      canDelete: false,
+      canApprove: false,
       canActivate: false,
       canDeactivate: false,
       canAddLead: false,
+      canEmbed: false,
     });
   });
 

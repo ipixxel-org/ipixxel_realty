@@ -47,7 +47,10 @@ type PermissionColumn =
   | "canApprove"
   | "canActivate"
   | "canDeactivate"
-  | "canAddLead";
+  | "canAddLead"
+  | "canAssign"
+  | "canStatus"
+  | "canEmbed";
 
 type ModulePermissionRow = { moduleKey: string } & Record<PermissionColumn, boolean>;
 
@@ -68,7 +71,7 @@ interface UserPermissionState {
 }
 
 const TABS = ["Role Permissions Matrix", "User Permission Overrides"] as const;
-const ACTIONS = ["view", "add", "edit", "delete", "approve", "activate", "deactivate", "add_lead"] as const;
+const ACTIONS = ["view", "add", "edit", "delete", "approve", "activate", "deactivate", "add_lead", "assign", "status", "embed"] as const;
 // Actions offered when the catalog doesn't list a module's own set.
 const DEFAULT_ACTIONS = ["view", "add", "edit", "delete", "approve"];
 const ACTION_COLUMNS: Record<(typeof ACTIONS)[number], PermissionColumn> = {
@@ -80,6 +83,9 @@ const ACTION_COLUMNS: Record<(typeof ACTIONS)[number], PermissionColumn> = {
   activate: "canActivate",
   deactivate: "canDeactivate",
   add_lead: "canAddLead",
+  assign: "canAssign",
+  status: "canStatus",
+  embed: "canEmbed",
 };
 const COLUMN_ACTIONS = Object.fromEntries(
   Object.entries(ACTION_COLUMNS).map(([action, column]) => [column, action]),
@@ -93,6 +99,9 @@ const ACTION_LABELS: Record<PermissionColumn, string> = {
   canActivate: "Activate",
   canDeactivate: "Deactivate",
   canAddLead: "Add lead",
+  canAssign: "Assign",
+  canStatus: "Status",
+  canEmbed: "Embed code",
 };
 
 function emptyRow(moduleKey: string): ModulePermissionRow {
@@ -106,6 +115,9 @@ function emptyRow(moduleKey: string): ModulePermissionRow {
     canActivate: false,
     canDeactivate: false,
     canAddLead: false,
+    canAssign: false,
+    canStatus: false,
+    canEmbed: false,
   };
 }
 

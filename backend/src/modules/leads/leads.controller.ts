@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -17,7 +18,11 @@ import {
   assertOrgPermission,
 } from '../../common/guards/permission.guard';
 import { PrismaService } from '../../database/prisma.service';
-import { PROJECT_LEAD_ACTION } from '../../common/utils/permissions.util';
+import {
+  LEAD_CENTER_ACTIONS,
+  PROJECT_LEAD_ACTION,
+  type PermissionAction,
+} from '../../common/utils/permissions.util';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
@@ -89,25 +94,27 @@ export class LeadsController {
   }
 
   /**
-   * Org members eligible as assignees for the assignment UI.
-   * Open to any member with crm:edit permission (e.g. managers, admins).
-   * Must be before :id to avoid route collision.
-   */
-  @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
-  /**
    * The org's temperature options (Settings > Project Catalogs) for the Lead
    * Center filter. Read-only, under the CRM pill — sales users need not have
    * the Projects pill to filter by temperature.
    */
+  @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
   @RequirePermission('crm', 'view')
   @Get('temperature-options')
   listTemperatureOptions(@CurrentUser() user: JwtPayload) {
     return this.service.listTemperatureOptions(user.orgId as string);
   }
 
-  @RequirePermission('crm', 'edit')
+  /**
+   * Org members eligible as assignees, for the Assigned To dropdown (Lead
+   * Center > Assign) and the lead edit form (Edit). Must be before :id to
+   * avoid route collision.
+   */
+  @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
+  @RequirePermission('crm', 'view')
   @Get('assignable')
-  listAssignableUsers(@CurrentUser() user: JwtPayload) {
+  async listAssignableUsers(@CurrentUser() user: JwtPayload) {
+    await this.requireAnyLeadAction(user, [LEAD_CENTER_ACTIONS.assign, 'edit']);
     return this.service.listAssignableUsers(user.orgId as string);
   }
 
@@ -147,15 +154,50 @@ export class LeadsController {
    * Full lead edit form. Persists the structured contact / requirement /
    * source / consent fields. Pipeline status is not accepted here — it keeps
    * its own note-required path (`PATCH :id/assign`).
+   *
+   * Lead Center pills, by what actually changes: the lead type needs Status,
+   * a new assignee needs Assign, anything else needs Edit. A form that sends
+   * the unchanged lead type / assignee back needs nothing extra for them.
    */
   @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
-  @RequirePermission('crm', 'edit')
+  @RequirePermission('crm', 'view')
   @Patch(':id')
-  update(
+  async update(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
     @Body() dto: UpdateLeadDto,
   ) {
+    const lead = await this.prisma.lead.findFirst({
+      where: { id, orgId: user.orgId as string },
+      select: { assignedToId: true, temperature: true, projectId: true },
+    });
+    // Missing lead: the service answers 404.
+    if (lead) {
+      const sent = (key: keyof UpdateLeadDto) => dto[key] !== undefined;
+      const changes = (key: 'assignedToId' | 'temperature' | 'projectId') =>
+        sent(key) && (dto[key] ?? null) !== (lead[key] ?? null);
+      const otherFields = (Object.keys(dto) as Array<keyof UpdateLeadDto>).filter(
+        (key) => sent(key) && key !== 'temperature' && key !== 'assignedToId',
+      );
+      if (otherFields.length > 0) await this.requireLeadAction(user, 'edit');
+      if (changes('temperature')) {
+        await this.requireLeadAction(user, LEAD_CENTER_ACTIONS.status);
+      }
+      if (changes('assignedToId')) {
+        if (!(await this.canLeadAction(user, LEAD_CENTER_ACTIONS.assign))) {
+          // A project change moves the lead to the new project's default
+          // owner (its manager): part of Edit. Let the server pick that
+          // owner rather than accept a chosen one.
+          if (!changes('projectId')) {
+            throw new ForbiddenException(LEAD_ACTION_DENIED.assign);
+          }
+          dto.assignedToId = undefined;
+        }
+      }
+      if (otherFields.length === 0 && !changes('temperature') && !changes('assignedToId')) {
+        await this.requireAnyLeadAction(user, ['edit', LEAD_CENTER_ACTIONS.status]);
+      }
+    }
     return this.service.update(user.orgId as string, id, user, dto);
   }
 
@@ -182,17 +224,70 @@ export class LeadsController {
   }
 
   /**
-   * (Re)assign a lead to an org member and/or move its stage.
-   * Open to any member with crm:edit permission.
+   * (Re)assign a lead to an org member and/or move its stage. A new assignee
+   * needs Lead Center > Assign, a new status Lead Center > Status. (Changing
+   * only the status sends the current assignee back, which needs nothing.)
    */
   @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
-  @RequirePermission('crm', 'edit')
+  @RequirePermission('crm', 'view')
   @Patch(':id/assign')
-  assign(
+  async assign(
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
     @Body() dto: AssignLeadDto,
   ) {
+    const lead = await this.prisma.lead.findFirst({
+      where: { id, orgId: user.orgId as string },
+      select: { assignedToId: true, status: true },
+    });
+    // Missing lead: the service answers 404.
+    if (lead) {
+      // The service sets the assignee to what's sent: leaving it out unassigns.
+      const newAssignee = (dto.assignedToId ?? null) !== lead.assignedToId;
+      const newStatus = !!dto.status && dto.status !== lead.status;
+      if (newAssignee) await this.requireLeadAction(user, LEAD_CENTER_ACTIONS.assign);
+      if (newStatus) await this.requireLeadAction(user, LEAD_CENTER_ACTIONS.status);
+      if (!newAssignee && !newStatus) {
+        await this.requireAnyLeadAction(user, [
+          LEAD_CENTER_ACTIONS.assign,
+          LEAD_CENTER_ACTIONS.status,
+          'edit',
+        ]);
+      }
+    }
     return this.service.assign(user.orgId as string, id, dto, user);
   }
+
+  /** Whether the member holds this Lead Center pill (org admins always do). */
+  private async canLeadAction(user: JwtPayload, action: PermissionAction) {
+    try {
+      await assertOrgPermission(this.prisma, user, 'crm', action, false);
+      return true;
+    } catch (err) {
+      if (err instanceof ForbiddenException) return false;
+      throw err;
+    }
+  }
+
+  private async requireLeadAction(user: JwtPayload, action: PermissionAction) {
+    if (!(await this.canLeadAction(user, action))) {
+      throw new ForbiddenException(
+        LEAD_ACTION_DENIED[action as keyof typeof LEAD_ACTION_DENIED] ??
+          "You don't have permission to edit leads.",
+      );
+    }
+  }
+
+  private async requireAnyLeadAction(user: JwtPayload, actions: PermissionAction[]) {
+    for (const action of actions) {
+      if (await this.canLeadAction(user, action)) return;
+    }
+    throw new ForbiddenException("You don't have permission to change this lead.");
+  }
 }
+
+const LEAD_ACTION_DENIED = {
+  assign: "You don't have permission to assign leads (Lead Center > Assign).",
+  status: "You don't have permission to change a lead's status or lead type (Lead Center > Status).",
+  edit: "You don't have permission to edit leads (Lead Center > Edit).",
+} as const;

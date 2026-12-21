@@ -42,6 +42,18 @@ export const PROJECT_UNIT_ACTIONS = {
 /** Projects > Add lead — mirrors PROJECT_LEAD_ACTION in the backend. */
 export const PROJECT_LEAD_ACTION = "add_lead" satisfies PermissionAction;
 
+/**
+ * Lead Center pills split off Edit — mirrors LEAD_CENTER_ACTIONS in the
+ * backend: Assign = the Assigned To dropdown, Status = status and lead type.
+ */
+/** Lead Forms > Embed code: the form's </> popup (mirrors the backend). */
+export const FORM_EMBED_ACTION = "embed" satisfies PermissionAction;
+
+export const LEAD_CENTER_ACTIONS = {
+  assign: "assign",
+  status: "status",
+} as const satisfies Record<string, PermissionAction>;
+
 export const SETTINGS_ACTIONS = {
   editProfile: "edit",
   editEmail: "approve",

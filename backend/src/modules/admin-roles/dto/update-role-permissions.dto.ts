@@ -43,6 +43,20 @@ export class RolePermissionItemDto {
   @IsOptional()
   @IsBoolean()
   canAddLead?: boolean;
+
+  // Lead Center only (Assign / Status).
+  @IsOptional()
+  @IsBoolean()
+  canAssign?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  canStatus?: boolean;
+
+  // Lead Forms only (Embed code).
+  @IsOptional()
+  @IsBoolean()
+  canEmbed?: boolean;
 }
 
 export class UpdateRolePermissionsDto {

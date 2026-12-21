@@ -19,6 +19,7 @@ import { Modal, ModalActions } from "@/components/ui/modal";
 import { LeadTemperatureFilter, LeadTypeSelect } from "@/components/org/lead-temperature-filter";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
+import { LEAD_CENTER_ACTIONS } from "@/lib/permissions";
 import type { CrmAssignableUser, CrmLead, CrmLeadStatus } from "@/lib/types";
 import { externalProjectLabel } from "@/lib/external-lead-label";
 import { assigneeOptionLabel } from "@/lib/assignee-label";
@@ -73,7 +74,12 @@ export default function OrgLeadsPage() {
   const { isOrgAdmin, hasPermission } = useAuth();
   const { label: stageLabel } = useLeadStages();
   const admin = Boolean(isOrgAdmin?.());
-  const canAssign = admin || hasPermission("crm", "edit");
+  // Lead Center > Assign: the Assigned To dropdown. Status: the status and
+  // lead type dropdowns. The people list (for the assignee filter) also
+  // loads with Edit, as before.
+  const canAssign = admin || hasPermission("crm", LEAD_CENTER_ACTIONS.assign);
+  const canChangeStatus = admin || hasPermission("crm", LEAD_CENTER_ACTIONS.status);
+  const canListAssignees = canAssign || hasPermission("crm", "edit");
   const canAdd = admin || hasPermission("crm", "add");
 
   const [leads, setLeads] = useState<CrmLead[] | null>(null);
@@ -249,7 +255,7 @@ export default function OrgLeadsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (canAssign) {
+    if (canListAssignees) {
       getCrmAssignableUsers()
         .then((res) => {
           if (!cancelled) setAssignable(res.data);
@@ -261,13 +267,13 @@ export default function OrgLeadsPage() {
     return () => {
       cancelled = true;
     };
-  }, [canAssign]);
+  }, [canListAssignees]);
 
   const stats = kpi;
 
   const handleAssign = useCallback(
     async (lead: CrmLead, assignedToId: string | null, status?: CrmLeadStatus, note?: string) => {
-      if (!canAssign || savingId) return;
+      if (!(canAssign || canChangeStatus) || savingId) return;
       setSavingId(lead.id);
       setError(null);
       try {
@@ -292,13 +298,13 @@ export default function OrgLeadsPage() {
         setSavingId(null);
       }
     },
-    [canAssign, savingId],
+    [canAssign, canChangeStatus, savingId],
   );
 
   const [typeSavingId, setTypeSavingId] = useState<string | null>(null);
   const handleLeadType = useCallback(
     async (lead: CrmLead, temperature: string | null) => {
-      if (!canAssign) return;
+      if (!canChangeStatus) return;
       const previous = lead.temperature ?? null;
       setTypeSavingId(lead.id);
       setError(null);
@@ -315,7 +321,7 @@ export default function OrgLeadsPage() {
         setTypeSavingId(null);
       }
     },
-    [canAssign, toast],
+    [canChangeStatus, toast],
   );
 
   const assigneeOptions = useMemo(
@@ -627,7 +633,7 @@ export default function OrgLeadsPage() {
                 ))}
               </select>
 
-              {canAssign && (
+              {canListAssignees && (
                 <select
                   className="lc-select-pill"
                   style={{ width: "auto" }}
@@ -841,7 +847,7 @@ export default function OrgLeadsPage() {
                             options={temperatureOptions}
                             value={lead.temperature}
                             disabled={typeSavingId === lead.id}
-                            onChange={canAssign ? (t) => void handleLeadType(lead, t) : undefined}
+                            onChange={canChangeStatus ? (t) => void handleLeadType(lead, t) : undefined}
                           />
                         </td>
                         <td>
@@ -903,7 +909,7 @@ export default function OrgLeadsPage() {
                           )}
                         </td>
                         <td>
-                          {canAssign ? (
+                          {canChangeStatus ? (
                             <LeadStatusSelect
                               value={lead.status}
                               disabled={savingId === lead.id}

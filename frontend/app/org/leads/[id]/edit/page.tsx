@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { StatusNoteModal } from "@/components/org/lead-status-select";
 import { LEAD_STAGE_ORDER, useLeadStages } from "@/lib/lead-stages";
 import { useAuth } from "@/lib/auth-context";
+import { LEAD_CENTER_ACTIONS } from "@/lib/permissions";
 import { isOrgAdmin } from "@/lib/session";
 import { isValidLoosePhone, LOOSE_PHONE_MESSAGE } from "@/lib/phone";
 import {
@@ -268,6 +269,8 @@ export default function OrgLeadEditPage() {
   const router = useRouter();
   const { user, isLoading: authLoading, hasPermission } = useAuth();
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
+  // Lead Center > Status: without it, pipeline status and lead type are read-only here.
+  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status) || isOrgAdmin();
 
   const [lead, setLead] = useState<CrmLead | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
@@ -935,9 +938,11 @@ export default function OrgLeadEditPage() {
                 <select
                   className="inp"
                   value={lead.status}
+                  disabled={!canChangeStatus}
+                  title={canChangeStatus ? undefined : "You don't have permission to change the status"}
                   onChange={(e) => {
                     const st = e.target.value as CrmLeadStatus;
-                    if (st !== lead.status) setPendingStatus(st);
+                    if (canChangeStatus && st !== lead.status) setPendingStatus(st);
                   }}
                 >
                   {LEAD_STAGE_ORDER.map((st) => (
@@ -968,7 +973,7 @@ export default function OrgLeadEditPage() {
                   variant="field"
                   options={leadTypeOptions}
                   value={form.temperature || null}
-                  onChange={(t) => set("temperature", t ?? "")}
+                  onChange={canChangeStatus ? (t) => set("temperature", t ?? "") : undefined}
                 />
               </div>
 

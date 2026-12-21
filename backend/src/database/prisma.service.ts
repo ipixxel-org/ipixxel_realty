@@ -8,6 +8,65 @@ import { PrismaClient } from '@prisma/client';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
+/**
+ * Lead Center > Assign / Status split off Edit: the Assigned To dropdown, and
+ * the status + lead type. Done once, when the columns are first added: each
+ * saved Lead Center row (role rows and per-user overrides) gets Assign and
+ * Status equal to its Edit, so nobody loses or gains anything on deploy.
+ * Admins can then switch Assign off for agents. Never re-run afterwards, so
+ * those later choices are kept. Same SQL as migration 20261221090000 —
+ * whichever runs first does it; the other finds the column and does nothing.
+ */
+const LEAD_CENTER_PERMISSIONS_SQL = `DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'access'
+      AND table_name = 'role_module_permissions'
+      AND column_name = 'can_assign'
+  ) THEN
+    ALTER TABLE "access"."role_module_permissions"
+      ADD COLUMN IF NOT EXISTS "can_assign" BOOLEAN NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "can_status" BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE "access"."user_module_permissions"
+      ADD COLUMN IF NOT EXISTS "can_assign" BOOLEAN,
+      ADD COLUMN IF NOT EXISTS "can_status" BOOLEAN;
+    UPDATE "access"."role_module_permissions"
+      SET "can_assign" = "can_edit", "can_status" = "can_edit"
+      WHERE "module_key" = 'crm';
+    UPDATE "access"."user_module_permissions"
+      SET "can_assign" = "can_edit", "can_status" = "can_edit"
+      WHERE "module_key" = 'crm';
+  END IF;
+END $$`;
+
+/**
+ * Lead Forms > Embed code: the form's </> popup (add / verify a website, get
+ * the code) used to need Edit. Done once, when the column is first added:
+ * each saved Lead Forms row gets Embed code equal to its Edit, so nobody
+ * loses or gains anything on deploy. Same SQL as migration 20261221120000.
+ */
+const FORM_EMBED_PERMISSION_SQL = `DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'access'
+      AND table_name = 'role_module_permissions'
+      AND column_name = 'can_embed'
+  ) THEN
+    ALTER TABLE "access"."role_module_permissions"
+      ADD COLUMN IF NOT EXISTS "can_embed" BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE "access"."user_module_permissions"
+      ADD COLUMN IF NOT EXISTS "can_embed" BOOLEAN;
+    UPDATE "access"."role_module_permissions"
+      SET "can_embed" = "can_edit"
+      WHERE "module_key" = 'forms';
+    UPDATE "access"."user_module_permissions"
+      SET "can_embed" = "can_edit"
+      WHERE "module_key" = 'forms';
+  END IF;
+END $$`;
+
 @Injectable()
 export class PrismaService
   extends PrismaClient
@@ -121,6 +180,13 @@ export class PrismaService
         )`,
       // Builder-defined temperature options (migration 20261207100000).
       `ALTER TABLE "projects"."org_lead_temperature_rules" ADD COLUMN IF NOT EXISTS "tiers" JSONB`,
+      // Lead Center > Assign / Status (migration 20261221090000).
+      LEAD_CENTER_PERMISSIONS_SQL,
+      `ALTER TABLE "access"."user_module_permissions" ADD COLUMN IF NOT EXISTS "can_assign" BOOLEAN`,
+      `ALTER TABLE "access"."user_module_permissions" ADD COLUMN IF NOT EXISTS "can_status" BOOLEAN`,
+      // Lead Forms > Embed code (migration 20261221120000).
+      FORM_EMBED_PERMISSION_SQL,
+      `ALTER TABLE "access"."user_module_permissions" ADD COLUMN IF NOT EXISTS "can_embed" BOOLEAN`,
     ];
 
     for (const sql of statements) {

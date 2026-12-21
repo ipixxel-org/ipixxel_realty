@@ -14,6 +14,7 @@ import { OrgApprovedGuard } from '../../common/guards/org-approved.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { FORM_EMBED_ACTION } from '../../common/utils/permissions.util';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
 import { AddEmbedDomainDto, UpdateEmbedDomainDto } from './dto/form-embed.dto';
 import { FormEmbedService } from './form-embed.service';
@@ -31,7 +32,8 @@ export function orgOf(user: JwtPayload): string {
 }
 
 // The outside website an org's form may be embedded on. Same guards and the same
-// JWT-only orgId as OrgFormsController.
+// JWT-only orgId as OrgFormsController. Setting it up — and so getting the
+// form's embed code — needs Lead Forms > Embed code (FORM_EMBED_ACTION).
 @UseGuards(JwtAuthGuard, OrgApprovedGuard, PermissionGuard)
 @Controller('org/forms/:id/embed-domains')
 export class OrgFormEmbedController {
@@ -43,7 +45,7 @@ export class OrgFormEmbedController {
     return this.service.list(orgOf(user), id);
   }
 
-  @RequirePermission('forms', 'edit', ENFORCE)
+  @RequirePermission('forms', FORM_EMBED_ACTION, ENFORCE)
   @Post()
   add(
     @CurrentUser() user: JwtPayload,
@@ -56,7 +58,7 @@ export class OrgFormEmbedController {
     });
   }
 
-  @RequirePermission('forms', 'view', ENFORCE)
+  @RequirePermission('forms', FORM_EMBED_ACTION, ENFORCE)
   @Get(':domainId/file')
   file(
     @CurrentUser() user: JwtPayload,
@@ -66,7 +68,7 @@ export class OrgFormEmbedController {
     return this.service.file(orgOf(user), id, domainId);
   }
 
-  @RequirePermission('forms', 'edit', ENFORCE)
+  @RequirePermission('forms', FORM_EMBED_ACTION, ENFORCE)
   @Post(':domainId/verify')
   verify(
     @CurrentUser() user: JwtPayload,
@@ -76,8 +78,8 @@ export class OrgFormEmbedController {
     return this.service.verify(orgOf(user), id, domainId);
   }
 
-  // Changes the form's setup and deletes no form, so it needs edit, like add.
-  @RequirePermission('forms', 'edit', ENFORCE)
+  // Changes the form's setup and deletes no form: Embed code, like add.
+  @RequirePermission('forms', FORM_EMBED_ACTION, ENFORCE)
   @Delete(':domainId')
   remove(
     @CurrentUser() user: JwtPayload,
@@ -87,7 +89,7 @@ export class OrgFormEmbedController {
     return this.service.remove(orgOf(user), id, domainId);
   }
 
-  @RequirePermission('forms', 'edit', ENFORCE)
+  @RequirePermission('forms', FORM_EMBED_ACTION, ENFORCE)
   @Patch(':domainId')
   updateProjectName(
     @CurrentUser() user: JwtPayload,
