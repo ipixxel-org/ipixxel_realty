@@ -514,6 +514,10 @@ model RoleModulePermission {
   canActivate   Boolean @default(false) @map("can_activate") // Users module: activate / approve a member
   canDeactivate Boolean @default(false) @map("can_deactivate") // Users module: deactivate / disapprove a member
   canAddLead    Boolean @default(false) @map("can_add_lead") // Projects module: Add lead from a project
+  // Lead Center: change the Assigned To person / the status and lead type.
+  canAssign     Boolean @default(false) @map("can_assign")
+  canStatus     Boolean @default(false) @map("can_status")
+  canEmbed      Boolean @default(false) @map("can_embed") // Lead Forms: Embed code popup
 
   role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
@@ -540,6 +544,9 @@ model UserModulePermission {
   canActivate   Boolean? @map("can_activate")
   canDeactivate Boolean? @map("can_deactivate")
   canAddLead    Boolean? @map("can_add_lead")
+  canAssign     Boolean? @map("can_assign")
+  canStatus     Boolean? @map("can_status")
+  canEmbed      Boolean? @map("can_embed")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

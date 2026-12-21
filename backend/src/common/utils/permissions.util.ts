@@ -20,6 +20,12 @@ export const PERMISSION_ACTIONS = [
   'deactivate',
   // Projects: create a lead from a project page (see PROJECT_LEAD_ACTION).
   'add_lead',
+  // Lead Center: change who a lead is assigned to (see LEAD_CENTER_ACTIONS).
+  'assign',
+  // Lead Center: change a lead's status and lead type.
+  'status',
+  // Lead Forms: the Embed code popup (external websites + the code).
+  'embed',
 ] as const;
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 
@@ -53,13 +59,23 @@ export const PERMISSION_MODULES: ModuleDefinition[] = [
   { key: 'dashboard', label: 'Dashboard', description: 'Org overview & analytics', actions: ['view'] },
   // Activate / Deactivate gate approving and disabling a member's login.
   { key: 'users', label: 'Users', description: 'Invite, manage and assign org members', actions: ['view', 'add', 'edit', 'delete', 'activate', 'deactivate'] },
-  { key: 'crm', label: 'Leads / CRM', description: 'Lead inbox, notes, stages and assignment' },
+  // Lead Center. Assign and Status split off Edit, so a role can work its
+  // leads without handing them to someone else (see LEAD_CENTER_ACTIONS).
+  // Delete and Approve are not offered: Lead Center has neither.
+  {
+    key: 'crm',
+    label: 'Lead Center',
+    description: 'Lead inbox, notes, status, lead type and assignment',
+    actions: ['view', 'add', 'edit', 'assign', 'status'],
+    actionLabels: { assign: 'Assign', status: 'Status' },
+  },
   {
     key: 'forms',
     label: 'Lead Forms',
     description: 'Lead capture forms and the form builder',
-    actions: ['view', 'add', 'edit', 'delete'],
-    actionLabels: { add: 'Create / Duplicate' },
+    // Embed code: the </> popup — add / verify a website and get the code.
+    actions: ['view', 'add', 'edit', 'delete', 'embed'],
+    actionLabels: { add: 'Create / Duplicate', embed: 'Embed code' },
   },
   // Units get their own pills (see PROJECT_UNIT_ACTIONS) so a role can book /
   // hold units without being able to edit the project itself.
@@ -211,6 +227,20 @@ export const PROJECT_UNIT_ACTIONS = {
  * pages. Leads / CRM > Add still allows any lead (see the leads controller).
  */
 export const PROJECT_LEAD_ACTION = 'add_lead' satisfies PermissionAction;
+
+/**
+ * Lead Center pills beyond View / Add / Edit:
+ *   assign — the Assigned To dropdown (hand a lead to someone else)
+ *   status — the lead's status and its lead type
+ * Edit still covers the lead's details and next action.
+ */
+export const LEAD_CENTER_ACTIONS = {
+  assign: 'assign',
+  status: 'status',
+} as const satisfies Record<string, PermissionAction>;
+
+/** Lead Forms > Embed code: the form's Embed code popup. */
+export const FORM_EMBED_ACTION = 'embed' satisfies PermissionAction;
 
 export const SETTINGS_ACTIONS = {
   editProfile: 'edit',
@@ -395,7 +425,10 @@ export type PermissionColumn =
   | 'canApprove'
   | 'canActivate'
   | 'canDeactivate'
-  | 'canAddLead';
+  | 'canAddLead'
+  | 'canAssign'
+  | 'canStatus'
+  | 'canEmbed';
 
 /** Prisma `select` for every permission column (role and user rows). */
 export const PERMISSION_COLUMN_SELECT = {
@@ -407,6 +440,9 @@ export const PERMISSION_COLUMN_SELECT = {
   canActivate: true,
   canDeactivate: true,
   canAddLead: true,
+  canAssign: true,
+  canStatus: true,
+  canEmbed: true,
 } as const satisfies Record<PermissionColumn, true>;
 
 /** A single module's permission row as stored/returned by the API. */
@@ -435,8 +471,8 @@ const DEFAULT_BY_KEY: Record<
 > = {
   manager: {
     dashboard: { view: true },
-    crm: { view: true, add: true, edit: true },
-    forms: { view: true, add: true, edit: true },
+    crm: { view: true, add: true, edit: true, assign: true, status: true },
+    forms: { view: true, add: true, edit: true, embed: true },
     projects: { view: true, add: true, edit: true, approve: true, activate: true, add_lead: true },
     websites: { view: true },
     landing_pages: { view: true },
@@ -448,14 +484,14 @@ const DEFAULT_BY_KEY: Record<
   },
   sales: {
     dashboard: { view: true },
-    crm: { view: true, add: true, edit: true },
+    crm: { view: true, add: true, edit: true, assign: true, status: true },
     // calling: { view: true, add: true, edit: true }, // [DISABLED-CALLING]
     // whatsapp: { view: true, add: true, edit: true }, // [DISABLED-WHATSAPP]
     team_chat: { view: true, add: true },
   },
   telecaller: {
     dashboard: { view: true },
-    crm: { view: true, add: true, edit: true },
+    crm: { view: true, add: true, edit: true, assign: true, status: true },
     // calling: { view: true, add: true, edit: true }, // [DISABLED-CALLING]
     // whatsapp: { view: true, add: true, edit: true }, // [DISABLED-WHATSAPP]
     team_chat: { view: true },
@@ -483,6 +519,9 @@ export function emptyModulePermission(moduleKey: string): ModulePermission {
     canActivate: false,
     canDeactivate: false,
     canAddLead: false,
+    canAssign: false,
+    canStatus: false,
+    canEmbed: false,
   };
 }
 
@@ -498,6 +537,9 @@ export function fullModulePermission(moduleKey: string): ModulePermission {
     canActivate: true,
     canDeactivate: true,
     canAddLead: true,
+    canAssign: true,
+    canStatus: true,
+    canEmbed: true,
   };
 }
 
@@ -540,6 +582,9 @@ export const ACTION_TO_COLUMN: Record<PermissionAction, PermissionColumn> = {
   activate: 'canActivate',
   deactivate: 'canDeactivate',
   add_lead: 'canAddLead',
+  assign: 'canAssign',
+  status: 'canStatus',
+  embed: 'canEmbed',
 };
 
 // ---------------------------------------------------------------------------
@@ -775,6 +820,9 @@ export function modulePermissionUpsertData(input: ModulePermission) {
     canActivate: perm.canActivate,
     canDeactivate: perm.canDeactivate,
     canAddLead: perm.canAddLead,
+    canAssign: perm.canAssign,
+    canStatus: perm.canStatus,
+    canEmbed: perm.canEmbed,
   };
 }
 

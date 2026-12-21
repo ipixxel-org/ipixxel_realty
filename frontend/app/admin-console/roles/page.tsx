@@ -22,6 +22,9 @@ const PERMISSION_COLUMNS = [
   "canActivate",
   "canDeactivate",
   "canAddLead",
+  "canAssign",
+  "canStatus",
+  "canEmbed",
 ] as const;
 type PermissionColumn = (typeof PERMISSION_COLUMNS)[number];
 
@@ -197,6 +200,9 @@ export default function SuperAdminRolesPage() {
     canActivate?: boolean;
     canDeactivate?: boolean;
     canAddLead?: boolean;
+    canAssign?: boolean;
+    canStatus?: boolean;
+    canEmbed?: boolean;
   }[]>([]);
   const [permLoading, setPermLoading] = useState(false);
   const [permSaving, setPermSaving] = useState(false);
@@ -309,6 +315,9 @@ export default function SuperAdminRolesPage() {
           canActivate?: boolean;
           canDeactivate?: boolean;
           canAddLead?: boolean;
+          canAssign?: boolean;
+          canStatus?: boolean;
+          canEmbed?: boolean;
         }[];
       }>(`/admin/roles/${role.id}/permissions`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -343,6 +352,9 @@ export default function SuperAdminRolesPage() {
             canActivate: p.canActivate ?? false,
             canDeactivate: p.canDeactivate ?? false,
             canAddLead: p.canAddLead ?? false,
+            canAssign: p.canAssign ?? false,
+            canStatus: p.canStatus ?? false,
+            canEmbed: p.canEmbed ?? false,
           })),
         }),
       });

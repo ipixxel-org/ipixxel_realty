@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { LeadStatusSelect } from "@/components/org/lead-status-select";
 import { StageBadge } from "@/lib/lead-stages";
 import { useAuth } from "@/lib/auth-context";
+import { LEAD_CENTER_ACTIONS } from "@/lib/permissions";
 import { isOrgAdmin } from "@/lib/session";
 import { addCrmLeadNote, assignCrmLead, getCrmLead, getLeadTemperatureOptions, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLead, updateCrmLeadNextAction, type LeadTemperatureTier } from "@/lib/api";
 import type { AttributionLabel, CrmLead, CrmLeadStatus } from "@/lib/types";
@@ -118,6 +119,8 @@ export default function OrgLeadDetailPage() {
   const [savingType, setSavingType] = useState(false);
 
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
+  // Lead Center > Status: the status and lead type dropdowns.
+  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status) || isOrgAdmin();
   const canAddNote = hasPermission("crm", "add") || canEditLead;
 
   function applyNextActionForm(result: CrmLead) {
@@ -145,7 +148,7 @@ export default function OrgLeadDetailPage() {
   }, [id, authLoading, user]);
 
   async function saveLeadType(temperature: string | null) {
-    if (!lead || !canEditLead || savingType) return;
+    if (!lead || !canChangeStatus || savingType) return;
     setSavingType(true);
     setActionError("");
     try {
@@ -160,7 +163,7 @@ export default function OrgLeadDetailPage() {
   }
 
   async function confirmStatus(status: CrmLeadStatus, statusNote: string) {
-    if (!lead || !canEditLead) return;
+    if (!lead || !canChangeStatus) return;
     setActionError("");
     await assignCrmLead(lead.id, {
       assignedToId: lead.assignedTo?.id ?? null,
@@ -405,7 +408,7 @@ export default function OrgLeadDetailPage() {
                   options={leadTypeOptions}
                   value={lead?.temperature}
                   disabled={savingType}
-                  onChange={canEditLead ? (t) => void saveLeadType(t) : undefined}
+                  onChange={canChangeStatus ? (t) => void saveLeadType(t) : undefined}
                 />
 
                 {/* Total updates (same contact resubmitted a form). */}
@@ -497,7 +500,7 @@ export default function OrgLeadDetailPage() {
 
             <div className="ld-hero-meta-col">
               <span className="ld-hero-meta-lbl">Status</span>
-              {canEditLead ? (
+              {canChangeStatus ? (
                 <LeadStatusSelect value={lead.status} onConfirm={confirmStatus} />
               ) : (
                 <StageBadge status={lead.status} />
@@ -657,7 +660,7 @@ export default function OrgLeadDetailPage() {
                 <h3 className="ld-card-title">Pipeline Status</h3>
               </div>
               <div className="ld-card-body">
-                {canEditLead ? (
+                {canChangeStatus ? (
                   <LeadStatusSelect value={lead.status} onConfirm={confirmStatus} />
                 ) : (
                   <StageBadge status={lead.status} />

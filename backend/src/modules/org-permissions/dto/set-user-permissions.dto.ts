@@ -48,6 +48,20 @@ export class UserPermissionItemDto {
   @IsOptional()
   @IsBoolean()
   canAddLead?: boolean | null;
+
+  // Lead Center only (Assign / Status).
+  @IsOptional()
+  @IsBoolean()
+  canAssign?: boolean | null;
+
+  @IsOptional()
+  @IsBoolean()
+  canStatus?: boolean | null;
+
+  // Lead Forms only (Embed code).
+  @IsOptional()
+  @IsBoolean()
+  canEmbed?: boolean | null;
 }
 
 /** Full-set replace of one user's permission overrides within the org. */

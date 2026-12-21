@@ -225,7 +225,12 @@ export type PermissionAction =
   | "activate"
   | "deactivate"
   // Projects: create a lead from a project page.
-  | "add_lead";
+  | "add_lead"
+  // Lead Center: change who a lead is assigned to / its status and lead type.
+  | "assign"
+  | "status"
+  // Lead Forms: the Embed code popup.
+  | "embed";
 
 export type Permissions = Record<
   string,

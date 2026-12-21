@@ -353,6 +353,9 @@ CREATE TABLE IF NOT EXISTS "access"."role_module_permissions" (
     "can_activate" BOOLEAN NOT NULL DEFAULT false,
     "can_deactivate" BOOLEAN NOT NULL DEFAULT false,
     "can_add_lead" BOOLEAN NOT NULL DEFAULT false,
+    "can_assign" BOOLEAN NOT NULL DEFAULT false,
+    "can_status" BOOLEAN NOT NULL DEFAULT false,
+    "can_embed" BOOLEAN NOT NULL DEFAULT false,
 
     CONSTRAINT "role_module_permissions_pkey" PRIMARY KEY ("org_id","role_id","module_key")
 
@@ -371,6 +374,9 @@ CREATE TABLE IF NOT EXISTS "access"."user_module_permissions" (
     "can_activate" BOOLEAN,
     "can_deactivate" BOOLEAN,
     "can_add_lead" BOOLEAN,
+    "can_assign" BOOLEAN,
+    "can_status" BOOLEAN,
+    "can_embed" BOOLEAN,
 
     CONSTRAINT "user_module_permissions_pkey" PRIMARY KEY ("org_id","user_id","module_key")
 
