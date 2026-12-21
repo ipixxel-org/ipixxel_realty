@@ -1,4 +1,14 @@
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
+
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 export class AddEmbedDomainDto {
   @IsString()
@@ -6,13 +16,14 @@ export class AddEmbedDomainDto {
   domain!: string;
 
   /**
-   * Optional project name shown in Lead Center for external page leads
-   * ("Project Name (External)"). Editable by the form owner.
+   * Required project name shown in Lead Center for external page leads
+   * ("Project Name (External)"). Editable later by the form owner.
    */
-  @IsOptional()
+  @Transform(trim)
   @IsString()
+  @IsNotEmpty({ message: 'Enter the project name before adding the website.' })
   @MaxLength(200)
-  projectName?: string;
+  projectName!: string;
 
   /**
    * The website is already verified for another of the owner's forms: reuse
@@ -37,11 +48,12 @@ export class EmbedSessionDto {
 
 export class UpdateEmbedDomainDto {
   /**
-   * Optional project name shown in Lead Center for external page leads
-   * ("Project Name (External)"). Editable by the form owner.
+   * Project name shown in Lead Center for external page leads
+   * ("Project Name (External)"). It can be changed, but not cleared.
    */
-  @IsOptional()
+  @Transform(trim)
   @IsString()
+  @IsNotEmpty({ message: 'The project name is required.' })
   @MaxLength(200)
-  projectName?: string;
+  projectName!: string;
 }

@@ -161,12 +161,14 @@ export function EmbedCodePanel({
   const add = (e: FormEvent) => {
     e.preventDefault();
     const domain = input.trim();
-    if (!domain) return;
+    const name = projectName.trim();
+    if (!domain || !name) return;
     void run("add", useVerified ? "reuse" : "form", async () => {
-      const created = await addEmbedDomain(scope, formId, domain, useVerified, projectName || undefined);
+      const created = await addEmbedDomain(scope, formId, domain, useVerified, name);
       setDomains((list) => [...(list ?? []), created]);
       setInput("");
-      setProjectName("");
+      // Keep the saved name in the edit box below, so it can be changed later.
+      setProjectName(created.projectName || name);
       onChange?.();
     });
   };
@@ -225,6 +227,27 @@ export function EmbedCodePanel({
 
         {canEdit && domains?.length === 0 ? (
           <form onSubmit={add} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {/* Step 1: the project name (required), then the website to verify. */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <label htmlFor="embed-project-name" style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
+                Project name for Lead Center <span style={{ color: "#dc2626" }}>*</span>
+              </label>
+              <input
+                id="embed-project-name"
+                className="inp"
+                value={projectName}
+                onChange={(e) => setProjectName(e.target.value)}
+                placeholder="e.g. Saritha Serena"
+                aria-label="Project name"
+                aria-required="true"
+                required
+                maxLength={200}
+              />
+              <span style={{ ...muted, fontSize: 12 }}>
+                Leads from this website show as “{projectName.trim() || "Project name"} (External)”. You can
+                change it later.
+              </span>
+            </div>
             <div style={row}>
               <input
                 className="inp"
@@ -236,7 +259,12 @@ export function EmbedCodePanel({
                 autoCapitalize="none"
                 spellCheck={false}
               />
-              <button type="submit" className="btn btn-primary" disabled={!input.trim() || busy !== null}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!input.trim() || !projectName.trim() || busy !== null}
+                title={!projectName.trim() ? "Enter the project name first" : undefined}
+              >
                 {busy === "add"
                   ? useVerified
                     ? "Checking…"
@@ -245,23 +273,6 @@ export function EmbedCodePanel({
                     ? "Use verified website"
                     : "Add website"}
               </button>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <label htmlFor="embed-project-name" style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
-                Project name for Lead Center (optional)
-              </label>
-              <input
-                id="embed-project-name"
-                className="inp"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="e.g. Saritha Serena"
-                aria-label="Project name"
-                maxLength={200}
-              />
-              <span style={{ ...muted, fontSize: 12 }}>
-                Leads from this website show as “{projectName.trim() || "Project name"} (External)”.
-              </span>
             </div>
             <label style={{ ...row, gap: 8, fontSize: 13, cursor: "pointer", alignItems: "flex-start" }}>
               <input
@@ -417,6 +428,7 @@ export function EmbedCodePanel({
                 className="btn btn-sm btn-primary"
                 disabled={
                   busy !== null ||
+                  !projectName.trim() ||
                   projectName.trim() === ((domains ?? [])[0]?.projectName ?? "").trim()
                 }
                 onClick={() => {
@@ -437,8 +449,7 @@ export function EmbedCodePanel({
             </div>
             <p style={muted}>
               Shown in Lead Center as “<strong>{projectName.trim() || "Project name"}</strong> (External)” for
-              every lead from this form’s external website, including earlier ones. Leave it blank to show
-              “External (form name)”.
+              every lead from this form’s external website, including earlier ones. A project name is required.
             </p>
           </div>
         )}

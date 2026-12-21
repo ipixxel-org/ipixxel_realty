@@ -1658,6 +1658,13 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
    */
   projectTeam?: { count: number; names: string[] } | null;
   /**
+   * List + detail endpoints: the Manager over the assigned Agent — the
+   * project's manager (internal leads), the form's Manager (external leads)
+   * or the standalone unit's manager.
+   * Null when nobody, the Manager or an org admin is the assignee.
+   */
+  assigneeManager?: { id: string; name: string } | null;
+  /**
    * List + detail endpoints: the standalone unit a project-less lead enquired
    * about (e.g. "Villas · C-209"). Null for project leads.
    */
