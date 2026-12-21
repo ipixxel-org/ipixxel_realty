@@ -335,9 +335,9 @@ describe('LeadsService', () => {
       const result = await service.list('org-1', actor());
       const byId = Object.fromEntries(result.data.map((l) => [l.id, l.assignableAgents]));
       expect(byId).toEqual({
-        // The form's Manager first, then its Agents.
+        // The form's Agents only, as for project leads: the Manager is listed
+        // by the client only while they are the lead's assignee.
         team: [
-          { id: 'mgr-1', name: 'Rohit Kumar', role: { key: 'manager', name: 'Manager' } },
           { id: 'ag-1', name: 'Aman Verma', role: { key: 'sales', name: 'Sales' } },
         ],
         'no-team': null,
@@ -362,6 +362,180 @@ describe('LeadsService', () => {
       expect(result.data[0].assignableAgents).toEqual([
         { id: 'xyz-1', name: 'Neha', role: { key: 'xyz', name: 'xyz' } },
       ]);
+    });
+
+    it("shows the Agent's Manager under the assignee, for project and external leads only when an Agent has it", async () => {
+      const assignee = (id: string, key: string) => ({
+        id,
+        firstName: id,
+        lastName: null,
+        email: `${id}@x.com`,
+        userRoles: [{ role: { key, name: key } }],
+      });
+      const row = (id: string, projectId: string | null, data: unknown, who: ReturnType<typeof assignee> | null) => ({
+        id,
+        orgId: 'org-1',
+        status: 'new',
+        createdAt: new Date(),
+        assignedToId: who?.id ?? null,
+        assignedTo: who,
+        project: null,
+        projectId,
+        data,
+      });
+      prisma.lead.findMany.mockResolvedValue([
+        row('internal-agent', 'proj-1', {}, assignee('ag-1', 'sales')),
+        row('internal-manager', 'proj-1', {}, assignee('pm-1', 'manager')),
+        row('internal-admin', 'proj-1', {}, assignee('admin-1', 'admin')),
+        row('internal-none', 'proj-1', {}, null),
+        row('no-manager', 'proj-2', {}, assignee('ag-1', 'sales')),
+        row('external-agent', null, { embedFormId: 'form-team' }, assignee('ag-2', 'telecaller')),
+        row('external-manager', null, { embedFormId: 'form-team' }, assignee('fm-1', 'manager')),
+      ]);
+      prisma.lead.count.mockResolvedValue(7);
+      prisma.project.findMany.mockResolvedValue([
+        { id: 'proj-1', managerId: 'pm-1' },
+        { id: 'proj-2', managerId: null },
+      ]);
+      prisma.leadForm!.findMany.mockResolvedValue([
+        { id: 'form-team', content: { assignment: { managerId: 'fm-1', agentIds: ['ag-2'] } } },
+      ]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'pm-1', firstName: 'Priya', lastName: 'Shah', email: 'p@x.com' },
+        { id: 'fm-1', firstName: 'Rohit', lastName: 'Kumar', email: 'r@x.com' },
+      ]);
+
+      const result = await service.list('org-1', actor());
+      const byId = Object.fromEntries(
+        result.data.map((l) => [l.id, l.assigneeManager?.name ?? null]),
+      );
+      expect(byId).toEqual({
+        'internal-agent': 'Priya Shah',
+        'internal-manager': null,
+        'internal-admin': null,
+        'internal-none': null,
+        'no-manager': null,
+        'external-agent': 'Rohit Kumar',
+        'external-manager': null,
+      });
+    });
+
+    it("shows a standalone unit's manager under its Agent", async () => {
+      const agent = {
+        id: 'ag-9',
+        firstName: 'Subham',
+        lastName: null,
+        email: 's@x.com',
+        userRoles: [{ role: { key: 'sales', name: 'Sales' } }],
+      };
+      prisma.lead.findMany.mockResolvedValue([
+        { id: 'unit-lead', orgId: 'org-1', status: 'new', createdAt: new Date(), assignedToId: 'ag-9', assignedTo: agent, project: null, projectId: null, data: { unitId: 'unit-1' } },
+      ]);
+      prisma.lead.count.mockResolvedValue(1);
+      // unit.findMany serves both the unit label and the manager lookup.
+      (prisma.unit as unknown as { findMany: jest.Mock }).findMany = jest
+        .fn()
+        .mockResolvedValue([{ id: 'unit-1', managerId: 'um-1', unitNo: 'C-209', configuration: 'Villas' }]);
+      (prisma as unknown as { unitSalesAgent: { findMany: jest.Mock } }).unitSalesAgent = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      prisma.user.findMany.mockResolvedValue([
+        { id: 'um-1', firstName: 'Ripan', lastName: 'Nayak', email: 'r@x.com' },
+      ]);
+
+      const result = await service.list('org-1', actor());
+      expect(result.data[0].assigneeManager).toEqual({ id: 'um-1', name: 'Ripan Nayak' });
+    });
+  });
+
+  /**
+   * The assignment flow, the same for every kind of lead:
+   *   no manager, no agents   → the org admin
+   *   manager, no agents      → the manager
+   *   manager and agents      → the manager first; the dropdown then offers
+   *                             the agents to hand it to.
+   */
+  describe('default owner flow: project, standalone unit, external form', () => {
+    const PROJECT = 'proj-1';
+    const UNIT = 'unit-1';
+    beforeEach(() => {
+      prisma.lead.findFirst.mockResolvedValue(null);
+      prisma.lead.findMany.mockResolvedValue([]);
+      prisma.lead.create.mockResolvedValue({ id: 'lead-new' });
+      prisma.project.findUnique.mockResolvedValue({ orgId: 'org-1', status: 'active', name: 'Saritha Serena' });
+      (prisma.unit as unknown as { findUnique: jest.Mock }).findUnique = jest
+        .fn()
+        .mockResolvedValue({ id: UNIT, projectId: null, orgId: 'org-1', unitNo: 'C-209', configuration: 'Villas' });
+      // Only the org admin lookup has no id.
+      prisma.user.findFirst.mockImplementation(({ where }: { where: { id?: string } }) =>
+        Promise.resolve(where.id ? null : { id: 'admin-1' }),
+      );
+    });
+    const ownerOf = () => prisma.lead.create.mock.calls[0][0].data.assignedToId;
+
+    describe.each([
+      ['internal project lead', () => service.createFromPublic({ projectId: PROJECT, data: { name: 'A', phone: '9990001111' } })],
+      [
+        'standalone unit lead (landing page bound to the unit)',
+        () => {
+          prisma.landingPage.findUnique.mockResolvedValue({
+            id: 'lp-unit',
+            orgId: 'org-1',
+            status: 'published',
+            content: null,
+            publishedContent: { config: { propertyBinding: { kind: 'unit', unitId: UNIT } } },
+          });
+          return service.createFromPublic({ landingPageId: 'lp-unit', data: { name: 'A', phone: '9990001111' } });
+        },
+      ],
+    ])('%s', (_kind, submit) => {
+      const setManager = (managerId: string | null) => {
+        prisma.project.findFirst.mockResolvedValue({ managerId });
+        prisma.unit.findFirst.mockResolvedValue({ managerId });
+      };
+
+      it('no manager, no agents → the org admin', async () => {
+        setManager(null);
+        await submit();
+        expect(ownerOf()).toBe('admin-1');
+      });
+
+      it('a manager (with or without agents) → the manager', async () => {
+        setManager('mgr-1');
+        await submit();
+        expect(ownerOf()).toBe('mgr-1');
+      });
+    });
+
+    it('lists only the agents in the dropdown, so the manager can hand the lead on', async () => {
+      const agent = (id: string) => ({
+        id,
+        firstName: id,
+        lastName: null,
+        email: `${id}@x.com`,
+        userRoles: [{ role: { key: 'sales', name: 'Sales' } }],
+      });
+      const mgr = { id: 'mgr-1', firstName: 'Ripan', lastName: null, email: 'r@x.com', userRoles: [{ role: { key: 'manager', name: 'Manager' } }] };
+      prisma.lead.findMany.mockResolvedValue([
+        { id: 'project-lead', orgId: 'org-1', status: 'new', createdAt: new Date(), assignedToId: 'mgr-1', assignedTo: mgr, project: null, projectId: PROJECT, data: {} },
+        { id: 'unit-lead', orgId: 'org-1', status: 'new', createdAt: new Date(), assignedToId: 'mgr-1', assignedTo: mgr, project: null, projectId: null, data: { unitId: UNIT } },
+      ]);
+      prisma.lead.count.mockResolvedValue(2);
+      prisma.projectSalesAgent.findMany.mockResolvedValue([{ projectId: PROJECT, user: agent('ag-1') }]);
+      (prisma as unknown as { unitSalesAgent: { findMany: jest.Mock } }).unitSalesAgent = {
+        findMany: jest.fn().mockResolvedValue([{ unitId: UNIT, user: agent('ag-2') }]),
+      };
+      (prisma.unit as unknown as { findMany: jest.Mock }).findMany = jest.fn().mockResolvedValue([]);
+
+      const result = await service.list('org-1', actor());
+      const byId = Object.fromEntries(
+        result.data.map((l) => [l.id, { owner: l.assignedTo?.id, options: l.assignableAgents?.map((a) => a.id) }]),
+      );
+      // The manager holds both; the client keeps the current owner listed.
+      expect(byId).toEqual({
+        'project-lead': { owner: 'mgr-1', options: ['ag-1'] },
+        'unit-lead': { owner: 'mgr-1', options: ['ag-2'] },
+      });
     });
   });
 
@@ -842,6 +1016,20 @@ describe('LeadsService', () => {
           expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('admin-1');
         });
 
+        it('no Manager and no Agents → the org admin', async () => {
+          withAssignment({ managerId: null, agentIds: [] });
+          users({ managerActive: true });
+          await submit();
+          expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('admin-1');
+        });
+
+        it('a Manager and no Agents → the Manager', async () => {
+          withAssignment({ managerId: 'mgr-1', agentIds: [] });
+          users({ managerActive: true });
+          await submit();
+          expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('mgr-1');
+        });
+
         it('still saves the lead, with the org admin, when the Manager left', async () => {
           withAssignment({ managerId: 'mgr-1', agentIds: [] });
           users({ managerActive: false });
@@ -1022,6 +1210,15 @@ describe('LeadsService', () => {
           }),
         }),
       );
+    });
+
+    it("gives standalone-unit rows to the unit's manager, like a project's", async () => {
+      prisma.unit.findFirst.mockResolvedValue({ id: 'unit-1', managerId: 'um-1' });
+      await service.importFromCsv('org-1', actor(), {
+        unitId: 'unit-1',
+        rows: [row()],
+      });
+      expect(prisma.lead.create.mock.calls[0][0].data.assignedToId).toBe('um-1');
     });
 
     it('requires exactly one of project or standalone unit', async () => {

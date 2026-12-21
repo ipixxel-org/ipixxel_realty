@@ -147,7 +147,12 @@ export class ProjectsController {
     @Param('id') id: string,
     @Body() dto: SetSalesAgentsDto,
   ) {
-    return this.service.setSalesAgents(user.orgId as string, id, dto.userIds);
+    return this.service.setSalesAgents(
+      user.orgId as string,
+      id,
+      dto.userIds,
+      user.sub,
+    );
   }
 
   // --- Unit types (nested under a project) ---

@@ -12,6 +12,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { StorageService } from '../../common/storage/storage.service';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
+import { ASSIGNED_EVENT_PREFIX } from '../../common/utils/lead-scope.util';
 import {
   EXCLUDED_ROLE_KEYS,
   listLeadAssignableUsers,
@@ -573,6 +574,15 @@ export class ProjectsService {
     });
 
     void updated;
+    if (managerId !== undefined) {
+      await this.moveLeadsToManager(
+        orgId,
+        { orgId, projectId: id },
+        existingProject.managerId ?? null,
+        managerId ?? null,
+        actor?.sub,
+      );
+    }
     return this.getById(orgId, id);
   }
 
@@ -859,8 +869,120 @@ export class ProjectsService {
     }
   }
 
-  async setSalesAgents(orgId: string, projectId: string, userIds: string[]) {
-    await this.getOwnedProject(orgId, projectId);
+  /**
+   * Who a project's (or standalone unit's) lead goes to when nobody on the
+   * team holds it: its manager, else the org's first active admin (as for
+   * new leads).
+   */
+  private async defaultLeadOwner(
+    orgId: string,
+    managerId: string | null | undefined,
+  ): Promise<{ id: string; name: string } | null> {
+    const select = { id: true, firstName: true, lastName: true, email: true };
+    const user =
+      (managerId
+        ? await this.prisma.user.findFirst({
+            where: { id: managerId, orgId },
+            select,
+          })
+        : null) ??
+      (await this.prisma.user.findFirst({
+        where: {
+          orgId,
+          status: 'active',
+          userRoles: { some: { role: { key: 'admin' } } },
+        },
+        orderBy: { createdAt: 'asc' },
+        select,
+      }));
+    if (!user) return null;
+    return {
+      id: user.id,
+      name:
+        [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email,
+    };
+  }
+
+  /**
+   * Hands the matching leads to `owner` (null = unassigned) and logs an
+   * "Assigned to …" activity on each, inside the caller's transaction.
+   */
+  private async reassignLeadsTx(
+    tx: Prisma.TransactionClient,
+    orgId: string,
+    where: Prisma.LeadWhereInput,
+    owner: { id: string; name: string } | null,
+    actorId?: string,
+  ) {
+    const leads = await tx.lead.findMany({ where, select: { id: true } });
+    if (leads.length === 0) return;
+    await tx.lead.updateMany({
+      where: { id: { in: leads.map((l) => l.id) } },
+      data: { assignedToId: owner?.id ?? null },
+    });
+    await tx.activityEvent.createMany({
+      data: leads.map((l) => ({
+        orgId,
+        agentId: actorId ?? null,
+        leadId: l.id,
+        type: 'status_updated' as const,
+        text: `${ASSIGNED_EVENT_PREFIX}${owner?.name ?? 'Unassigned'}`,
+      })),
+    });
+  }
+
+  /**
+   * When a project's or standalone unit's manager is saved, its leads still
+   * with the default owner (an org admin, or the previous manager) move to
+   * the manager — or back to the org admin when the manager is removed — as
+   * external forms already do. Also runs on a re-save with the same manager,
+   * so leads that came in before the manager was set catch up. Leads an agent
+   * holds, and unassigned ("Project team") leads, are never touched.
+   */
+  private async moveLeadsToManager(
+    orgId: string,
+    scope: Prisma.LeadWhereInput,
+    oldManagerId: string | null,
+    newManagerId: string | null,
+    actorId?: string,
+  ) {
+    if (!oldManagerId && !newManagerId) return;
+    const [admins, target] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          orgId,
+          status: 'active',
+          userRoles: { some: { role: { key: 'admin' } } },
+        },
+        select: { id: true },
+      }),
+      // Same default as a new lead: the manager, else the first org admin.
+      this.defaultLeadOwner(orgId, newManagerId),
+    ]);
+    if (!target) return;
+    const defaultOwners = [
+      ...(admins ?? []).map((a) => a.id),
+      ...(oldManagerId ? [oldManagerId] : []),
+    ].filter((uid) => uid !== target.id);
+    if (defaultOwners.length === 0) return;
+    await this.prisma.$transaction((tx) =>
+      this.reassignLeadsTx(
+        tx,
+        orgId,
+        { AND: [scope, { assignedToId: { in: defaultOwners } }] },
+        target,
+        actorId,
+      ),
+    );
+  }
+
+  async setSalesAgents(
+    orgId: string,
+    projectId: string,
+    userIds: string[],
+    actorId?: string,
+  ) {
+    const project = await this.getOwnedProject(orgId, projectId);
 
     const unique = [...new Set(userIds)];
     // Only ids being newly added need to pass the eligibility check (see
@@ -902,12 +1024,31 @@ export class ProjectsService {
       }
     }
 
+    // Agents taken off the team: their leads on this project go back to the
+    // project's default owner (its manager, else the org admin), the same
+    // owner a new lead gets, so Lead Center shows the manager rather than
+    // someone who is no longer on the project.
+    const removedIds = [...currentIds].filter((id) => !unique.includes(id));
+    const fallback =
+      removedIds.length > 0
+        ? await this.defaultLeadOwner(orgId, project.managerId)
+        : null;
+
     await this.prisma.$transaction(async (tx) => {
       await tx.projectSalesAgent.deleteMany({ where: { projectId } });
       if (unique.length > 0) {
         await tx.projectSalesAgent.createMany({
           data: unique.map((userId) => ({ projectId, userId })),
         });
+      }
+      if (removedIds.length > 0) {
+        await this.reassignLeadsTx(
+          tx,
+          orgId,
+          { orgId, projectId, assignedToId: { in: removedIds } },
+          fallback,
+          actorId,
+        );
       }
       await tx.auditLog.create({
         data: {
@@ -1469,6 +1610,22 @@ export class ProjectsService {
     if (managerId !== undefined) data.managerId = managerId;
     data.updatedById = actorId ?? null;
 
+    // As for a project: agents taken off the unit hand its leads back to the
+    // unit's manager (as saved now), else the org admin.
+    const removedAgentIds =
+      nextAgentIds === undefined
+        ? []
+        : existing.salesAgents
+            .map((row) => row.userId)
+            .filter((uid) => !nextAgentIds.includes(uid));
+    const fallback =
+      removedAgentIds.length > 0
+        ? await this.defaultLeadOwner(
+            orgId,
+            managerId !== undefined ? managerId : existing.managerId,
+          )
+        : null;
+
     await this.prisma.$transaction(async (tx) => {
       await tx.unit.update({ where: { id }, data });
       if (nextAgentIds !== undefined) {
@@ -1478,6 +1635,20 @@ export class ProjectsService {
             data: nextAgentIds.map((userId) => ({ unitId: id, userId })),
           });
         }
+      }
+      if (removedAgentIds.length > 0) {
+        await this.reassignLeadsTx(
+          tx,
+          orgId,
+          {
+            orgId,
+            projectId: null,
+            assignedToId: { in: removedAgentIds },
+            data: { path: ['unitId'], equals: id },
+          },
+          fallback,
+          actorId,
+        );
       }
       await tx.auditLog.create({
         data: {
@@ -1491,6 +1662,15 @@ export class ProjectsService {
       });
     });
 
+    if (managerId !== undefined) {
+      await this.moveLeadsToManager(
+        orgId,
+        { orgId, projectId: null, data: { path: ['unitId'], equals: id } },
+        existing.managerId ?? null,
+        managerId ?? null,
+        actorId,
+      );
+    }
     return this.getStandaloneUnit(orgId, id);
   }
 

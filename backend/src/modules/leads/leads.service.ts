@@ -604,7 +604,11 @@ export class LeadsService implements OnModuleInit {
         : null;
     const assignedToId =
       formManagerId ??
-      (await this.resolveDefaultAssigneeId(resolvedOrgId, projectId));
+      (await this.resolveDefaultAssigneeId(
+        resolvedOrgId,
+        projectId,
+        leadUnitId(data),
+      ));
 
     // For external embed submissions, carry the embed domain's project name
     // so Lead Center can show it instead of just the form name.
@@ -707,7 +711,11 @@ export class LeadsService implements OnModuleInit {
 
     const assignedToId =
       dto.assignedToId ??
-      (await this.resolveDefaultAssigneeId(orgId, dto.projectId ?? null));
+      (await this.resolveDefaultAssigneeId(
+        orgId,
+        dto.projectId ?? null,
+        unitId,
+      ));
 
     const lead = await this.insertCrmLead(orgId, actor, {
       projectId: dto.projectId ?? null,
@@ -779,6 +787,7 @@ export class LeadsService implements OnModuleInit {
         const assignedToId = await this.resolveDefaultAssigneeId(
           orgId,
           projectId,
+          dto.unitId ?? null,
         );
         await this.insertCrmLead(orgId, actor, {
           projectId,
@@ -1100,6 +1109,8 @@ export class LeadsService implements OnModuleInit {
   private async resolveDefaultAssigneeId(
     orgId: string,
     projectId: string | null,
+    /** A standalone unit (no project): its own manager, like a project's. */
+    unitId?: string | null,
   ): Promise<string | null> {
     if (projectId) {
       const project = await this.prisma.project.findFirst({
@@ -1107,6 +1118,12 @@ export class LeadsService implements OnModuleInit {
         select: { managerId: true },
       });
       if (project?.managerId) return project.managerId;
+    } else if (unitId) {
+      const unit = await this.prisma.unit.findFirst({
+        where: { id: unitId, orgId, projectId: null },
+        select: { managerId: true },
+      });
+      if (unit?.managerId) return unit.managerId;
     }
     const admin = await this.prisma.user.findFirst({
       where: {
@@ -1207,12 +1224,130 @@ export class LeadsService implements OnModuleInit {
       const agents = team.agentIds.flatMap((id) => pick(id, AGENT_ROLE_KEYS));
       // No Agents: the org-wide list, as before.
       if (agents.length === 0) continue;
-      const manager = team.managerId
-        ? pick(team.managerId, MANAGER_ROLE_KEYS)
-        : [];
-      map.set(formId, [...manager, ...agents]);
+      // Agents only, as for project leads: the Manager stays in the dropdown
+      // while they are the lead's assignee (the client keeps the current
+      // assignee listed), and drops out once an Agent takes it.
+      map.set(formId, agents);
     }
     return map;
+  }
+
+  /**
+   * The Manager over each lead's Agent, by lead id: the project's manager for
+   * project (internal) leads, the form's Manager for external embed-form
+   * leads. Only for leads assigned to an Agent — not when the assignee is
+   * that Manager or an org admin — so Lead Center shows "Name (Manager)"
+   * under the Agent's name.
+   */
+  private async assigneeManagersByLead(
+    orgId: string,
+    leads: Array<{
+      id: string;
+      projectId?: string | null;
+      data: unknown;
+      assignedToId?: string | null;
+      assignedTo?: {
+        id: string;
+        userRoles?: Array<{ role: { key: string } }>;
+      } | null;
+    }>,
+  ): Promise<Map<string, { id: string; name: string }>> {
+    const result = new Map<string, { id: string; name: string }>();
+    const isAgentAssignee = (roles?: Array<{ role: { key: string } }>) =>
+      !(roles ?? []).some(
+        (r) =>
+          r.role.key === 'admin' ||
+          (MANAGER_ROLE_KEYS as readonly string[]).includes(r.role.key),
+      );
+    const candidates = leads.filter(
+      (l) => l.assignedTo && isAgentAssignee(l.assignedTo.userRoles),
+    );
+    if (candidates.length === 0) return result;
+
+    const projectIds = [
+      ...new Set(
+        candidates.map((l) => l.projectId).filter((id): id is string => !!id),
+      ),
+    ];
+    const formIds = [
+      ...new Set(
+        candidates
+          .filter((l) => !l.projectId)
+          .map((l) => leadEmbedFormId(l.data))
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    // Standalone-unit leads (no project): the unit's own manager.
+    const unitIds = [
+      ...new Set(
+        candidates
+          .filter((l) => !l.projectId)
+          .map((l) => leadUnitId(l.data))
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const [projects, forms, units] = await Promise.all([
+      projectIds.length
+        ? this.prisma.project.findMany({
+            where: { id: { in: projectIds }, orgId },
+            select: { id: true, managerId: true },
+          })
+        : [],
+      formIds.length
+        ? this.prisma.leadForm.findMany({
+            where: { id: { in: formIds }, orgId },
+            select: { id: true, content: true },
+          })
+        : [],
+      unitIds.length
+        ? this.prisma.unit.findMany({
+            where: { id: { in: unitIds }, orgId, projectId: null },
+            select: { id: true, managerId: true },
+          })
+        : [],
+    ]);
+    const managerByUnit = new Map<string, string | null>(
+      (units ?? []).map((u) => [u.id, u.managerId ?? null] as const),
+    );
+    const managerByProject = new Map<string, string | null>(
+      (projects ?? []).map((p) => [p.id, p.managerId ?? null] as const),
+    );
+    const managerByForm = new Map<string, string | null>(
+      (forms ?? []).map(
+        (f) => [f.id, formAssignmentOf(f.content).managerId ?? null] as const,
+      ),
+    );
+    const managerIdFor = (l: (typeof candidates)[number]) =>
+      l.projectId
+        ? (managerByProject.get(l.projectId) ?? null)
+        : (managerByForm.get(leadEmbedFormId(l.data) ?? '') ??
+          managerByUnit.get(leadUnitId(l.data) ?? '') ??
+          null);
+
+    const managerIds = [
+      ...new Set(
+        candidates.map(managerIdFor).filter((id): id is string => !!id),
+      ),
+    ];
+    if (managerIds.length === 0) return result;
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: managerIds }, orgId },
+      select: { id: true, firstName: true, lastName: true, email: true },
+    });
+    const nameById = new Map(
+      (users ?? []).map((u) => [
+        u.id,
+        [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email,
+      ]),
+    );
+    for (const l of candidates) {
+      const managerId = managerIdFor(l);
+      const name = managerId ? nameById.get(managerId) : undefined;
+      // The Agent is the Manager themselves: nothing to add.
+      if (!managerId || !name || managerId === l.assignedTo?.id) continue;
+      result.set(l.id, { id: managerId, name });
+    }
+    return result;
   }
 
   /**
@@ -1441,7 +1576,7 @@ export class LeadsService implements OnModuleInit {
     const statusCount = (status: string) =>
       byStatus.find((row) => row.status === status)?._count._all ?? 0;
 
-    const [teams, projectAgents, unitAgents, unitLabels, formAgents, embedNames] = await Promise.all([
+    const [teams, projectAgents, unitAgents, unitLabels, formAgents, embedNames, assigneeManagers] = await Promise.all([
       this.projectTeamsByProject(
         leads.filter((l) => !l.assignedToId).map((l) => l.projectId),
       ),
@@ -1465,6 +1600,7 @@ export class LeadsService implements OnModuleInit {
         orgId,
         leads.map((l) => leadEmbedFormId(l.data)),
       ),
+      this.assigneeManagersByLead(orgId, leads),
     ]);
 
     return {
@@ -1473,6 +1609,7 @@ export class LeadsService implements OnModuleInit {
         embedProjectName: this.embedProjectNameFor(lead, embedNames),
         standaloneUnit: this.standaloneUnitFor(lead, unitLabels),
         projectTeam: this.projectTeamFor(lead, teams),
+        assigneeManager: assigneeManagers.get(lead.id) ?? null,
         assignableAgents: this.assignableAgentsFor(
           lead,
           projectAgents,
@@ -1674,7 +1811,16 @@ export class LeadsService implements OnModuleInit {
       where: { id: leadId, orgId },
       include: {
         assignedTo: {
-          select: { id: true, firstName: true, lastName: true, email: true },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            userRoles: {
+              select: { role: { select: { key: true, name: true } } },
+              take: 1,
+            },
+          },
         },
         project: { select: { id: true, name: true } },
         activities: {
@@ -1705,12 +1851,13 @@ export class LeadsService implements OnModuleInit {
     if (!lead) throw new NotFoundException('Lead not found');
     await this.assertCanAccessLead(orgId, leadId, actor);
 
-    const [teams, unitLabels, auditUnseen, autoTemperature, embedNames] = await Promise.all([
+    const [teams, unitLabels, auditUnseen, autoTemperature, embedNames, assigneeManagers] = await Promise.all([
       this.projectTeamsByProject([lead.assignedToId ? null : lead.projectId]),
       this.standaloneUnitLabels(orgId, [lead.projectId ? null : leadUnitId(lead.data)]),
       this.auditUnseenCount(leadId, actor.sub, lead.submissionCount),
       this.autoTemperatureFor(orgId, lead.submissionCount),
       this.embedProjectNamesByForm(orgId, [leadEmbedFormId(lead.data)]),
+      this.assigneeManagersByLead(orgId, [lead]),
     ]);
 
     return {
@@ -1721,6 +1868,7 @@ export class LeadsService implements OnModuleInit {
       ...autoTemperature,
       standaloneUnit: this.standaloneUnitFor(lead, unitLabels),
       projectTeam: this.projectTeamFor(lead, teams),
+      assigneeManager: assigneeManagers.get(lead.id) ?? null,
       activities: lead.activities.map(toActivity),
       callLogs: lead.callLogs.map((call) => ({
         id: call.id,
@@ -1910,7 +2058,11 @@ export class LeadsService implements OnModuleInit {
     // — so the lead is never left dangling as "Unassigned" after a project
     // change. Clearing the project (null) falls back to the org admin.
     if (has('projectId') && dto.assignedToId == null) {
-      dto.assignedToId = await this.resolveDefaultAssigneeId(orgId, dto.projectId ?? null);
+      dto.assignedToId = await this.resolveDefaultAssigneeId(
+        orgId,
+        dto.projectId ?? null,
+        leadUnitId(data),
+      );
     }
 
     const updated = await this.prisma.lead.update({
@@ -2135,7 +2287,16 @@ export class LeadsService implements OnModuleInit {
       },
       include: {
         assignedTo: {
-          select: { id: true, firstName: true, lastName: true, email: true },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            userRoles: {
+              select: { role: { select: { key: true, name: true } } },
+              take: 1,
+            },
+          },
         },
         project: { select: { id: true, name: true } },
       },
@@ -2176,7 +2337,13 @@ export class LeadsService implements OnModuleInit {
       activity = toActivity(row);
     }
 
-    return { ...this.toListItem(updated), activity };
+    // The Agent's Manager for the new assignee, so Lead Center's row updates.
+    const assigneeManagers = await this.assigneeManagersByLead(orgId, [updated]);
+    return {
+      ...this.toListItem(updated),
+      assigneeManager: assigneeManagers.get(updated.id) ?? null,
+      activity,
+    };
   }
 
   /**

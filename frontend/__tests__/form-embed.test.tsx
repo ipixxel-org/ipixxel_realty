@@ -332,10 +332,15 @@ describe("EmbedCodePanel", () => {
     expect(screen.queryByText(/Check the spelling/)).toBeNull();
     expect(codeShown()).toBe(false);
 
+    // The project name comes first, above the website, and is required.
+    const nameBox = screen.getByRole("textbox", { name: "Project name" });
+    expect(nameBox.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.change(input, { target: { value: " abc.com " } });
+    expect(screen.getByRole("button", { name: "Add website" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: " Saritha Serena " } });
     fireEvent.click(screen.getByRole("button", { name: "Add website" }));
     const card = await screen.findByTestId("embed-domain-abc.com");
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ domain: "abc.com" });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ domain: "abc.com", projectName: "Saritha Serena" });
     expect(within(card).getByText("Not verified")).toBeInTheDocument();
     expect(codeShown()).toBe(false);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -361,11 +366,16 @@ describe("EmbedCodePanel", () => {
     const onChange = vi.fn();
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit onChange={onChange} />);
     fireEvent.change(await screen.findByLabelText("Website domain"), { target: { value: "abc.com" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: " Saritha Serena " } });
     fireEvent.click(screen.getByRole("checkbox", { name: /already verified for another of my forms/ }));
     fireEvent.click(screen.getByRole("button", { name: "Use verified website" }));
 
     const card = await screen.findByTestId("embed-domain-abc.com");
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ domain: "abc.com", useVerified: true });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+      domain: "abc.com",
+      useVerified: true,
+      projectName: "Saritha Serena",
+    });
     expect(within(card).getByText("Verified")).toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: /Download file|Verify/ })).toBeNull();
     expect(codeShown()).toBe(true);
@@ -382,6 +392,7 @@ describe("EmbedCodePanel", () => {
     });
     render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
     fireEvent.change(await screen.findByLabelText("Website domain"), { target: { value: "abc.com" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: " Saritha Serena " } });
     const box = screen.getByRole("checkbox", { name: /already verified for another of my forms/ });
     fireEvent.click(box);
     fireEvent.click(screen.getByRole("button", { name: "Use verified website" }));
@@ -397,8 +408,8 @@ describe("EmbedCodePanel", () => {
     const card = await screen.findByTestId("embed-domain-abc.com");
     expect(within(card).getByText("Not verified")).toBeInTheDocument();
     expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([
-      { domain: "abc.com", useVerified: true },
-      { domain: "abc.com" },
+      { domain: "abc.com", useVerified: true, projectName: "Saritha Serena" },
+      { domain: "abc.com", projectName: "Saritha Serena" },
     ]);
   });
 
@@ -445,6 +456,7 @@ describe("EmbedCodePanel", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
 
     fireEvent.change(input, { target: { value: "xyz.com" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: " Saritha Serena " } });
     fireEvent.click(screen.getByRole("button", { name: "Add website" }));
     expect(await screen.findByTestId("embed-domain-xyz.com")).toBeInTheDocument();
     expect(screen.queryByLabelText("Website domain")).toBeNull();
@@ -484,6 +496,24 @@ describe("EmbedCodePanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Verify" }));
     expect(await screen.findByLabelText("Website domain")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Website not found");
+  });
+
+  it("keeps the project name editable after adding, but never blank", async () => {
+    const calls = mockApi((_url, init) =>
+      init.method === "PATCH"
+        ? { body: domain({ projectName: "New name" }) }
+        : { body: [domain({ projectName: "Saritha Serena" })] },
+    );
+    render(<EmbedCodePanel scope="org" form={sampleForm()} canEdit />);
+    const nameBox = await screen.findByDisplayValue("Saritha Serena");
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    fireEvent.change(nameBox, { target: { value: "   " } });
+    expect(save).toBeDisabled();
+    fireEvent.change(nameBox, { target: { value: "New name" } });
+    fireEvent.click(save);
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ projectName: "New name" });
   });
 
   it("doesn't offer to add a website while loading, or if loading fails", async () => {

@@ -507,6 +507,7 @@ export default function OrgLeadDetailPage() {
             <div className="ld-hero-meta-col">
               <span className="ld-hero-meta-lbl">Assigned To</span>
               {lead.assignedTo?.name ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <div className="lc-avatar-orange">
                     {lead.assignedTo.name
@@ -519,6 +520,12 @@ export default function OrgLeadDetailPage() {
                   <span style={{ fontWeight: 600, color: "#0f172a", fontSize: 13.5 }}>
                     {lead.assignedTo.name}
                   </span>
+                </div>
+                {lead.assigneeManager ? (
+                  <span className="lc-assignee-manager" style={{ paddingLeft: 34 }} title="Manager over this agent">
+                    {lead.assigneeManager.name} (Manager)
+                  </span>
+                ) : null}
                 </div>
               ) : (
                 <span style={{ fontWeight: 500, color: "#94a3b8", fontSize: 13.5 }}>Unassigned</span>
@@ -690,6 +697,7 @@ export default function OrgLeadDetailPage() {
                     <Icon name="users" size={13} /> Assigned Agent
                   </span>
                   {lead.assignedTo?.name ? (
+                    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 3 }}>
                     <span
                       style={{
                         background: "#eff6ff",
@@ -701,6 +709,10 @@ export default function OrgLeadDetailPage() {
                       }}
                     >
                       {lead.assignedTo.name}
+                    </span>
+                    {lead.assigneeManager ? (
+                      <span className="lc-assignee-manager">{lead.assigneeManager.name} (Manager)</span>
+                    ) : null}
                     </span>
                   ) : (
                     <span className="ld-row-val" style={{ color: "#94a3b8" }}>Unassigned</span>
