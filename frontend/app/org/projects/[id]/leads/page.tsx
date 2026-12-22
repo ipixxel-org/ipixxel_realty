@@ -42,10 +42,11 @@ function sourceBadgeClass(source: string | null): string {
 export default function OrgProjectLeadsPage() {
   const params = useParams<{ id: string }>();
   const projectId = params?.id ?? "";
-  const { isOrgAdmin, hasPermission } = useAuth();
+  const { hasPermission } = useAuth();
   // Lead Center > Assign: the Assigned To dropdown. Status: the status dropdown.
-  const canAssign = Boolean(isOrgAdmin?.()) || hasPermission("crm", LEAD_CENTER_ACTIONS.assign);
-  const canChangeStatus = Boolean(isOrgAdmin?.()) || hasPermission("crm", LEAD_CENTER_ACTIONS.status);
+  // Enforced for the org admin too (Super Admin > Organisation roles > Admin).
+  const canAssign = hasPermission("crm", LEAD_CENTER_ACTIONS.assign);
+  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status);
   // Projects > Add lead (enforced for the org admin too).
   const canAdd = hasPermission("projects", PROJECT_LEAD_ACTION);
   const { label: stageLabel } = useLeadStages();

@@ -1164,8 +1164,9 @@ export class LeadsService implements OnModuleInit {
   /**
    * The team of each embed form (its Manager first, then its Agents), for
    * leads with no project: the people such a lead can be assigned to from
-   * the CRM list. Forms with no active Agents are left out of the map, so
-   * those leads get the org-wide list.
+   * the CRM list. A form with no active Agents maps to an empty list, as a
+   * project with no sales agents does: the dropdown then shows only the
+   * lead's current assignee, never the org-wide list.
    */
   private async formAgentsByForm(
     orgId: string,
@@ -1181,6 +1182,7 @@ export class LeadsService implements OnModuleInit {
     const teamByForm = new Map(
       forms.map((f) => [f.id, formAssignmentOf(f.content)]),
     );
+    for (const formId of teamByForm.keys()) map.set(formId, []);
     const allIds = [
       ...new Set(
         [...teamByForm.values()].flatMap((t) => [
@@ -1222,8 +1224,7 @@ export class LeadsService implements OnModuleInit {
     };
     for (const [formId, team] of teamByForm) {
       const agents = team.agentIds.flatMap((id) => pick(id, AGENT_ROLE_KEYS));
-      // No Agents: the org-wide list, as before.
-      if (agents.length === 0) continue;
+      // No Agents: stays an empty list (only the current assignee is shown).
       // Agents only, as for project leads: the Manager stays in the dropdown
       // while they are the lead's assignee (the client keeps the current
       // assignee listed), and drops out once an Agent takes it.
@@ -2470,6 +2471,14 @@ export class LeadsService implements OnModuleInit {
     const map = new Map<string, AssigneeOption[]>();
     const ids = [...new Set(unitIds.filter((id): id is string => !!id))];
     if (ids.length === 0) return map;
+    // Every standalone unit starts with an empty team, as a project with no
+    // sales agents does: its leads' dropdown shows only the current assignee
+    // (never the org-wide list) once all agents are removed.
+    const units = await this.prisma.unit.findMany({
+      where: { id: { in: ids }, orgId, projectId: null },
+      select: { id: true },
+    });
+    for (const u of units ?? []) map.set(u.id, []);
     const rows = await this.prisma.unitSalesAgent.findMany({
       where: {
         unitId: { in: ids },
@@ -2520,9 +2529,16 @@ export class LeadsService implements OnModuleInit {
     // External embed-form lead: the form's Agents, when it has any.
     const formId = leadEmbedFormId(lead.data);
     const agents = formId ? formAgents.get(formId) : undefined;
-    if (agents) return agents;
+    if (agents && agents.length > 0) return agents;
+    // Standalone unit: its team; an empty list when it has no agents (as a
+    // project with none), so the dropdown shows only the current assignee.
     const unitId = leadUnitId(lead.data);
-    return (unitId && unitAgents.get(unitId)) || null;
+    const unitTeam = unitId ? unitAgents.get(unitId) : undefined;
+    if (unitTeam) return unitTeam;
+    // A form with no Agents: likewise only the current assignee.
+    if (agents) return [];
+    // No project, unit or form (a manual lead): the org-wide list.
+    return null;
   }
 
   /** `projectTeam` for one lead, or null when it has an owner / no project. */

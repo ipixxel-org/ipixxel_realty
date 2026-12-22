@@ -77,8 +77,9 @@ export default function OrgLeadsPage() {
   // Lead Center > Assign: the Assigned To dropdown. Status: the status and
   // lead type dropdowns. The people list (for the assignee filter) also
   // loads with Edit, as before.
-  const canAssign = admin || hasPermission("crm", LEAD_CENTER_ACTIONS.assign);
-  const canChangeStatus = admin || hasPermission("crm", LEAD_CENTER_ACTIONS.status);
+  // Enforced for the org admin too (Super Admin > Organisation roles > Admin).
+  const canAssign = hasPermission("crm", LEAD_CENTER_ACTIONS.assign);
+  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status);
   const canListAssignees = canAssign || hasPermission("crm", "edit");
   const canAdd = admin || hasPermission("crm", "add");
 
@@ -335,8 +336,9 @@ export default function OrgLeadsPage() {
   );
 
   // Project leads can only go to that project's sales agents, standalone-unit
-  // leads to the unit's team; otherwise (no project, or a unit with no team)
-  // the org-wide list. The current assignee stays listed even if they're no
+  // leads to the unit's team, external-form leads to the form's Agents (an
+  // empty team = only the current assignee, as for a project with no agents);
+  // a lead with no project, unit or form gets the org-wide list. The current assignee stays listed even if they're no
   // longer on the team, so the select shows the real value.
   function rowAssigneeOptions(lead: CrmLead) {
     const base = lead.assignableAgents ?? assigneeOptions;

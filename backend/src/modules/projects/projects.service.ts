@@ -948,11 +948,16 @@ export class ProjectsService {
   ) {
     if (!oldManagerId && !newManagerId) return;
     const [admins, target] = await Promise.all([
+      // Org admins, and every Manager: a lead here still with a Manager who
+      // isn't this project's / unit's (e.g. one replaced before this rule
+      // existed) catches up too, so Lead Center shows only the current one.
       this.prisma.user.findMany({
         where: {
           orgId,
-          status: 'active',
-          userRoles: { some: { role: { key: 'admin' } } },
+          OR: [
+            { status: 'active', userRoles: { some: { role: { key: 'admin' } } } },
+            { userRoles: { some: { role: { key: 'manager' } } } },
+          ],
         },
         select: { id: true },
       }),
@@ -1671,7 +1676,48 @@ export class ProjectsService {
         actorId,
       );
     }
+    await this.moveStrayUnitLeads(
+      orgId,
+      id,
+      managerId !== undefined ? managerId : existing.managerId,
+      nextAgentIds ?? existing.salesAgents.map((row) => row.userId),
+      actorId,
+    );
     return this.getStandaloneUnit(orgId, id);
+  }
+
+  /**
+   * Standalone units only (projects are untouched): on every save, a lead of
+   * the unit held by someone who is not on its team (not its manager, the
+   * default owner, or one of its agents), e.g. someone assigned before they
+   * were taken off, goes back to the default owner (the unit's manager, else
+   * the org admin). Lead Center's Assigned To then never shows a person who
+   * is no longer on the unit. Unassigned leads are left as they are.
+   */
+  private async moveStrayUnitLeads(
+    orgId: string,
+    unitId: string,
+    managerId: string | null | undefined,
+    agentIds: string[],
+    actorId?: string,
+  ) {
+    const owner = await this.defaultLeadOwner(orgId, managerId);
+    if (!owner) return;
+    const keep = [...new Set([owner.id, ...agentIds])];
+    await this.prisma.$transaction((tx) =>
+      this.reassignLeadsTx(
+        tx,
+        orgId,
+        {
+          orgId,
+          projectId: null,
+          data: { path: ['unitId'], equals: unitId },
+          assignedToId: { notIn: keep },
+        },
+        owner,
+        actorId,
+      ),
+    );
   }
 
   async removeStandaloneUnit(orgId: string, id: string) {

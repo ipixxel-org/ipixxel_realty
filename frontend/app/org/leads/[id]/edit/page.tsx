@@ -270,7 +270,8 @@ export default function OrgLeadEditPage() {
   const { user, isLoading: authLoading, hasPermission } = useAuth();
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
   // Lead Center > Status: without it, pipeline status and lead type are read-only here.
-  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status) || isOrgAdmin();
+  // Enforced for the org admin too (Super Admin > Organisation roles > Admin).
+  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status);
 
   const [lead, setLead] = useState<CrmLead | null>(null);
   const [form, setForm] = useState<FormState | null>(null);

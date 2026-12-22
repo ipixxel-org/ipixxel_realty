@@ -92,10 +92,50 @@ describe('LeadsController — Lead Center Assign / Status', () => {
       ).rejects.toThrow(/Lead Center > Status/);
     });
 
-    it('the org admin always may', async () => {
-      const { controller, service, user } = setup({ roleKey: 'admin', crm: { canView: true } });
-      await controller.assign(user, 'l1', { assignedToId: '22222222-2222-4222-8222-222222222222', status: 'won', note: 'x' });
+    it("the org admin follows Super Admin's Assign / Status setting for the Admin role", async () => {
+      const allowed = setup({
+        roleKey: 'admin',
+        crm: { canView: true, canAssign: true, canStatus: true },
+      });
+      await allowed.controller.assign(allowed.user, 'l1', {
+        assignedToId: '22222222-2222-4222-8222-222222222222',
+        status: 'won',
+        note: 'x',
+      });
+      expect(allowed.service.assign).toHaveBeenCalled();
+
+      const noAssign = setup({ roleKey: 'admin', crm: { canView: true, canEdit: true, canStatus: true } });
+      await expect(
+        noAssign.controller.assign(noAssign.user, 'l1', {
+          assignedToId: '22222222-2222-4222-8222-222222222222',
+          status: 'new',
+        }),
+      ).rejects.toThrow(/Lead Center > Assign/);
+
+      const noStatus = setup({ roleKey: 'admin', crm: { canView: true, canEdit: true, canAssign: true } });
+      await expect(
+        noStatus.controller.assign(noStatus.user, 'l1', { assignedToId: 'ag-1', status: 'won', note: 'x' }),
+      ).rejects.toThrow(/Lead Center > Status/);
+      expect(noStatus.service.assign).not.toHaveBeenCalled();
+    });
+
+    it('the org admin keeps Assign / Status when Super Admin never saved a Lead Center row', async () => {
+      const { controller, service, user } = setup({ roleKey: 'admin' });
+      // No saved crm row for the Admin role at all.
+      (controller as unknown as { prisma: { roleModulePermission: { findMany: jest.Mock } } })
+        .prisma.roleModulePermission.findMany.mockResolvedValue([]);
+      await controller.assign(user, 'l1', {
+        assignedToId: '22222222-2222-4222-8222-222222222222',
+        status: 'won',
+        note: 'x',
+      });
       expect(service.assign).toHaveBeenCalled();
+    });
+
+    it('the org admin still edits lead details without the Edit row (Edit is not enforced for them)', async () => {
+      const { controller, service, user } = setup({ roleKey: 'admin', crm: { canView: true } });
+      await controller.update(user, 'l1', { notes: 'call back' } as never);
+      expect(service.update).toHaveBeenCalled();
     });
   });
 

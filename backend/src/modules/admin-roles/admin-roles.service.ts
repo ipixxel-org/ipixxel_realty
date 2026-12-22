@@ -17,7 +17,7 @@ import {
   defaultForRole,
   dtoToModulePermission,
   fullModulePermission,
-  moduleActions,
+  pillActions,
   roleInUseMessage,
   PERMISSION_MODULES,
   PLATFORM_PERMISSION_MODULES,
@@ -325,7 +325,7 @@ export class AdminRolesService {
       const meta = {
         label: def.label,
         description: def.description,
-        actions: [...moduleActions(def.key)],
+        actions: pillActions(def.key),
         actionLabels: def.actionLabels ?? {},
       };
 
