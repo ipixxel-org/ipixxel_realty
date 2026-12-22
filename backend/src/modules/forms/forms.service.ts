@@ -237,11 +237,15 @@ export class FormsService {
       select: FORM_SELECT,
     });
     if (owner && dto.content) {
+      const before = formAssignmentOf(row.content);
+      const after = formAssignmentOf(content);
       await this.moveLeadsToNewManager(
         owner,
         id,
-        formAssignmentOf(row.content).managerId,
-        formAssignmentOf(content).managerId,
+        before.managerId,
+        after.managerId,
+        before.agentIds,
+        after.agentIds,
       );
     }
     return saved;
@@ -251,18 +255,31 @@ export class FormsService {
    * When a form with a Manager is saved, its external leads that are still with the
    * default owner (the org admin, the previous Manager, or nobody) move to the
    * new Manager, or back to the org admin when the Manager is removed. Leads
-   * someone already gave to an agent keep their agent. Only embed-form leads
-   * with no project: project leads follow the project's team.
+   * held by an Agent taken off the form go the same way, so Lead Center's
+   * Assigned To never shows someone no longer on the form; leads of Agents
+   * still on the form keep their Agent. Only embed-form leads with no
+   * project: project leads follow the project's team.
    */
   private async moveLeadsToNewManager(
     orgId: string,
     formId: string,
     oldManagerId: string | null,
     newManagerId: string | null,
+    oldAgentIds: string[] = [],
+    newAgentIds: string[] = [],
   ) {
-    // Also runs on a re-save with the same Manager, so leads that came in
-    // before the Manager was set catch up; it never touches agents' leads.
-    if (!oldManagerId && !newManagerId) return;
+    // Also runs on a re-save with the same Manager / Agents, so leads that
+    // came in before they were set (or are still with someone removed
+    // earlier) catch up. A form that never had a team is left alone.
+    const removedAgentIds = oldAgentIds.filter((a) => !newAgentIds.includes(a));
+    if (
+      !oldManagerId &&
+      !newManagerId &&
+      removedAgentIds.length === 0 &&
+      newAgentIds.length === 0
+    ) {
+      return;
+    }
     const [admins, newManager] = await Promise.all([
       this.prisma.user.findMany({
         where: {
@@ -288,16 +305,44 @@ export class FormsService {
     // Same default as a new lead: the Manager, else the first org admin.
     const target = newManager?.id ?? admins[0]?.id ?? null;
     if (!target) return;
-    const defaultOwners = [
-      ...admins.map((a) => a.id),
-      ...(oldManagerId ? [oldManagerId] : []),
-    ].filter((uid) => uid !== target);
+    // With Agents on the form, Lead Center offers only the form's team, so a
+    // lead held by anyone outside it (a removed Agent, a former Manager) goes
+    // to the target. With no Agents the org-wide list is offered, so only the
+    // default owners and the people just taken off the form are moved.
+    const held: Prisma.LeadWhereInput =
+      newAgentIds.length > 0
+        ? {
+            OR: [
+              { assignedToId: null },
+              {
+                assignedToId: {
+                  notIn: [...new Set([target, ...newAgentIds])],
+                },
+              },
+            ],
+          }
+        : {
+            OR: [
+              { assignedToId: null },
+              {
+                assignedToId: {
+                  in: [
+                    ...new Set([
+                      ...admins.map((a) => a.id),
+                      ...(oldManagerId ? [oldManagerId] : []),
+                      ...removedAgentIds,
+                    ]),
+                  ].filter((uid) => uid !== target),
+                },
+              },
+            ],
+          };
     await this.prisma.lead.updateMany({
       where: {
         orgId,
         projectId: null,
         data: { path: ['embedFormId'], equals: formId },
-        OR: [{ assignedToId: null }, { assignedToId: { in: defaultOwners } }],
+        ...held,
       },
       data: { assignedToId: target },
     });

@@ -52,6 +52,13 @@ const ORG_ADMIN_ENFORCED_MODULES: ReadonlySet<string> = new Set([
   "team_chat",
 ]);
 
+// Single pills Super Admin governs for the Org Admin inside a module that is
+// otherwise unrestricted for them (mirrors ORG_ADMIN_ENFORCED_LEAD_ACTIONS in
+// the backend's LeadsController): Lead Center > Assign and Status.
+const ORG_ADMIN_ENFORCED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
+  crm: new Set(["assign", "status"]),
+};
+
 interface AuthContextValue {
   user: SessionUser | null;
   accessToken: string | null;
@@ -424,7 +431,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // the Admin role (mirrors the backend's `enforceForOrgAdmin`). If the
         // module hasn't loaded yet, keep the Admin's full access.
         const adminPerm = user.permissions?.[module];
-        if (!ORG_ADMIN_ENFORCED_MODULES.has(module) || !adminPerm) return true;
+        const enforced =
+          ORG_ADMIN_ENFORCED_MODULES.has(module) ||
+          ORG_ADMIN_ENFORCED_ACTIONS[module]?.has(action) === true;
+        if (!enforced || !adminPerm) return true;
         return adminPerm[action] === true;
       }
       return user.permissions?.[module]?.[action] === true;

@@ -19,6 +19,7 @@ import {
   loadRolePermissions,
   mergeRolePermissions,
   moduleActions,
+  pillActions,
   modulePermissionUpsertData,
   roleInUseMessage,
   SYSTEM_ORG_ID,
@@ -75,7 +76,7 @@ export class OrgPermissionsService {
         key: def.key,
         label: def.label,
         description: def.description,
-        actions: [...moduleActions(def.key)],
+        actions: pillActions(def.key),
         actionLabels: def.actionLabels ?? {},
       })),
       roles: roles.map((role) => ({

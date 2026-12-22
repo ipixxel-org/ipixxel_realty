@@ -107,6 +107,12 @@ const REQUIRED_COLUMN: Record<string, Record<string, string>> = {
   settings: { canDeactivate: "canAdd" }, // My profile: Edit needs My profile: View
 };
 
+// Pills merged into one (mirrors linkedActions in the backend): the pill
+// also sets these columns. Lead Forms "Create / Duplicate / Edit".
+const LINKED_COLUMNS: Record<string, Record<string, readonly string[]>> = {
+  forms: { canAdd: ["canEdit"] },
+};
+
 export function applyPermissionToggle<T extends object>(
   moduleKey: string,
   row: T,
@@ -127,6 +133,10 @@ export function applyPermissionToggle<T extends object>(
     for (const [dependent, needs] of Object.entries(required)) {
       if (needs === column) next[dependent] = false;
     }
+  }
+  // Linked columns follow their pill (after the View rules above).
+  for (const [pill, followers] of Object.entries(LINKED_COLUMNS[moduleKey] ?? {})) {
+    for (const col of followers) next[col] = next[pill];
   }
   return next as T;
 }

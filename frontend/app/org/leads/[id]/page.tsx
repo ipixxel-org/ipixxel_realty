@@ -120,7 +120,8 @@ export default function OrgLeadDetailPage() {
 
   const canEditLead = hasPermission("crm", "edit") || isOrgAdmin();
   // Lead Center > Status: the status and lead type dropdowns.
-  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status) || isOrgAdmin();
+  // Enforced for the org admin too (Super Admin > Organisation roles > Admin).
+  const canChangeStatus = hasPermission("crm", LEAD_CENTER_ACTIONS.status);
   const canAddNote = hasPermission("crm", "add") || canEditLead;
 
   function applyNextActionForm(result: CrmLead) {

@@ -21,6 +21,7 @@ import { PrismaService } from '../../database/prisma.service';
 import {
   LEAD_CENTER_ACTIONS,
   PROJECT_LEAD_ACTION,
+  SYSTEM_ORG_ID,
   type PermissionAction,
 } from '../../common/utils/permissions.util';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -258,15 +259,48 @@ export class LeadsController {
     return this.service.assign(user.orgId as string, id, dto, user);
   }
 
-  /** Whether the member holds this Lead Center pill (org admins always do). */
+  /**
+   * Whether the member holds this Lead Center pill. Org admins always hold
+   * View / Add / Edit; Assign and Status follow Super Admin's Organisation
+   * roles setting for the Admin role (as Lead Forms / Projects > Add lead do),
+   * so turning them off there stops the org admin assigning leads or changing
+   * their status.
+   */
   private async canLeadAction(user: JwtPayload, action: PermissionAction) {
+    const enforceForOrgAdmin = ORG_ADMIN_ENFORCED_LEAD_ACTIONS.has(action);
     try {
-      await assertOrgPermission(this.prisma, user, 'crm', action, false);
+      await assertOrgPermission(this.prisma, user, 'crm', action, enforceForOrgAdmin);
       return true;
     } catch (err) {
-      if (err instanceof ForbiddenException) return false;
-      throw err;
+      if (!(err instanceof ForbiddenException)) throw err;
+      // Super Admin never saved a Lead Center row for the Admin role (e.g. a
+      // fresh install): the org admin keeps full access, as before (the
+      // client does the same when the module isn't loaded).
+      if (enforceForOrgAdmin && (await this.isAdminWithoutCrmSetting(user))) {
+        return true;
+      }
+      return false;
     }
+  }
+
+  private async isAdminWithoutCrmSetting(user: JwtPayload): Promise<boolean> {
+    const member = await this.prisma.user.findUnique({
+      where: { id: user.sub },
+      select: { orgId: true, userRoles: { select: { role: { select: { key: true } } } } },
+    });
+    const isAdmin =
+      member?.orgId === user.orgId &&
+      member.userRoles.some((ur) => ur.role.key === 'admin');
+    if (!isAdmin) return false;
+    const rows = await this.prisma.roleModulePermission.findMany({
+      where: {
+        orgId: { in: [user.orgId as string, SYSTEM_ORG_ID] },
+        moduleKey: 'crm',
+        role: { key: 'admin' },
+      },
+      select: { moduleKey: true },
+    });
+    return (rows ?? []).length === 0;
   }
 
   private async requireLeadAction(user: JwtPayload, action: PermissionAction) {
@@ -285,6 +319,12 @@ export class LeadsController {
     throw new ForbiddenException("You don't have permission to change this lead.");
   }
 }
+
+/** Lead Center pills Super Admin governs for the org admin too. */
+const ORG_ADMIN_ENFORCED_LEAD_ACTIONS: ReadonlySet<PermissionAction> = new Set([
+  LEAD_CENTER_ACTIONS.assign,
+  LEAD_CENTER_ACTIONS.status,
+]);
 
 const LEAD_ACTION_DENIED = {
   assign: "You don't have permission to assign leads (Lead Center > Assign).",

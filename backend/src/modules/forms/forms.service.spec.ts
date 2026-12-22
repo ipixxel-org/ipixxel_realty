@@ -53,7 +53,7 @@ describe('FormsService lead assignment', () => {
 
   it("moves the form's external leads still with the org admin or nobody to the new Manager", async () => {
     const { prisma, save } = setup(null);
-    await save({ managerId: 'mgr-1', agentIds: ['ag-1'] });
+    await save({ managerId: 'mgr-1', agentIds: [] });
     expect(prisma.lead.updateMany).toHaveBeenCalledWith({
       where: {
         orgId: 'org-1',
@@ -63,6 +63,39 @@ describe('FormsService lead assignment', () => {
       },
       data: { assignedToId: 'mgr-1' },
     });
+  });
+
+  it('with Agents on the form, moves every lead held outside the team to the Manager', async () => {
+    const { prisma, save } = setup(null);
+    await save({ managerId: 'mgr-1', agentIds: ['ag-1'] });
+    expect(prisma.lead.updateMany).toHaveBeenCalledWith({
+      where: {
+        orgId: 'org-1',
+        projectId: null,
+        data: { path: ['embedFormId'], equals: 'form-1' },
+        OR: [{ assignedToId: null }, { assignedToId: { notIn: ['mgr-1', 'ag-1'] } }],
+      },
+      data: { assignedToId: 'mgr-1' },
+    });
+  });
+
+  it("gives a removed Agent's leads to the Manager", async () => {
+    const { prisma, save } = setup({ managerId: 'mgr-1', agentIds: ['ag-1'] });
+    await save({ managerId: 'mgr-1', agentIds: [] });
+    const call = prisma.lead.updateMany.mock.calls[0][0];
+    expect(call.where.OR).toEqual([
+      { assignedToId: null },
+      { assignedToId: { in: ['admin-1', 'ag-1'] } },
+    ]);
+    expect(call.data).toEqual({ assignedToId: 'mgr-1' });
+  });
+
+  it("gives a removed Agent's leads to the org admin when the form has no Manager", async () => {
+    const { prisma, save } = setup({ managerId: null, agentIds: ['ag-1'] });
+    await save({ managerId: null, agentIds: [] });
+    const call = prisma.lead.updateMany.mock.calls[0][0];
+    expect(call.where.OR).toEqual([{ assignedToId: null }, { assignedToId: { in: ['ag-1'] } }]);
+    expect(call.data).toEqual({ assignedToId: 'admin-1' });
   });
 
   it("re-saving with the same Manager catches up leads from before it was set", async () => {

@@ -138,10 +138,40 @@ describe('ProjectsService.updateStandaloneUnit — removed agents', () => {
     expect(prisma.activityEvent.createMany.mock.calls[0][0].data[0].text).toBe('Assigned to Ripan Nayak');
   });
 
-  it('leaves leads alone when the agents are not changed', async () => {
+  it("keeps the team's leads when the agents are not changed, and moves only leads held outside the team", async () => {
     const { prisma, service } = unitSetup('um-1');
     await service.updateStandaloneUnit('org-1', 'u1', { notes: 'x' } as never, 'actor-1');
-    expect(prisma.lead.findMany).not.toHaveBeenCalled();
+    expect(prisma.lead.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.lead.findMany).toHaveBeenCalledWith({
+      where: {
+        orgId: 'org-1',
+        projectId: null,
+        data: { path: ['unitId'], equals: 'u1' },
+        assignedToId: { notIn: ['um-1', 'ag-1', 'ag-2'] },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('gives a lead held by someone off the team back to the org admin when the unit has no manager or agents', async () => {
+    const { prisma, service } = unitSetup(null);
+    prisma.unit.findFirst.mockResolvedValue({
+      id: 'u1', orgId: 'org-1', projectId: null, managerId: null, variantLabel: null, salesAgents: [],
+    });
+    await service.updateStandaloneUnit('org-1', 'u1', { notes: 'x' } as never, 'actor-1');
+    expect(prisma.lead.findMany).toHaveBeenCalledWith({
+      where: {
+        orgId: 'org-1',
+        projectId: null,
+        data: { path: ['unitId'], equals: 'u1' },
+        assignedToId: { notIn: ['admin-1'] },
+      },
+      select: { id: true },
+    });
+    expect(prisma.lead.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['l1'] } },
+      data: { assignedToId: 'admin-1' },
+    });
   });
 });
 

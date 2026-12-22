@@ -50,6 +50,13 @@ export interface ModuleDefinition {
    * (e.g. Landing Pages 'activate' is the "Publish" button).
    */
   actionLabels?: Partial<Record<PermissionAction, string>>;
+  /**
+   * Actions shown as ONE pill: the key's pill also sets the listed actions,
+   * which get no pill of their own (e.g. Lead Forms "Create / Duplicate /
+   * Edit"). They stay real actions, so routes checking them keep working;
+   * clampToModuleActions keeps them equal to the key action everywhere.
+   */
+  linkedActions?: Partial<Record<PermissionAction, readonly PermissionAction[]>>;
 }
 
 // Label/description map for every gated page. `label` is shown in the admin
@@ -75,7 +82,9 @@ export const PERMISSION_MODULES: ModuleDefinition[] = [
     description: 'Lead capture forms and the form builder',
     // Embed code: the </> popup — add / verify a website and get the code.
     actions: ['view', 'add', 'edit', 'delete', 'embed'],
-    actionLabels: { add: 'Create / Duplicate', embed: 'Embed code' },
+    // One pill for create, duplicate and edit: Edit follows Create.
+    actionLabels: { add: 'Create / Duplicate / Edit', embed: 'Embed code' },
+    linkedActions: { add: ['edit'] },
   },
   // Units get their own pills (see PROJECT_UNIT_ACTIONS) so a role can book /
   // hold units without being able to edit the project itself.
@@ -352,7 +361,36 @@ export function clampToModuleActions<T extends ModulePermission>(row: T): T {
       (clamped as ModulePermission)[actionToColumn(action)] = false;
     }
   }
+  // Pills merged into one (linkedActions): the linked actions follow the
+  // pill's action, on read, save and in effective permissions alike.
+  const linked = MODULE_LINKED_ACTIONS.get(row.moduleKey);
+  if (linked) {
+    for (const [primary, followers] of Object.entries(linked) as Array<
+      [PermissionAction, readonly PermissionAction[]]
+    >) {
+      const value = (clamped as ModulePermission)[actionToColumn(primary)];
+      for (const follower of followers ?? []) {
+        (clamped as ModulePermission)[actionToColumn(follower)] = value;
+      }
+    }
+  }
   return clamped;
+}
+
+const MODULE_LINKED_ACTIONS = new Map(
+  [...PERMISSION_MODULES, ...PLATFORM_PERMISSION_MODULES]
+    .filter((def) => def.linkedActions)
+    .map((def) => [def.key, def.linkedActions!] as const),
+);
+
+/**
+ * The actions that get a pill in the permission editors: the module's actions
+ * minus those merged into another pill (linkedActions).
+ */
+export function pillActions(moduleKey: string): PermissionAction[] {
+  const linked = MODULE_LINKED_ACTIONS.get(moduleKey);
+  const hidden = new Set(Object.values(linked ?? {}).flat());
+  return moduleActions(moduleKey).filter((a) => !hidden.has(a));
 }
 
 export const PLATFORM_ROUTE_MODULES: Array<{ prefix: string; module: string }> = [

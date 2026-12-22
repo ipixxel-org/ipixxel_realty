@@ -29,6 +29,16 @@ function landingPageIdOf(
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
+/** A lead captured by an external form or about a standalone unit. */
+function hasLeadSource(data: Prisma.JsonValue | null | undefined): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const d = data as Record<string, unknown>;
+  return (
+    (typeof d.embedFormId === 'string' && d.embedFormId.length > 0) ||
+    (typeof d.unitId === 'string' && d.unitId.length > 0)
+  );
+}
+
 /**
  * The OR clauses that define which leads a non-admin user may see.
  *
@@ -47,7 +57,8 @@ function landingPageIdOf(
  * leads because visibility is resolved here at query time.
  */
 export async function actorLeadOrClauses(
-  prisma: Pick<PrismaService, 'project' | 'projectSalesAgent'>,
+  prisma: Pick<PrismaService, 'project' | 'projectSalesAgent'> &
+    Partial<Pick<PrismaService, 'unit' | 'leadForm' | 'activityEvent'>>,
   orgId: string,
   actorId: string,
   /** The actor's role keys. A Manager also keeps the leads they handed off. */
@@ -115,16 +126,71 @@ export async function actorLeadOrClauses(
     });
   }
 
-  // A Manager who hands a lead to an agent keeps it: a lead they could see
-  // only because it was theirs (an external form's lead, a lead outside their
-  // projects) would otherwise vanish from their Lead Center on reassignment.
-  // Both reassign paths (assign / update) log "Assigned to …" by the actor.
-  if (roles?.some((r) => (MANAGER_ROLE_KEYS as readonly string[]).includes(r))) {
+  // Standalone units and external (Form Builder) forms the user manages:
+  // every lead on them, as for a managed project. Resolved at query time, so
+  // when a unit / form gets another Manager (or none) the old Manager stops
+  // seeing its leads at once and the new one sees all of them.
+  const [managedUnits, managedForms] = await Promise.all([
+    prisma.unit?.findMany
+      ? prisma.unit.findMany({
+          where: { orgId, projectId: null, managerId: actorId },
+          select: { id: true },
+        })
+      : Promise.resolve([] as { id: string }[]),
+    prisma.leadForm?.findMany
+      ? prisma.leadForm.findMany({
+          where: {
+            orgId,
+            content: { path: ['assignment', 'managerId'], equals: actorId },
+          },
+          select: { id: true },
+        })
+      : Promise.resolve([] as { id: string }[]),
+  ]);
+  for (const u of managedUnits ?? []) {
+    orClauses.push({ projectId: null, data: { path: ['unitId'], equals: u.id } });
+  }
+  for (const f of managedForms ?? []) {
     orClauses.push({
-      activities: {
-        some: { agentId: actorId, text: { startsWith: ASSIGNED_EVENT_PREFIX } },
+      projectId: null,
+      data: { path: ['embedFormId'], equals: f.id },
+    });
+  }
+
+  // A Manager who hands a lead to an agent keeps it, but only a lead with no
+  // project / unit / form behind it (a manual lead). A lead that has one is
+  // visible to whoever manages that project / unit / form NOW (clauses
+  // above), so once the Manager is removed from it, or it moves to another
+  // Manager, its leads (old and new, handed-off ones included) leave the old
+  // Manager's Lead Center. Both reassign paths log "Assigned to …".
+  if (
+    prisma.activityEvent?.findMany &&
+    roles?.some((r) => (MANAGER_ROLE_KEYS as readonly string[]).includes(r))
+  ) {
+    const handedOff = await prisma.activityEvent.findMany({
+      where: {
+        orgId,
+        agentId: actorId,
+        leadId: { not: null },
+        text: { startsWith: ASSIGNED_EVENT_PREFIX },
+      },
+      distinct: ['leadId'],
+      select: {
+        lead: {
+          select: { id: true, projectId: true, landingPageId: true, data: true },
+        },
       },
     });
+    const manualLeadIds = (handedOff ?? [])
+      .map((e) => e.lead)
+      .filter(
+        (l): l is NonNullable<typeof l> =>
+          !!l && !l.projectId && !l.landingPageId && !hasLeadSource(l.data),
+      )
+      .map((l) => l.id);
+    if (manualLeadIds.length > 0) {
+      orClauses.push({ id: { in: manualLeadIds } });
+    }
   }
 
   return orClauses;
