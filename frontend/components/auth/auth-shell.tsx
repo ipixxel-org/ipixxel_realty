@@ -51,6 +51,10 @@ export function AuthShell({
   const isPlatform = variant === "platform";
   const name = brandName || "iPixxel Realty";
   const logoFallback = (brandName ? brandName.slice(0, 2) : "iR").toUpperCase();
+  // Default iPixxel branding (platform login, or a portal with no name/logo of
+  // its own) shows the official iPixxel logo. An organisation portal that passes
+  // its own brandName / logoUrl keeps showing those, exactly as before.
+  const isIPixxelBrand = !brandName && !logoUrl;
 
   return (
     <div className={`auth2${isPlatform ? " auth2--platform" : ""}`}>
@@ -66,13 +70,32 @@ export function AuthShell({
               alt={name}
               style={{ width: 46, height: 46, borderRadius: 12, objectFit: "contain", background: "rgba(255,255,255,0.08)" }}
             />
+          ) : isIPixxelBrand ? (
+            <img
+              src="/brand/ipixxel-mark.svg"
+              alt=""
+              aria-hidden
+              width={46}
+              height={46}
+              style={{ display: "block", flexShrink: 0 }}
+            />
           ) : (
             <span className="auth2-logo" aria-hidden>
               {logoFallback}
             </span>
           )}
           <div className="auth2-brand-text">
-            <span className="auth2-name">{name}</span>
+            {isIPixxelBrand ? (
+              <img
+                src="/brand/ipixxel-wordmark.svg"
+                alt={name}
+                width={142}
+                height={26}
+                style={{ display: "block", height: 26, width: "auto" }}
+              />
+            ) : (
+              <span className="auth2-name">{name}</span>
+            )}
             {isPlatform ? (
               <span className="auth2-badge">Platform</span>
             ) : (
@@ -107,12 +130,33 @@ export function AuthShell({
               alt={name}
               style={{ width: 36, height: 36, borderRadius: 10, objectFit: "contain" }}
             />
+          ) : isIPixxelBrand ? (
+            <img
+              src="/brand/ipixxel-mark.svg"
+              alt=""
+              aria-hidden
+              width={36}
+              height={36}
+              style={{ display: "block", flexShrink: 0 }}
+            />
           ) : (
             <span className="auth2-logo" aria-hidden>
               {logoFallback}
             </span>
           )}
-          <span className="auth2-name">{name}</span>
+          {isIPixxelBrand ? (
+            // Light background here (phones + tablets in portrait, ≤900px), so the
+            // dark-lettering wordmark: "iPixxel" indigo, "Realty" purple.
+            <img
+              src="/brand/ipixxel-wordmark-dark.svg"
+              alt={name}
+              width={131}
+              height={24}
+              style={{ display: "block", height: 24, width: "auto" }}
+            />
+          ) : (
+            <span className="auth2-name">{name}</span>
+          )}
         </div>
         <div className="auth2-card">
           {eyebrow ? <span className="auth2-eyebrow">{eyebrow}</span> : null}
