@@ -10642,3 +10642,18 @@
     min-height: 180px;
   }
 }
+
+/* iPixxel wordmark in the sidebar brand: "iPixxel" white, "Realty" brand
+   purple; the role line (<small>) stays underneath. */
+.superadmin .sidebar .s-name .s-wordmark {
+  display: block;
+  white-space: nowrap;
+}
+.superadmin .sidebar .s-name .s-wordmark-accent {
+  color: #8b7cf6;
+}
+.superadmin .sidebar .s-name .s-wordmark img {
+  display: block;
+  height: 20px;
+  width: auto;
+}

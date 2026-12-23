@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { LeadStagesProvider } from "@/lib/lead-stages";
 import { dashboardPathFor } from "@/lib/mock/sessions";
 import { Icon, type IconName } from "@/components/icons";
-import { BuildingLogoIcon } from "@/components/brand-logo";
+import { IPixxelMark, IPixxelWordmark } from "@/components/brand-logo";
 import {
   apiFetch,
   getOrgBilling,
@@ -623,11 +623,12 @@ export function OrgAdminShell({ children }: { children: ReactNode }) {
             </div>
           ) : (
             <div className="s-logo-wrap" aria-hidden>
-              <BuildingLogoIcon size={34} />
+              <IPixxelMark size={36} />
             </div>
           )}
           <div className="s-name">
-            iPixxel Realty<small>{user.roleLabel || "Organisation Admin"}</small>
+            <IPixxelWordmark />
+            <small>{user.roleLabel || "Organisation Admin"}</small>
           </div>
         </div>
         <Link href="/org/settings" className="s-plan" title="Current subscription plan">
