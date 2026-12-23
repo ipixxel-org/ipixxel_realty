@@ -195,13 +195,15 @@ describe("project wizard — per-step required-field validation", () => {
     expect(screen.getByText(/5 required fields still empty/)).toBeInTheDocument();
   });
 
-  it("has no Skip button on any step, including Marketing and Team & access", async () => {
+  it("has no Skip button on any step, including Team & access", async () => {
     const user = userEvent.setup();
     render(<AddNewProjectPage />);
 
+    // "Marketing & leads" is intentionally hidden from the wizard (HIDDEN_STEPS),
+    // so it is no longer reachable from the rail.
     for (const label of [
       "Project basics", "Inventory & config", "Pricing & payment", "Location",
-      "Amenities & specs", "Marketing & leads", "Team & access", "Documents & media",
+      "Amenities & specs", "Team & access", "Documents & media",
       "Review & launch",
     ]) {
       await jumpTo(user, label);
@@ -209,6 +211,26 @@ describe("project wizard — per-step required-field validation", () => {
     }
     // Walking all nine steps is ~18 awaited interactions on a heavy component;
     // the 5s default is too tight for it in a loaded parallel run.
+  }, 30_000);
+});
+
+describe("project wizard — hidden Marketing & leads step", () => {
+  it("is not on the rail, and Next/Previous skip straight over it", async () => {
+    const user = userEvent.setup();
+    render(<AddNewProjectPage />);
+
+    expect(screen.queryByRole("button", { name: /Marketing & leads/i })).not.toBeInTheDocument();
+
+    await jumpTo(user, "Amenities & specs");
+    expect(screen.getByText("Step 5 of 8")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Next Step/ }));
+    expect(screen.getByText("Step 6 of 8")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Team & access" })).toBeInTheDocument();
+    expect(screen.queryByText(/Marketing & lead sources/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Previous/ }));
+    expect(screen.getByText("Step 5 of 8")).toBeInTheDocument();
   }, 30_000);
 });
 

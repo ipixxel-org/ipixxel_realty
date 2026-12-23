@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import type { PermissionAction, SessionUser } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { Icon } from "@/components/icons";
-import { BuildingLogoIcon } from "@/components/brand-logo";
+import { IPixxelMark, IPixxelWordmark } from "@/components/brand-logo";
 import { INTEGRATIONS, INTEGRATIONS_HREF } from "@/lib/integrations";
 import { BILLING_V2 } from "@/lib/billing/flag";
 import { NotificationsBell } from "./notifications-bell";
@@ -326,10 +326,11 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
       <aside className="sidebar">
         <div className="s-top">
           <div className="s-logo-wrap" aria-hidden>
-            <BuildingLogoIcon size={34} />
+            <IPixxelMark size={36} />
           </div>
           <div className="s-name">
-            iPixxel Realty<small>Super Admin</small>
+            <IPixxelWordmark />
+            <small>Super Admin</small>
           </div>
         </div>
         <Link href="/admin-console/subscriptions" className="s-plan" title="Platform Console">

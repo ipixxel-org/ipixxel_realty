@@ -36,3 +36,36 @@ export function BuildingLogoIcon({ size = 32 }: { size?: number }) {
     </svg>
   );
 }
+
+/**
+ * The iPixxel icon (official artwork: public/brand/ipixxel-mark.svg, cut from
+ * ipixxel-logo.svg), for the Org Admin and Super Admin sidebars. Stays on its
+ * own so the collapsed sidebar can show just the icon.
+ */
+export function IPixxelMark({ size = 36 }: { size?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- static brand SVG from /public
+    <img
+      src="/brand/ipixxel-mark.svg"
+      alt=""
+      width={size}
+      height={size}
+      style={{ display: "block", flexShrink: 0 }}
+      aria-hidden
+    />
+  );
+}
+
+/**
+ * The "iPixxelRealty" wordmark (official artwork: public/brand/ipixxel-wordmark.svg,
+ * cut from ipixxel-logo.svg; "iPixxel" white, "Realty" purple, for dark
+ * backgrounds). The alt text keeps the name readable for screen readers.
+ */
+export function IPixxelWordmark() {
+  return (
+    <span className="s-wordmark">
+      {/* eslint-disable-next-line @next/next/no-img-element -- static brand SVG from /public */}
+      <img src="/brand/ipixxel-wordmark.svg" alt="iPixxel Realty" width={109} height={20} />
+    </span>
+  );
+}
