@@ -51,8 +51,8 @@ function isValidPhone(v: string): boolean {
 }
 
 function widthStyle(width?: FormLeadField["width"]): CSSProperties {
-  if (width === "half") return { width: "calc(50% - 5px)", flex: "1 1 calc(50% - 5px)" };
-  if (width === "third") return { width: "calc(33.33% - 7px)", flex: "1 1 calc(33.33% - 7px)" };
+  if (width === "half") return { width: "calc(50% - 5px)", flex: "0 0 calc(50% - 5px)" };
+  if (width === "third") return { width: "calc(33.33% - 7px)", flex: "0 0 calc(33.33% - 7px)" };
   return { width: "100%", flex: "1 1 100%" };
 }
 
@@ -291,9 +291,16 @@ export function DynamicLeadForm({
       return;
     }
     if (typeof window !== "undefined" && (form.successAction === "thankyou" || form.redirectThankYou)) {
-      const pathname = window.location.pathname.replace(/\/+$/, "");
-      if (pathname && !pathname.endsWith("-thank-you") && !pathname.endsWith("/thank-you")) {
-        window.location.href = `${pathname}/thank-you`;
+      const target = form.thankYouUrl
+        ? form.thankYouUrl
+        : (() => {
+            const pathname = window.location.pathname.replace(/\/+$/, "");
+            return pathname && !pathname.endsWith("-thank-you") && !pathname.endsWith("/thank-you")
+              ? `${pathname}/thank-you`
+              : "";
+          })();
+      if (target) {
+        window.location.href = target;
         return;
       }
     }

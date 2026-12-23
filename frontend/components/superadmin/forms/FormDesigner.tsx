@@ -1092,6 +1092,15 @@ export function FormDesigner({
                       placeholder="https://yourwebsite.com/thank-you"
                     />
                   </div>
+                ) : form.successAction === "thankyou" ? (
+                  <div className="fb-prop-group">
+                    <label>Thank You Page URL</label>
+                    <input
+                      value={form.thankYouUrl ?? ""}
+                      onChange={(e) => patch({ thankYouUrl: e.target.value })}
+                      placeholder="/projects/zen-homes/thank-you"
+                    />
+                  </div>
                 ) : (
                   <div className="fb-prop-group">
                     <label>Thank You Message</label>

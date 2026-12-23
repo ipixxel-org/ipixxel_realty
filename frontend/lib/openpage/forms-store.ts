@@ -70,6 +70,7 @@ export function newFormDefinition(pageId?: string, name = "Untitled Form"): Form
     ],
     successAction: "message",
     successUrl: "",
+    thankYouUrl: "",
     successTitle: "",
     errorMessage: "Please fill in the highlighted required fields.",
     openPopupId: "",

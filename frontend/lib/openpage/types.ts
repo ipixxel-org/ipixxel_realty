@@ -487,6 +487,8 @@ export interface SiteConfig {
     successAction: FormSuccessAction;
     /** Custom URL used when successAction === "url". */
     successUrl: string;
+    /** Custom URL used when successAction === "thankyou" — redirects to a dedicated Thank You page. */
+    thankYouUrl?: string;
     /** Headline shown on the inline success state. */
     successTitle: string;
     /** Message shown above fields when validation fails. */
