@@ -1,0 +1,91 @@
+/* ============================================================
+   iPixxel Realty — Design System tokens
+   Source: iPixxelRealty-Design_System.html
+
+   Tokens only (no element styling), all prefixed --ds- so they can
+   never clash with existing variables. The Org Admin and Super Admin
+   panels consume them through the "Design System layer" at the end of
+   app/org/org.css and app/admin-console/superadmin.css.
+   Landing pages / builder (openpage.css) do not use these.
+   ============================================================ */
+
+:root {
+  /* Primary (indigo) */
+  --ds-primary-900: #29245c;
+  --ds-primary-800: #54507d;
+  --ds-primary-700: #7f7c9d;
+  --ds-primary-600: #a9a7be;
+  --ds-primary-500: #d4d3de;
+  --ds-primary-400: #eae9ef;
+
+  /* Accent (purple) */
+  --ds-accent-900: #6c5ce7;
+  --ds-accent-800: #897dec;
+  --ds-accent-700: #a79df1;
+  --ds-accent-600: #c4bef5;
+  --ds-accent-500: #e2defa;
+  --ds-accent-400: #f0effd;
+
+  /* Secondary (blue) */
+  --ds-secondary-900: #0b1f33;
+  --ds-secondary-800: #102a43;
+  --ds-secondary-700: #173f5f;
+  --ds-secondary-600: #245b7a;
+  --ds-secondary-500: #4c7893;
+  --ds-secondary-400: #a9c0ce;
+  --ds-secondary-300: #e6eef3;
+
+  --ds-plum: #33234c;
+
+  /* Neutrals */
+  --ds-white: #ffffff;
+  --ds-neutral-50: #fafafb;
+  --ds-neutral-100: #f5f5f7;
+  --ds-neutral-200: #e8e8ec;
+  --ds-neutral-300: #d4d4da;
+  --ds-neutral-500: #8a8a94;
+  --ds-neutral-700: #45454f;
+  --ds-neutral-900: #19191f;
+
+  /* Status */
+  --ds-success: #16803c;
+  --ds-success-bg: #eaf7ef;
+  --ds-warning: #b7791f;
+  --ds-warning-bg: #fff7e6;
+  --ds-error: #d64545;
+  --ds-error-bg: #fdecec;
+  --ds-info: #4567c7;
+  --ds-info-bg: #eef2ff;
+
+  /* Typography (font files are loaded in app/layout.tsx) */
+  --ds-font-heading: var(--font-ibm-plex-sans), "IBM Plex Sans", sans-serif;
+  --ds-font-body: var(--font-satoshi), "Satoshi", "Inter", Arial, sans-serif;
+
+  /* Radius */
+  --ds-radius-xs: 4px;
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 16px;
+  --ds-radius-xl: 20px;
+  --ds-radius-2xl: 24px;
+  --ds-radius-full: 999px;
+
+  /* Shadows */
+  --ds-shadow-sm: 0 2px 8px rgba(41, 36, 92, 0.06);
+  --ds-shadow-md: 0 8px 24px rgba(41, 36, 92, 0.08);
+  --ds-shadow-lg: 0 16px 40px rgba(41, 36, 92, 0.12);
+
+  /* Spacing scale */
+  --ds-space-xs: 4px;
+  --ds-space-sm: 8px;
+  --ds-space-md: 12px;
+  --ds-space-lg: 16px;
+  --ds-space-xl: 24px;
+  --ds-space-2xl: 32px;
+  --ds-space-3xl: 40px;
+  --ds-space-4xl: 48px;
+  --ds-space-5xl: 64px;
+  --ds-space-6xl: 80px;
+  --ds-space-7xl: 96px;
+  --ds-space-8xl: 120px;
+}

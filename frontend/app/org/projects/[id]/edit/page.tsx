@@ -138,10 +138,19 @@ const NAV = [
   ["sec-pricing", "Pricing"],
   ["sec-location", "Location"],
   ["sec-inventory", "Inventory & specs"],
-  ["sec-marketing", "Marketing"],
+  // Intentionally hidden: the Marketing tab (see SHOW_MARKETING_SECTION below).
+  // ["sec-marketing", "Marketing"],
   ["sec-team", "Team & access"],
   ["sec-media", "Documents & media"],
 ] as const;
+
+/**
+ * Intentionally hidden: the "Marketing & leads" section (round-robin switch) is
+ * hidden for now — NOT removed. The project's saved marketing values are still
+ * loaded and sent back unchanged on save, so nothing is lost. To bring it back,
+ * set this to true and uncomment the Marketing entry in NAV above.
+ */
+const SHOW_MARKETING_SECTION = false;
 
 export default function OrgProjectEditPage() {
   const params = useParams<{ id: string }>();
@@ -1317,7 +1326,8 @@ export default function OrgProjectEditPage() {
             </div>
           </div>
 
-          {/* MARKETING */}
+          {/* MARKETING — intentionally hidden, see SHOW_MARKETING_SECTION */}
+          {SHOW_MARKETING_SECTION && (
           <div className="card" id="sec-marketing" style={{ scrollMarginTop: 128 }}>
             <div className="card-h"><span className="t">Marketing &amp; leads</span></div>
             <div className="card-b">
@@ -1373,6 +1383,7 @@ export default function OrgProjectEditPage() {
               {/* <div className="sw-row" style={{ borderBottom: 0 }}><div className="tx"><b>Add to AI knowledge base</b></div><div className={`switch ${aiKnowledgeBase ? "on" : ""}`} onClick={() => setAiKnowledgeBase(!aiKnowledgeBase)} /></div> */}
             </div>
           </div>
+          )}
 
           {/* TEAM & ACCESS */}
           <div className="card" id="sec-team" style={{ scrollMarginTop: 128 }}>

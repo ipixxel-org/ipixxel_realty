@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { Roboto, Roboto_Mono } from "next/font/google";
+import { Roboto, Roboto_Mono, IBM_Plex_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import "./design-system.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { ToastProvider } from "@/components/ui/toast";
 import { GlobalThemeProvider } from "@/components/global-theme-provider";
@@ -16,6 +18,24 @@ const robotoMono = Roboto_Mono({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   variable: "--font-roboto-mono",
+});
+
+// Design system fonts (Org Admin + Super Admin panels only — see design-system.css).
+// Headings: IBM Plex Sans. Body / interface: Satoshi (self-hosted, ITF Free Font License).
+const ibmPlexSans = IBM_Plex_Sans({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-ibm-plex-sans",
+});
+
+const satoshi = localFont({
+  src: [
+    { path: "./fonts/satoshi/Satoshi-Variable.woff2", weight: "300 900", style: "normal" },
+    { path: "./fonts/satoshi/Satoshi-VariableItalic.woff2", weight: "300 900", style: "italic" },
+  ],
+  display: "swap",
+  variable: "--font-satoshi",
 });
 
 export const metadata: Metadata = {
@@ -36,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${roboto.variable} ${robotoMono.variable} h-full antialiased`}
+      className={`${roboto.variable} ${robotoMono.variable} ${ibmPlexSans.variable} ${satoshi.variable} h-full antialiased`}
       style={fontVars}
       suppressHydrationWarning
     >

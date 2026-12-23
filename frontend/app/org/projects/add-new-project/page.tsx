@@ -96,6 +96,31 @@ const makeUnitType = (): UnitTypeDraft => ({
 // being fixed frontend arrays and became catalogs of their own.
 const CATALOG_STEPS = new Set([0, 1, 2, 3, 4]);
 
+// Intentionally hidden: the "Marketing & leads" step (index 5) is skipped in
+// the wizard for now — hidden, NOT removed. It stays in PROJECT_STEPS so every
+// other step keeps its index (required-field rules, saved drafts and the edit
+// page all refer to steps by number). Its values keep their defaults
+// (round-robin on), so the create payload is unchanged. To bring the step
+// back, empty this set.
+const HIDDEN_STEPS = new Set<number>([5]);
+
+/** The next step to show from `from` in direction `dir`, skipping hidden steps. */
+function visibleStep(from: number, dir: 1 | -1): number {
+  let s = from;
+  while (HIDDEN_STEPS.has(s)) s += dir;
+  return s;
+}
+
+/** The step number shown to the user (1-based), not counting hidden steps. */
+function displayStepNumber(index: number): number {
+  let hiddenBefore = 0;
+  HIDDEN_STEPS.forEach((h) => { if (h < index) hiddenBefore += 1; });
+  return index + 1 - hiddenBefore;
+}
+
+/** How many steps the user sees. */
+const VISIBLE_STEP_COUNT = STEPS.length - HIDDEN_STEPS.size;
+
 // Per-step required-field validation: Continue validates the step you're on and
 // refuses to advance while something's missing, the step rail warns before
 // letting you jump *ahead* out of an incomplete step (jumping back is always
@@ -571,18 +596,19 @@ export default function AddNewProjectPage() {
     markValidated(step);
     if (missingOnStep(step).length > 0) return;
     setJumpWarning(null);
-    setStep((s) => Math.min(STEPS.length - 1, s + 1));
+    setStep((s) => Math.min(STEPS.length - 1, visibleStep(s + 1, 1)));
   }
 
   function goBack() {
     setJumpWarning(null);
-    setStep((s) => Math.max(0, s - 1));
+    setStep((s) => Math.max(0, visibleStep(s - 1, -1)));
   }
 
   // Step-rail navigation. Going back to an earlier (or the current) step is
   // free. Jumping *ahead* out of a step with missing required fields raises a
   // warning first rather than silently navigating away from it.
-  function goToStep(target: number) {
+  function goToStep(requested: number) {
+    const target = visibleStep(requested, 1);
     if (target <= step || missingOnStep(step).length === 0) {
       setJumpWarning(null);
       setStep(target);
@@ -703,7 +729,8 @@ export default function AddNewProjectPage() {
   }
 
   function applyDraft(d: WizardDraft) {
-    setStep(typeof d.step === "number" ? d.step : 0);
+    // A draft saved while on a now-hidden step resumes on the next visible one.
+    setStep(typeof d.step === "number" ? Math.min(STEPS.length - 1, visibleStep(d.step, 1)) : 0);
     setName(d.name ?? ""); setProjectType(d.projectType ?? ""); setTagline(d.tagline ?? "");
     setReraId(d.reraId ?? ""); setStatus(d.status ?? "active"); setLaunchDate(d.launchDate ?? "");
     setPossession(d.possession ?? ""); setConstructionStage(d.constructionStage ?? "Under construction");
@@ -1152,6 +1179,8 @@ export default function AddNewProjectPage() {
       >
         <div style={{ display: "flex", alignItems: "flex-start", minWidth: 840, position: "relative" }}>
           {STEPS.map((s, i) => {
+            // Intentionally hidden steps (see HIDDEN_STEPS) are not shown on the rail.
+            if (HIDDEN_STEPS.has(i)) return null;
             const status = stepStatus(i, step, requiredByStep);
             const isActive = step === i;
             const isDone = status === "complete";
@@ -1242,7 +1271,7 @@ export default function AddNewProjectPage() {
                     transition: "all 0.2s",
                   }}
                 >
-                  {isWarn ? <Icon name="alert" size={13} /> : isDone && !isActive ? <Icon name="check" size={13} /> : i + 1}
+                  {isWarn ? <Icon name="alert" size={13} /> : isDone && !isActive ? <Icon name="check" size={13} /> : displayStepNumber(i)}
                 </div>
                 {/* Label text */}
                 <div style={{ marginTop: 8 }}>
@@ -1761,7 +1790,7 @@ export default function AddNewProjectPage() {
             {/* STEP 2 — Inventory */}
             {step === 1 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 2 of 9</div><h2>Inventory &amp; configuration</h2><div className="sub">Which unit types this project offers and the overall inventory picture.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(1)} of {VISIBLE_STEP_COUNT}</div><h2>Inventory &amp; configuration</h2><div className="sub">Which unit types this project offers and the overall inventory picture.</div></div>
                 <div className="help mb-14">Project type: <b>{projectType || "Not selected"}</b></div>
                 <div className="q-sec">
                   <div className="lbl">{traits.configurations ? <><Icon name="home" size={15} /> Unit configurations (select all)</> : <><Icon name="home" size={15} /> Inventory</>}</div>
@@ -1820,7 +1849,7 @@ export default function AddNewProjectPage() {
             {/* STEP 3 — Pricing */}
             {step === 2 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 3 of 9</div><h2>Pricing &amp; payment</h2><div className="sub">How units are priced and the payment structure buyers will see.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(2)} of {VISIBLE_STEP_COUNT}</div><h2>Pricing &amp; payment</h2><div className="sub">How units are priced and the payment structure buyers will see.</div></div>
                 <div className="q-sec">
                   <div className="lbl"><Icon name="billing" size={15} /> Pricing</div>
                   <div className="grid g2">
@@ -1864,7 +1893,7 @@ export default function AddNewProjectPage() {
             {/* STEP 4 — Location */}
             {step === 3 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 4 of 9</div><h2>Location &amp; connectivity</h2><div className="sub">Where the project is and what surrounds it — powers maps and ad targeting.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(3)} of {VISIBLE_STEP_COUNT}</div><h2>Location &amp; connectivity</h2><div className="sub">Where the project is and what surrounds it — powers maps and ad targeting.</div></div>
                 <div className="q-sec">
                   <div className="lbl"><Icon name="pin" size={15} /> Address</div>
                   <div className={fieldClass("address")}><label>Full address <span className="req">*</span></label><textarea className="inp" rows={2} placeholder="Survey No. 214, SG Highway, Bopal, Ahmedabad, Gujarat 380058" value={address} onChange={(e) => setAddress(e.target.value)} />{invalid("address") && <div className="field-err">Full address is required.</div>}</div>
@@ -1894,7 +1923,7 @@ export default function AddNewProjectPage() {
             {/* STEP 5 — Amenities */}
             {step === 4 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 5 of 9</div><h2>Amenities &amp; specifications</h2><div className="sub">Lifestyle features and build quality — shown on the project page and brochures.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(4)} of {VISIBLE_STEP_COUNT}</div><h2>Amenities &amp; specifications</h2><div className="sub">Lifestyle features and build quality — shown on the project page and brochures.</div></div>
                 <div className="q-sec">
                   <div className="lbl"><Icon name="sparkles" size={15} /> Amenities (select all)</div>
                   <div className="field">
@@ -1926,7 +1955,7 @@ export default function AddNewProjectPage() {
             {/* STEP 6 — Marketing */}
             {step === 5 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 6 of 9</div><h2>Marketing &amp; lead sources</h2><div className="sub">Where leads come from and how they&apos;ll be worked — connect ads, AI calling and WhatsApp.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(5)} of {VISIBLE_STEP_COUNT}</div><h2>Marketing &amp; lead sources</h2><div className="sub">Where leads come from and how they&apos;ll be worked — connect ads, AI calling and WhatsApp.</div></div>
                 {/* Intentionally hidden: Ad sources is pure UI with no backing data collection
                     or integration behind it — nothing happens with these toggles today. */}
                 {/*
@@ -2052,7 +2081,7 @@ export default function AddNewProjectPage() {
             {/* STEP 7 — Team */}
             {step === 6 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 7 of 9</div><h2>Team &amp; access</h2><div className="sub">Who owns this project and which agents can work its leads.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(6)} of {VISIBLE_STEP_COUNT}</div><h2>Team &amp; access</h2><div className="sub">Who owns this project and which agents can work its leads.</div></div>
                 <div className="q-sec">
                   <div className="lbl"><Icon name="profile" size={15} /> Ownership</div>
                   <div>
@@ -2107,7 +2136,7 @@ export default function AddNewProjectPage() {
             {/* STEP 8 — Documents */}
             {step === 7 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 8 of 9</div><h2>Documents &amp; media</h2><div className="sub">Upload the assets that power the public page, brochures and AI knowledge base.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(7)} of {VISIBLE_STEP_COUNT}</div><h2>Documents &amp; media</h2><div className="sub">Upload the assets that power the public page, brochures and AI knowledge base.</div></div>
                 <div className="q-sec">
                   <div className="lbl"><Icon name="camera" size={15} /> Images</div>
                   <div className="grid g2">
@@ -2140,7 +2169,7 @@ export default function AddNewProjectPage() {
             {/* STEP 9 — Review */}
             {step === 8 && (
               <div className="wz-pane on">
-                <div className="q-h"><div className="st">Step 9 of 9</div><h2>Review &amp; launch</h2><div className="sub">Confirm the details below, then publish. You can edit everything later from the project page.</div></div>
+                <div className="q-h"><div className="st">Step {displayStepNumber(8)} of {VISIBLE_STEP_COUNT}</div><h2>Review &amp; launch</h2><div className="sub">Confirm the details below, then publish. You can edit everything later from the project page.</div></div>
                 <div className="rev">
                   <div className="rev-grid">
                     <div>
@@ -2177,7 +2206,10 @@ export default function AddNewProjectPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="q-sec"><div className="lbl"><Icon name="bell" size={15} /> Marketing</div>
+                      {/* Intentionally hidden: the Marketing summary box, along with the hidden
+                          "Marketing & leads" step (see HIDDEN_STEPS). To bring it back, uncomment
+                          this opening line, the Round-robin row and the closing </div> below. */}
+                      {/* <div className="q-sec"><div className="lbl"><Icon name="bell" size={15} /> Marketing</div> */}
                         {/* Intentionally hidden: ad-source settings are not implemented yet and may return later. */}
                         {/* <div className="sp"><span className="k">Sources</span><span className="v">{[metaAds && "Meta", googleAds && "Google", linkedinAds && "LinkedIn", portalAds && "Portals"].filter(Boolean).join(", ") || "—"}</span></div> */}
                         {/* Intentionally hidden: ad budget / CPL / lead-goal targets have no
@@ -2189,8 +2221,8 @@ export default function AddNewProjectPage() {
                         {/* <div className="sp"><span className="k">AI calling</span><span className="v"><span className={`badge ${aiCalling ? "b-green" : "b-gray"}`}>{aiCalling ? "On" : "Off"}</span></span></div> */}
                         {/* Intentionally hidden: the backing WhatsApp auto-welcome feature is not implemented yet and may return later. */}
                         {/* <div className="sp"><span className="k">WhatsApp welcome</span><span className="v"><span className={`badge ${whatsappAuto ? "b-green" : "b-gray"}`}>{whatsappAuto ? "On" : "Off"}</span></span></div> */}
-                        <div className="sp"><span className="k">Round-robin assignment</span><span className="v"><span className={`badge ${roundRobin ? "b-green" : "b-gray"}`}>{roundRobin ? "On" : "Off"}</span></span></div>
-                      </div>
+                        {/* <div className="sp"><span className="k">Round-robin assignment</span><span className="v"><span className={`badge ${roundRobin ? "b-green" : "b-gray"}`}>{roundRobin ? "On" : "Off"}</span></span></div> */}
+                      {/* </div> */}
                       {/* Intentionally hidden: template selection and live-landing-page
                           auto-publish are deferred from the wizard (see Step 1 and Step 6) —
                           nothing left here to summarize until that's set up from the
