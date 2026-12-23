@@ -71,6 +71,12 @@ const BUDGET_BANDS = [
   "₹2.5 Cr+",
 ];
 
+/**
+ * Intentionally hidden: the "Marketing & Lead Automation" card (round-robin
+ * status) is hidden for now — NOT removed. Set to true to show it again.
+ */
+const SHOW_MARKETING_WIDGET = false;
+
 function managerInitials(name: string | null | undefined): string {
   if (!name) return "—";
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -670,7 +676,8 @@ export default function OrgProjectOverviewPage() {
             </Reveal>
           ) : null}
 
-          {/* Marketing & Automation Widget */}
+          {/* Marketing & Automation Widget — intentionally hidden, see SHOW_MARKETING_WIDGET */}
+          {SHOW_MARKETING_WIDGET && (
           <Reveal delay={3}>
             <div className="card">
               <div className="card-h"><span className="t">Marketing &amp; Lead Automation</span></div>
@@ -701,6 +708,7 @@ export default function OrgProjectOverviewPage() {
               </div>
             </div>
           </Reveal>
+          )}
         </div>
 
         {/* Right Column / Side Widgets */}
