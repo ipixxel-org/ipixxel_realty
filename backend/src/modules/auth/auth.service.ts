@@ -98,8 +98,6 @@ export class AuthService {
     process.env.JWT_ACCESS_EXPIRES_IN?.trim() || '15m';
   private readonly refreshExpiresIn =
     process.env.JWT_REFRESH_EXPIRES_IN?.trim() || '30d';
-  private readonly emailVerifyAttempts = new Map<string, { count: number; lockedUntil: number }>();
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -1406,21 +1404,26 @@ export class AuthService {
   }
 
   async verifyEmail(email: string, code: string) {
-    const key = email.toLowerCase().trim();
-    const attempt = this.emailVerifyAttempts.get(key);
-    if (attempt && attempt.lockedUntil > Date.now()) {
-      const waitSec = Math.ceil((attempt.lockedUntil - Date.now()) / 1000);
-      throw new BadRequestException(
-        `Too many failed attempts. Please wait ${waitSec} seconds before retrying.`,
-      );
-    }
-
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
       throw new UnauthorizedException('Invalid or expired verification code');
     }
     if (user.emailVerifiedAt) {
       return { success: true, alreadyVerified: true, user: toSafeUser(user) };
+    }
+
+    // Check database-backed lockout (persists across server restarts/instances).
+    if (
+      user.emailVerificationLockedUntil &&
+      new Date(user.emailVerificationLockedUntil) > new Date()
+    ) {
+      const waitSec = Math.ceil(
+        (new Date(user.emailVerificationLockedUntil).getTime() - Date.now()) /
+          1000,
+      );
+      throw new BadRequestException(
+        `Too many failed attempts. Please wait ${waitSec} seconds before retrying.`,
+      );
     }
 
     const entry = await this.prisma.emailVerificationToken.findFirst({
@@ -1433,33 +1436,35 @@ export class AuthService {
       orderBy: { createdAt: 'desc' },
     });
     if (!entry) {
-      const cur = this.emailVerifyAttempts.get(key) || { count: 0, lockedUntil: 0 };
-      cur.count += 1;
-      if (cur.count >= 5) {
-        cur.lockedUntil = Date.now() + 15 * 60 * 1000;
-        this.emailVerifyAttempts.set(key, cur);
-        throw new BadRequestException(
-          'Too many failed verification attempts. Please wait 15 minutes before retrying.',
-        );
-      }
-      this.emailVerifyAttempts.set(key, cur);
+      const attempts = (user.emailVerificationAttempts ?? 0) + 1;
+      const lockedUntil =
+        attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          emailVerificationAttempts: attempts,
+          emailVerificationLockedUntil: lockedUntil,
+        },
+      });
       throw new UnauthorizedException('Invalid or expired verification code');
     }
 
-    this.emailVerifyAttempts.delete(key);
-
-    const updated = await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       await tx.emailVerificationToken.update({
         where: { id: entry.id },
         data: { usedAt: new Date() },
       });
-      return tx.user.update({
+      await tx.user.update({
         where: { id: user.id },
-        data: { emailVerifiedAt: new Date() },
+        data: {
+          emailVerifiedAt: new Date(),
+          emailVerificationAttempts: 0,
+          emailVerificationLockedUntil: null,
+        },
       });
     });
 
-    return { success: true, user: toSafeUser(updated) };
+    return { success: true, user: toSafeUser(user) };
   }
 
   async resendVerification(email: string) {

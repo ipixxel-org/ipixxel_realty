@@ -3,6 +3,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './database/prisma.module';
 import { StorageModule } from './common/storage/storage.module';
+import { RateLimitService } from './common/services/rate-limit.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { TeamModule } from './modules/team/team.module';
 import { AdminOrganisationsModule } from './modules/admin-organisations/admin-organisations.module';
@@ -114,6 +115,6 @@ import { McpModule } from './modules/mcp/mcp.module';
     McpModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, RateLimitService],
 })
 export class AppModule {}

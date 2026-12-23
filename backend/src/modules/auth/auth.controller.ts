@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
@@ -16,6 +16,32 @@ import { ResolveDraftDto } from './dto/resolve-draft.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
+import type { Response } from 'express';
+
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: IS_PROD,
+  sameSite: 'lax' as const,
+  path: '/',
+} as const;
+
+function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
+  res.cookie('access_token', accessToken, {
+    ...COOKIE_OPTIONS,
+    maxAge: 15 * 60 * 1000,
+  });
+  res.cookie('refresh_token', refreshToken, {
+    ...COOKIE_OPTIONS,
+    maxAge: 30 * 24 * 60 * 60 * 1000,
+  });
+}
+
+function clearAuthCookies(res: Response) {
+  res.clearCookie('access_token', { path: '/' });
+  res.clearCookie('refresh_token', { path: '/' });
+}
 
 @Controller('auth')
 export class AuthController {
@@ -124,20 +150,26 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Res() res: Response) {
+    const result = await this.authService.login(dto);
+    setAuthCookies(res, result.access_token, result.refresh_token);
+    return result;
   }
 
   @Post('refresh')
   @HttpCode(200)
-  refresh(@Body() dto: RefreshDto) {
-    return this.authService.refresh(dto.refresh_token);
+  async refresh(@Body() dto: RefreshDto, @Res() res: Response) {
+    const result = await this.authService.refresh(dto.refresh_token);
+    setAuthCookies(res, result.access_token, result.refresh_token);
+    return result;
   }
 
   @Post('logout')
   @HttpCode(200)
-  logout(@Body() dto: LogoutDto) {
-    return this.authService.logout(dto.refresh_token);
+  logout(@Body() dto: LogoutDto, @Res() res: Response) {
+    this.authService.logout(dto.refresh_token);
+    clearAuthCookies(res);
+    return { success: true };
   }
 
   @Post('verify-email')

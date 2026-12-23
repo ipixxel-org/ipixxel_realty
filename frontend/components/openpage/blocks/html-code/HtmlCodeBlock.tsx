@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
+import DOMPurify from "isomorphic-dompurify";
 import type { BlockConfig } from "../types";
 import { Code2 } from "lucide-react";
 
@@ -17,7 +18,9 @@ export function HtmlCodeBlock({ block }: { block: BlockConfig }) {
   useEffect(() => {
     if (!ref.current) return;
     const container = ref.current;
-    container.innerHTML = p.code || "";
+    // Sanitize HTML to prevent XSS before injecting into the DOM.
+    const cleanHtml = DOMPurify.sanitize(p.code || "");
+    container.innerHTML = cleanHtml;
 
     // In modern browsers, scripts inserted via innerHTML don't run.
     // Re-create script tags so embedded scripts work properly.

@@ -248,16 +248,13 @@ export class MarketingService implements OnModuleInit {
         ? row.google_ads_developer_token
         : (process.env.GOOGLE_ADS_DEVELOPER_TOKEN ?? '');
 
+    // Return only non-secret identifiers and configured flags.
+    // Secrets must never be transmitted to the frontend.
     return {
-      metaAppId,
-      metaAppSecret,
-      metaWebhookVerifyToken,
-      googleClientId,
-      googleClientSecret,
-      googleAdsClientId,
-      googleAdsClientSecret,
-      googleAdsDeveloperToken,
+      metaAppId: metaAppId || undefined,
       metaConfigured: Boolean(metaAppId && metaAppSecret),
+      googleClientId: googleClientId || undefined,
+      googleAdsClientId: googleAdsClientId || undefined,
       googleAuthConfigured: Boolean((googleClientId || googleAdsClientId) && (googleClientSecret || googleAdsClientSecret)),
       googleAdsConfigured: Boolean(googleAdsClientId && googleAdsClientSecret),
     };

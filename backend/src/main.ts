@@ -5,10 +5,22 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
-import { rateLimitMiddleware } from './common/middleware/rate-limit.middleware';
+import { RateLimitService } from './common/services/rate-limit.service';
+import { RateLimitMiddleware } from './common/middleware/rate-limit.middleware';
 import { join } from 'path';
 
 async function bootstrap() {
+  // Fail fast if JWT signing secret is missing or insecure.
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret || jwtSecret === 'replace-with-a-long-random-string' || jwtSecret.length < 32) {
+    throw new Error('JWT_SECRET must be set to a secure random value (at least 32 characters) before starting.');
+  }
+
+  // Fail fast if Super Admin bootstrap password is missing.
+  if (!process.env.SUPER_ADMIN_PASSWORD) {
+    throw new Error('SUPER_ADMIN_PASSWORD must be set before starting.');
+  }
+
   // Disable Nest's built-in body parser so we can capture rawBody for Meta
   // webhook HMAC verification, then re-enable JSON/urlencoded ourselves.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -24,18 +36,33 @@ async function bootstrap() {
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          connectSrc: ["'self'", 'https:', 'wss:'],
+          frameAncestors: ["'self'"],
+        },
+      },
       frameguard: { action: 'sameorigin' },
+      hsts: process.env.NODE_ENV === 'production'
+        ? { maxAge: 31536000, includeSubDomains: true, preload: true }
+        : { maxAge: 0 },
     }),
   );
   app.disable('x-powered-by');
 
-  // Allow iframe embedding strictly for public lead capture and preview forms
+  // Allow iframe embedding strictly for public lead capture and preview forms.
+  // frame-ancestors is restricted to verified customer domains only — never "*".
   app.use((req: Request, res: Response, next: () => void) => {
     const url = req.path || req.url || '';
     if (url.startsWith('/embed/') || url.startsWith('/live/') || url.startsWith('/public/forms/')) {
       res.removeHeader('X-Frame-Options');
-      res.setHeader('Content-Security-Policy', "frame-ancestors *");
+      const allowedAncestors = process.env.EMBED_FRAME_ANCESTORS || "'self'";
+      res.setHeader('Content-Security-Policy', `frame-ancestors ${allowedAncestors}`);
     }
     next();
   });
@@ -52,8 +79,9 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin, callback) => {
-      // Allow non-browser calls with no origin (mobile apps, server-to-server webhooks)
-      if (!origin) return callback(null, true);
+      // Require an Origin header for all browser-based requests.
+      // Null origin (curl, non-browser contexts) is not allowed for credentialed endpoints.
+      if (!origin) return callback(null, false);
       const isAllowed =
         allowedOrigins.includes(origin) ||
         /^https?:\/\/([a-z0-9-]+\.)*ipixxel\.org(:[0-9]+)?$/i.test(origin) ||
@@ -87,7 +115,11 @@ async function bootstrap() {
   app.use(json({ limit: '15mb', ...rawBodySaver }));
   app.use(urlencoded({ extended: true, limit: '15mb', ...rawBodySaver }));
 
-  app.use(rateLimitMiddleware);
+  // Distributed rate limiting via PostgreSQL-backed RateLimitService.
+  const rateLimitService = app.get(RateLimitService);
+  app.use((req, res, next) =>
+    new RateLimitMiddleware(rateLimitService).use(req, res, next),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({

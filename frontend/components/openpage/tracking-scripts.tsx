@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import DOMPurify from "isomorphic-dompurify";
 import type { SiteConfig } from "@/lib/openpage/types";
 
 const CONSENT_KEY = "prestate-consent";
@@ -20,7 +21,7 @@ function injectHtmlTag(container: HTMLElement, id: string, html: string) {
   const host = document.createElement("div");
   host.id = id;
   host.style.display = "none";
-  host.innerHTML = html;
+  host.innerHTML = DOMPurify.sanitize(html);
   host.querySelectorAll("script").forEach((old) => {
     const fresh = document.createElement("script");
     for (const attr of Array.from(old.attributes)) fresh.setAttribute(attr.name, attr.value);

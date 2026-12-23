@@ -103,11 +103,9 @@ function readStoredSession(): {
     return { accessToken: null, user: null };
   }
 
-  const accessToken = localStorage.getItem(STORAGE_KEYS.accessToken);
-  const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
   const rawUser = localStorage.getItem(STORAGE_KEYS.user);
 
-  if (!accessToken || !refreshToken || !rawUser) {
+  if (!rawUser) {
     return { accessToken: null, user: null };
   }
 
@@ -116,10 +114,8 @@ function readStoredSession(): {
     if (!parsed.role) {
       return { accessToken: null, user: null };
     }
-    return { accessToken, user: parsed };
+    return { accessToken: null, user: parsed };
   } catch {
-    localStorage.removeItem(STORAGE_KEYS.accessToken);
-    localStorage.removeItem(STORAGE_KEYS.refreshToken);
     localStorage.removeItem(STORAGE_KEYS.user);
     return { accessToken: null, user: null };
   }
@@ -136,28 +132,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     /* eslint-disable react-hooks/set-state-in-effect */
     const stored = readStoredSession();
     setUser(stored.user);
-    setAccessToken(stored.accessToken);
     setIsLoading(false);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   const persist = useCallback(
     (user: SessionUser, accessToken: string, refreshToken: string) => {
+      // Tokens are stored in HttpOnly cookies by the backend; only persist the user object.
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
-      localStorage.setItem(STORAGE_KEYS.accessToken, accessToken);
-      localStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
       setUser(user);
-      setAccessToken(accessToken);
+      // accessToken/refreshToken are not stored in JS-accessible storage.
     },
     [],
   );
 
   const clearSession = useCallback(() => {
     localStorage.removeItem(STORAGE_KEYS.user);
-    localStorage.removeItem(STORAGE_KEYS.accessToken);
-    localStorage.removeItem(STORAGE_KEYS.refreshToken);
     setUser(null);
-    setAccessToken(null);
+    // Tokens are cleared via HttpOnly cookie clearance on the backend logout endpoint.
   }, []);
 
   const toSessionUser = useCallback(
@@ -446,8 +438,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const currentUser = userRef.current;
     if (currentUser?.onboarding_step && currentUser.onboarding_step !== "completed") return null;
 
-    const token = accessToken ?? (typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.accessToken) : null);
-    if (!token || token.startsWith("mock-access-")) return null;
+    // Tokens are in HttpOnly cookies; apiFetch sends them automatically.
 
     const applyPermissions = (
       next: Permissions,
@@ -489,9 +480,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           permissions: Permissions;
           unrestricted?: boolean;
           roles?: { key: string; name: string }[];
-        }>("/admin/platform-roles/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        }>("/admin/platform-roles/me");
         if (meRes?.permissions) {
           return applyPermissions(meRes.permissions, {
             unrestricted: meRes.unrestricted,
@@ -509,9 +498,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         permissions: Permissions;
         role?: string | null;
         roleName?: string | null;
-      }>("/org/permissions/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      }>("/org/permissions/me");
       if (meRes?.permissions) {
         setUser((prev) => {
           if (!prev) return null;
@@ -548,10 +535,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // ignore
     }
     return null;
-  }, [accessToken]);
+  }, []);
 
   useEffect(() => {
-    if (!accessToken) return;
     void refreshPermissions();
 
     const onVisibilityChange = () => {
@@ -571,7 +557,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", onVisibilityChange);
       clearInterval(interval);
     };
-  }, [accessToken, refreshPermissions]);
+  }, [refreshPermissions]);
 
   const isOrgAdmin = useCallback((): boolean => {
     if (!user) return false;

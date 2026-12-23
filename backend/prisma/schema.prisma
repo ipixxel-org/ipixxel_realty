@@ -227,6 +227,8 @@ model User {
   mustChangePassword  Boolean    @default(false) @map("must_change_password")
   failedLoginAttempts Int        @default(0) @map("failed_login_attempts")
   lockedUntil         DateTime?  @map("locked_until")
+  emailVerificationAttempts Int  @default(0) @map("email_verification_attempts")
+  emailVerificationLockedUntil DateTime? @map("email_verification_locked_until")
   // Billing v2: paused because the organisation moved to a smaller plan
   // ("choose what stays"). Can't sign in; doesn't take a seat. Cleared when
   // the plan has room again.
@@ -748,6 +750,22 @@ model TeamChatPresence {
 
   @@index([orgId])
   @@map("team_chat_presence")
+  @@schema("access")
+}
+
+// Distributed rate-limit counters stored in PostgreSQL so they are shared
+// across all API instances behind a load balancer. Rows are short-lived
+// (TTL = rate-limit window) and cleaned up by a periodic prune job.
+model RateLimit {
+  id        String   @id @default(uuid())
+  key       String   @map("key")        // e.g. "ip:route"
+  count     Int      @default(1) @map("count")
+  resetAt   DateTime @map("reset_at")   // window expiry
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([key])
+  @@index([resetAt])
+  @@map("rate_limits")
   @@schema("access")
 }
 

@@ -151,13 +151,9 @@ function readTokens(): {
   accessToken: string | null;
   refreshToken: string | null;
 } {
-  if (typeof window === "undefined") {
-    return { accessToken: null, refreshToken: null };
-  }
-  return {
-    accessToken: localStorage.getItem(ACCESS_TOKEN_KEY),
-    refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY),
-  };
+  // Tokens are stored in HttpOnly cookies and are not readable from JavaScript.
+  // The browser sends them automatically with same-origin requests.
+  return { accessToken: null, refreshToken: null };
 }
 
 /** The stored access token (the Team Chat socket sends it in its handshake). */
@@ -176,19 +172,16 @@ async function tryRefresh(): Promise<boolean> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    const { refreshToken } = readTokens();
-    if (!refreshToken || refreshToken.startsWith("mock-")) return false;
-
+    // Refresh token is in an HttpOnly cookie; the browser sends it automatically.
+    // Do not read or send it from JavaScript.
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        credentials: "include",
       });
       if (!res.ok) return false;
-      const tokens = (await res.json()) as AuthTokens;
-      localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
-      localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
+      // New tokens are set via Set-Cookie header by the server; nothing to store in JS.
       return true;
     } catch {
       return false;
@@ -204,8 +197,7 @@ async function tryRefresh(): Promise<boolean> {
 
 function clearSession() {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  // Tokens are in HttpOnly cookies; clear them via the logout endpoint instead.
   localStorage.removeItem(USER_KEY);
 }
 
@@ -266,16 +258,18 @@ export async function apiFetch<T>(
   options: RequestInit = {},
   retried = false,
 ): Promise<T> {
-  const { accessToken } = readTokens();
+  // Tokens are in HttpOnly cookies; the browser sends them automatically.
+  // Do not add an Authorization header from JavaScript.
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string> | undefined),
   };
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
-  }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
 
   const skipRefresh =
     path === "/auth/login" ||
