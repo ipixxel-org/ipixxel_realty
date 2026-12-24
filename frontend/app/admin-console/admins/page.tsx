@@ -273,16 +273,14 @@ export default function SuperAdminAdminsPage() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <div
+                className="tint-accent"
                 style={{
                   width: 52,
                   height: 52,
                   borderRadius: 14,
-                  background: "linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%)",
-                  border: "1px solid #c7d2fe",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#4f46e5",
                   flexShrink: 0,
                 }}
               >
@@ -290,10 +288,10 @@ export default function SuperAdminAdminsPage() {
               </div>
               <div>
                 <div
+                  className="text-accent"
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    color: "#059669",
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
                     marginBottom: 2,
@@ -340,15 +338,14 @@ export default function SuperAdminAdminsPage() {
               }}
             >
               <div
+                className="tint-accent"
                 style={{
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: "#e0f2fe",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#0284c7",
                 }}
               >
                 <Icon name="users" size={22} />
@@ -358,7 +355,7 @@ export default function SuperAdminAdminsPage() {
                 <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", lineHeight: 1.2 }}>
                   {members.length}
                 </div>
-                <div style={{ fontSize: 11.5, color: "#10b981", fontWeight: 600, marginTop: 2 }}>
+                <div className="text-accent" style={{ fontSize: 11.5, fontWeight: 600, marginTop: 2 }}>
                   ↑ 0 from last month
                 </div>
               </div>
@@ -367,27 +364,25 @@ export default function SuperAdminAdminsPage() {
 
           {/* Info Banner */}
           <div
+            className="note-accent"
             style={{
               display: "flex",
               alignItems: "center",
               gap: 12,
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
               borderRadius: 12,
               padding: "12px 18px",
               marginBottom: 20,
               fontSize: 13.5,
-              color: "#166534",
             }}
           >
-            <div style={{ color: "#16a34a", display: "flex", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center" }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
             </div>
             <div>
-              Create a <strong style={{ color: "#15803d" }}>role</strong> (console permissions), then <strong style={{ color: "#15803d" }}>create a user</strong> and assign that role. Organisation CRM/project permissions stay under <strong style={{ color: "#15803d" }}>Organisation roles</strong>.
+              Create a <strong>role</strong> (console permissions), then <strong>create a user</strong> and assign that role. Organisation CRM/project permissions stay under <strong>Organisation roles</strong>.
             </div>
           </div>
 
@@ -550,7 +545,7 @@ export default function SuperAdminAdminsPage() {
         <div style={{ background: "#ffffff", border: "1px solid #eef2f6", borderRadius: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.02)", overflow: "hidden" }}>
           <div style={{ padding: "18px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #f1f5f9", flexWrap: "wrap", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: "#e0e7ff", display: "flex", alignItems: "center", justifyContent: "center", color: "#4f46e5" }}>
+              <div className="tint-accent" style={{ width: 32, height: 32, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Icon name="users" size={16} />
               </div>
               <span style={{ fontSize: 16, fontWeight: 700, color: "#0f172a" }}>Platform Team Members</span>

@@ -223,16 +223,14 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
               <button
                 type="button"
                 onClick={() => handleOrgChange("")}
+                className={`tab-primary${!selectedOrgId ? " on" : ""}`}
                 style={{
                   padding: "6px 14px",
                   borderRadius: 8,
                   fontSize: 12,
                   fontWeight: 700,
                   border: "none",
-                  background: !selectedOrgId ? "#0f1424" : "transparent",
-                  color: !selectedOrgId ? "#fff" : "#64748b",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
+                  background: !selectedOrgId ? undefined : "transparent",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
@@ -248,16 +246,14 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
                     handleOrgChange(organisations[0].id);
                   }
                 }}
+                className={`tab-primary${selectedOrgId ? " on" : ""}`}
                 style={{
                   padding: "6px 14px",
                   borderRadius: 8,
                   fontSize: 12,
                   fontWeight: 700,
                   border: "none",
-                  background: selectedOrgId ? "#0f1424" : "transparent",
-                  color: selectedOrgId ? "#fff" : "#64748b",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
+                  background: selectedOrgId ? undefined : "transparent",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,

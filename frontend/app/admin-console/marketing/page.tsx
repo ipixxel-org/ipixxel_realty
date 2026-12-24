@@ -476,7 +476,8 @@ export default function SuperAdminMarketingPage() {
         </div>
 
         <Link
-          className="mkt-admin-attribution-link"
+          className="btn btn-primary btn-sm btn-accent-fill"
+          style={{ marginBottom: 6 }}
           href="/admin-console/attribution"
           title="Configure Lead Center column mapping and UTM labels"
         >
@@ -572,7 +573,7 @@ export default function SuperAdminMarketingPage() {
               {/* Optional Add Platform */}
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="btn btn-primary btn-sm btn-accent-fill"
                 onClick={() => {
                   setShowAdd(true);
                   setOkMsg(null);
@@ -668,7 +669,7 @@ export default function SuperAdminMarketingPage() {
                             {metaInfo?.configTab && (
                               <button
                                 type="button"
-                                className="btn btn-secondary btn-sm"
+                                className="btn btn-secondary btn-sm btn-accent-line"
                                 onClick={() => setTab(metaInfo.configTab)}
                               >
                                 <Icon name="key" size={12} /> Credentials
@@ -900,7 +901,7 @@ export default function SuperAdminMarketingPage() {
                 </div>
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  className="btn btn-primary btn-sm btn-accent-fill"
                   disabled={savingCreds}
                   onClick={() => void handleSaveCredentials()}
                 >
@@ -1181,7 +1182,7 @@ export default function SuperAdminMarketingPage() {
 
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="btn btn-secondary btn-sm btn-accent-line"
                 onClick={() => void reloadLogs()}
                 disabled={logsLoading}
               >
@@ -1433,7 +1434,7 @@ export default function SuperAdminMarketingPage() {
                 <div style={{ marginTop: "auto", paddingTop: 12 }}>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm btn-accent-line"
                     onClick={() => setTab("meta")}
                   >
                     View Webhook &amp; Callback URLs →
@@ -1586,7 +1587,7 @@ export default function SuperAdminMarketingPage() {
                 <div style={{ marginTop: "auto", paddingTop: 12 }}>
                   <Link
                     href="/admin-console/attribution"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-secondary btn-sm btn-accent-line"
                   >
                     <Icon name="target" size={13} /> GCLID &amp; UTM Tracking Rules →
                   </Link>
@@ -1619,7 +1620,7 @@ export default function SuperAdminMarketingPage() {
                 )}
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-accent-fill"
                   disabled={savingCreds}
                   onClick={() => void handleSaveCredentials()}
                 >
@@ -1663,7 +1664,7 @@ export default function SuperAdminMarketingPage() {
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-accent-fill"
               disabled={Boolean(savingId) || !editDraft.name.trim()}
               onClick={() => void saveEdit()}
             >
@@ -1726,7 +1727,7 @@ export default function SuperAdminMarketingPage() {
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-accent-fill"
               disabled={adding || !draft.key.trim() || !draft.name.trim()}
               onClick={() => void addPlatform()}
             >

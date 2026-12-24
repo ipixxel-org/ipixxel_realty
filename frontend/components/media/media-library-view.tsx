@@ -41,6 +41,7 @@ import {
   updateAdminMedia,
   updateOrgMedia,
 } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import type { MediaFileItem, MediaStatsResponse } from "@/lib/types";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal } from "@/components/ui/modal";
@@ -52,6 +53,10 @@ interface MediaLibraryViewProps {
 
 export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
   const { toast: addToast } = useToast();
+  const { hasPermission } = useAuth();
+  // Console uploads need the same permission the API checks for POST /admin/media
+  // (it maps to Templates > Add). The org portal is unchanged.
+  const canUpload = mode === "org" || hasPermission("admin_templates", "add");
   const [items, setItems] = useState<MediaFileItem[]>([]);
   const [stats, setStats] = useState<MediaStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -439,7 +444,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               </button>
             )}
 
-            {mode === "org" && (
+            {canUpload && (
               <button
                 type="button"
                 onClick={() => setShowUploadModal(true)}
@@ -834,7 +839,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               : "Upload your first file to your Media Library"}
           </p>
 
-          {mode === "org" && (
+          {canUpload && (
             <button
               type="button"
               onClick={() => setShowUploadModal(true)}

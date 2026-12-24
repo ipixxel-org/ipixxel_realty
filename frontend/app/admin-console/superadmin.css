@@ -11032,3 +11032,95 @@
   --brand-050: color-mix(in srgb, var(--ds-accent-900) 8%, white);
   --brand-100: color-mix(in srgb, var(--ds-accent-900) 20%, white);
 }
+
+/* Tab switch in the primary colour: wrap <Seg> in .seg-primary, or add it to a plain .seg */
+.superadmin .seg-primary .seg span,
+.superadmin .seg.seg-primary span {
+  color: var(--ds-primary-900);
+}
+
+.superadmin .seg-primary .seg span.on,
+.superadmin .seg.seg-primary span.on {
+  background: var(--ds-primary-900);
+  color: var(--ds-white);
+}
+
+/* Filter tab button in the primary colour; add .on when active */
+.superadmin .tab-primary {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: var(--ds-white);
+  color: var(--ds-primary-900);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.superadmin .tab-primary.on {
+  background: var(--ds-primary-900);
+  border-color: var(--ds-primary-900);
+  color: var(--ds-white);
+}
+
+/* Light primary background with a primary icon / text */
+.superadmin .tint-primary,
+.superadmin .filter-primary.on {
+  background: color-mix(in srgb, var(--ds-primary-900) 10%, white);
+  color: var(--ds-primary-900);
+}
+
+.superadmin .filter-primary {
+  border: 1px solid #e2e8f0;
+  background: var(--ds-white);
+  color: var(--ds-primary-900);
+}
+
+.superadmin .filter-primary.on {
+  border-color: var(--ds-primary-900);
+}
+
+/* #6C5CE7 text, icon boxes and info notes */
+.superadmin .text-accent {
+  color: var(--ds-accent-900);
+}
+
+.superadmin .tint-accent {
+  background: color-mix(in srgb, var(--ds-accent-900) 12%, white);
+  color: var(--ds-accent-900);
+}
+
+.superadmin .note-accent {
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--ds-accent-900) 28%, white);
+  color: var(--ds-accent-900);
+}
+
+/* Marketing Platforms section tabs in the primary colour */
+.superadmin .mkt-admin-tab {
+  border-radius: 10px;
+  /* keep the rounded bottom corners clear of the divider line */
+  margin-bottom: 6px;
+}
+
+.superadmin .mkt-admin-tab,
+.superadmin .mkt-admin-tab:hover {
+  color: var(--ds-primary-900);
+}
+
+.superadmin .mkt-admin-tab.on,
+.superadmin .mkt-admin-tab.on:hover {
+  background: var(--ds-primary-900);
+  border-bottom-color: var(--ds-primary-900);
+  color: var(--ds-white);
+}
+
+.superadmin .mkt-admin-tab-chip {
+  color: var(--ds-primary-900);
+}
+
+.superadmin .mkt-admin-tab.on .mkt-admin-tab-chip {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--ds-white);
+}

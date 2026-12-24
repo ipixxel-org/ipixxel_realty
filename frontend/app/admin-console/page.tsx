@@ -250,19 +250,8 @@ export default function SuperAdminDashboardPage() {
 
           <Link
             href="/admin-console/organisations"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 16px",
-              borderRadius: 10,
-              background: "#0f1424",
-              color: "#fff",
-              fontSize: 13,
-              fontWeight: 600,
-              textDecoration: "none",
-              boxShadow: "0 2px 8px rgba(21, 27, 46, 0.25)",
-            }}
+            className="btn btn-primary btn-accent-fill"
+            style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
           >
             <Icon name="building" size={14} /> Manage Orgs
           </Link>
@@ -560,11 +549,13 @@ export default function SuperAdminDashboardPage() {
                 Monthly recurring subscription revenue and total billing volume
               </p>
             </div>
-            <Seg
-              options={["MRR", "Total"]}
-              defaultIndex={revenueMetric === "MRR" ? 0 : 1}
-              onChange={(idx) => setRevenueMetric(idx === 0 ? "MRR" : "Total")}
-            />
+            <span className="seg-primary">
+              <Seg
+                options={["MRR", "Total"]}
+                defaultIndex={revenueMetric === "MRR" ? 0 : 1}
+                onChange={(idx) => setRevenueMetric(idx === 0 ? "MRR" : "Total")}
+              />
+            </span>
           </div>
 
           {loading && revenueTimeline.length === 0 ? (

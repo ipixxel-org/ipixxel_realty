@@ -195,7 +195,7 @@ export default function AdminLeadDetailPage() {
       <div className="card">
         <div className="card-b">
           <p className="muted">Lead not found.</p>
-          <Link href="/admin-console/leads" className="btn btn-ghost btn-sm">
+          <Link href="/admin-console/leads" className="btn btn-ghost btn-sm btn-accent-line">
             Back to Leads
           </Link>
         </div>
@@ -265,16 +265,16 @@ export default function AdminLeadDetailPage() {
               <Icon name="sparkles" size={14} /> Convert to Organisation
             </button>
           ) : null}
-          <Link href="/admin-console/leads" className="btn btn-ghost btn-sm">
+          <Link href="/admin-console/leads" className="btn btn-ghost btn-sm btn-accent-line">
             Back to Leads
           </Link>
           {phone ? (
-            <a href={`tel:${phone}`} className="btn btn-primary btn-sm">
+            <a href={`tel:${phone}`} className="btn btn-primary btn-sm btn-accent-fill">
               <Icon name="phone" size={14} /> Call
             </a>
           ) : null}
           {email ? (
-            <a href={`mailto:${email}`} className="btn btn-ghost btn-sm">
+            <a href={`mailto:${email}`} className="btn btn-ghost btn-sm btn-accent-line">
               <Icon name="mail" size={14} /> Email
             </a>
           ) : null}
@@ -609,7 +609,7 @@ export default function AdminLeadDetailPage() {
                 {/* 4. Single Unified Action Button */}
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-accent-fill"
                   style={{ width: "100%", height: 40, marginTop: 4, fontWeight: 700 }}
                   disabled={saving || (isConverted && !remark.trim())}
                   onClick={() => void saveCombinedLead()}

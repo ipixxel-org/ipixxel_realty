@@ -219,7 +219,7 @@ export default function AdminSupportPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="seg">
+          <div className="seg seg-primary">
             {STATUS_TABS.map((tab, i) => (
               <span key={tab.label} className={statusTab === i ? "on" : ""} onClick={() => setStatusTab(i)}>
                 {tab.label}

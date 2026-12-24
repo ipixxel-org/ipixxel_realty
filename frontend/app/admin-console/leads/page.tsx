@@ -455,7 +455,7 @@ export default function AdminLeadsPage() {
                             ) : null}
                             <Link
                               href={`/admin-console/leads/${lead.id}`}
-                              className="btn btn-ghost btn-sm"
+                              className="btn btn-ghost btn-sm btn-accent-line"
                             >
                               Manage
                             </Link>

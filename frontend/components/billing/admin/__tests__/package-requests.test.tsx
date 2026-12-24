@@ -113,7 +113,9 @@ describe("Subscriptions page: Package Requests", { timeout: 30_000 }, () => {
     await renderPage("/admin-console/subscriptions?tab=package-requests&status=all");
     expect(screen.getByRole("heading", { name: "Package Change Requests" })).toBeInTheDocument();
     expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined, page: 1 }));
-    expect(screen.getByRole("button", { name: "All" })).toHaveStyle({ color: "#fff" });
+    // The selected filter is marked by the "on" class (colours live in superadmin.css).
+    expect(screen.getByRole("button", { name: "All" })).toHaveClass("tab-primary", "on");
+    for (const name of ["Pending", "Approved", "Rejected"]) expect(screen.getByRole("button", { name })).not.toHaveClass("on");
   });
 
   it("rows have Open (to the org page's Package requests section) and no inline Approve / Reject", async () => {

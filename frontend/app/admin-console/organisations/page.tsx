@@ -448,16 +448,14 @@ export default function SuperAdminOrganisationsPage() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <div
+            className="tint-primary"
             style={{
               width: 52,
               height: 52,
               borderRadius: 14,
-              background: "linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%)",
-              border: "1px solid #c7d2fe",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#4f46e5",
               flexShrink: 0,
             }}
           >
@@ -584,17 +582,7 @@ export default function SuperAdminOrganisationsPage() {
               <button
                 key={p.value}
                 type="button"
-                style={{
-                  padding: "8px 16px",
-                  borderRadius: 10,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  border: active ? "1px solid #2563eb" : "1px solid #e2e8f0",
-                  background: active ? "#2563eb" : "#ffffff",
-                  color: active ? "#ffffff" : "#475569",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
+                className={`tab-primary${active ? " on" : ""}`}
                 onClick={() => {
                   setStatusFilter(p.value);
                   setPage(1);
@@ -606,17 +594,7 @@ export default function SuperAdminOrganisationsPage() {
           })}
           <button
             type="button"
-            style={{
-              padding: "8px 16px",
-              borderRadius: 10,
-              fontSize: 13,
-              fontWeight: 600,
-              border: isPendingSignupsView ? "1px solid #2563eb" : "1px solid #e2e8f0",
-              background: isPendingSignupsView ? "#2563eb" : "#ffffff",
-              color: isPendingSignupsView ? "#ffffff" : "#475569",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
+            className={`tab-primary${isPendingSignupsView ? " on" : ""}`}
             onClick={() => {
               setStatusFilter(PENDING_SIGNUPS_FILTER);
               setPage(1);
@@ -656,13 +634,11 @@ export default function SuperAdminOrganisationsPage() {
                 onClick={() => setRoleMenuOpen((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={roleMenuOpen}
+                className={`filter-primary${industryFilter ? " on" : ""}`}
                 style={{
                   height: 38,
                   padding: "0 12px",
                   borderRadius: 10,
-                  border: industryFilter ? "1px solid #2563eb" : "1px solid #e2e8f0",
-                  background: industryFilter ? "#eff6ff" : "#ffffff",
-                  color: industryFilter ? "#2563eb" : "#64748b",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -719,8 +695,8 @@ export default function SuperAdminOrganisationsPage() {
                             padding: "8px 10px",
                             border: 0,
                             borderRadius: 8,
-                            background: selected ? "#eff6ff" : "transparent",
-                            color: selected ? "#2563eb" : "#334155",
+                            background: selected ? "color-mix(in srgb, var(--ds-primary-900) 10%, white)" : "transparent",
+                            color: selected ? "var(--ds-primary-900)" : "#334155",
                             fontSize: 13,
                             fontWeight: selected ? 700 : 500,
                             cursor: "pointer",
@@ -852,7 +828,7 @@ export default function SuperAdminOrganisationsPage() {
           <div style={{ background: "#ffffff", border: "1px solid #eef2f6", borderRadius: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.02)", overflow: "hidden" }}>
             <div style={{ padding: "18px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #f1f5f9" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "#e0e7ff", display: "flex", alignItems: "center", justifyContent: "center", color: "#4f46e5" }}>
+                <div className="tint-primary" style={{ width: 32, height: 32, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Icon name="building" size={16} />
                 </div>
                 <span style={{ fontSize: 16, fontWeight: 700, color: "#0f172a" }}>Organisation Catalogue</span>
@@ -992,9 +968,9 @@ export default function SuperAdminOrganisationsPage() {
                                 borderRadius: 8,
                                 fontSize: 12,
                                 fontWeight: 600,
-                                background: "#eff6ff",
-                                color: "#2563eb",
-                                border: "1px solid #dbeafe",
+                                background: "color-mix(in srgb, var(--ds-primary-900) 10%, white)",
+                                color: "var(--ds-primary-900)",
+                                border: "1px solid color-mix(in srgb, var(--ds-primary-900) 20%, white)",
                               }}
                             >
                               {o.plan?.name || "Basic"}
