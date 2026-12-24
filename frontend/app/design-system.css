@@ -20,6 +20,10 @@
 
   /* Accent (purple) */
   --ds-accent-900: #6c5ce7;
+
+  /* Panel sidebar */
+  --ds-sidebar-bg: #0b1f33;
+  --ds-sidebar-active-shadow: #112752;
   --ds-accent-800: #897dec;
   --ds-accent-700: #a79df1;
   --ds-accent-600: #c4bef5;

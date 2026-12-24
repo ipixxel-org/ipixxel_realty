@@ -31,13 +31,13 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #059669;
+  background: var(--ds-accent-900);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ds-accent-900) 20%, transparent);
 }
 
 .org .tch-header-content {
@@ -52,7 +52,7 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 800;
-  color: #059669;
+  color: var(--ds-accent-900);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -104,7 +104,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #059669;
+  background: var(--ds-accent-900);
   border: none;
   border-radius: 10px;
   padding: 9px 20px;
@@ -112,14 +112,14 @@
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ds-accent-900) 25%, transparent);
   transition: all 0.15s;
 }
 
 .org .tch-btn-channel:hover {
-  background: #047857;
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ds-accent-900) 35%, transparent);
 }
 
 /* 2-Column Chat Shell (conversation list + thread) */
@@ -180,7 +180,7 @@
 }
 
 .org .tch-search-input-box:focus-within {
-  border-color: #059669;
+  border-color: var(--ds-accent-900);
 }
 
 .org .tch-search-input-box input {
@@ -236,7 +236,7 @@
 }
 
 .org .tch-sec-plus {
-  color: #059669;
+  color: var(--ds-accent-900);
   cursor: pointer;
   font-size: 16px;
   font-weight: 700;
@@ -268,8 +268,8 @@
 }
 
 .org .tch-channel-btn.active {
-  background: #f0fdf4;
-  color: #059669;
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  color: var(--ds-accent-900);
   font-weight: 700;
 }
 
@@ -286,7 +286,7 @@
 }
 
 .org .tch-channel-btn.active .tch-hash {
-  color: #059669;
+  color: var(--ds-accent-900);
 }
 
 .org .tch-badge-count {
@@ -301,8 +301,8 @@
 }
 
 .org .tch-channel-btn.active .tch-badge-count {
-  background: #dcfce7;
-  color: #16a34a;
+  background: color-mix(in srgb, var(--ds-accent-900) 16%, white);
+  color: var(--ds-accent-900);
 }
 
 .org .tch-dm-btn {
@@ -327,8 +327,8 @@
 }
 
 .org .tch-dm-btn.active {
-  background: #eff6ff;
-  color: #2563eb;
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  color: var(--ds-accent-900);
   font-weight: 700;
 }
 
@@ -573,8 +573,8 @@
 }
 
 .org .tch-lead-card:hover {
-  border-color: #059669;
-  background: #f0fdf4;
+  border-color: var(--ds-accent-900);
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
 }
 
 .org .tch-lead-card-left {
@@ -587,8 +587,8 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #dcfce7;
-  color: #16a34a;
+  background: color-mix(in srgb, var(--ds-accent-900) 16%, white);
+  color: var(--ds-accent-900);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -670,7 +670,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #059669;
+  background: var(--ds-accent-900);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -682,7 +682,7 @@
 }
 
 .org .tch-composer-send:hover {
-  background: #047857;
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
 }
 
 /* ============================================================
@@ -781,11 +781,11 @@
   font-size: 11px;
   font-style: italic;
   font-weight: 500;
-  color: #059669;
+  color: var(--ds-accent-900);
   flex-shrink: 0;
 }
 .org .tch-badge-count.is-unread {
-  background: #059669;
+  background: var(--ds-accent-900);
   color: #ffffff;
 }
 .org .tch-dm-btn:disabled {
@@ -864,7 +864,7 @@
   display: none;
 }
 .org .tch-icon-action.is-on {
-  color: #059669;
+  color: var(--ds-accent-900);
 }
 .org .tch-menu-wrap {
   position: relative;
@@ -1009,7 +1009,7 @@
   flex-direction: column;
   max-width: 420px;
   padding: 4px 10px;
-  border-left: 3px solid #059669;
+  border-left: 3px solid var(--ds-accent-900);
   background: #f9fafb;
   border-radius: 6px;
   font-size: 12px;
@@ -1080,9 +1080,9 @@
   font-family: inherit;
 }
 .org .tch-reaction-pill.is-me {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #047857;
+  background: color-mix(in srgb, var(--ds-accent-900) 10%, white);
+  border-color: color-mix(in srgb, var(--ds-accent-900) 45%, white);
+  color: color-mix(in srgb, var(--ds-accent-900) 85%, black);
 }
 .org .tch-msg-tools {
   position: absolute;
@@ -1131,7 +1131,7 @@
   padding: 0 20px 6px;
   font-size: 12px;
   font-style: italic;
-  color: #059669;
+  color: var(--ds-accent-900);
 }
 .org .tch-typing-dots {
   display: inline-flex;
@@ -1141,7 +1141,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #059669;
+  background: var(--ds-accent-900);
   animation: tch-blink 1.2s infinite ease-in-out;
 }
 .org .tch-typing-dots i:nth-child(2) {
@@ -1185,7 +1185,7 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #059669;
+  background: var(--ds-accent-900);
   color: #ffffff;
   font-size: 10.5px;
   font-weight: 700;
@@ -1216,7 +1216,7 @@
   opacity: 0.5;
 }
 .org .tch-composer-send:disabled {
-  background: #a7d7c5;
+  background: color-mix(in srgb, var(--ds-accent-900) 45%, white);
   cursor: default;
 }
 .org .tch-composer > button {
@@ -1349,8 +1349,8 @@
   font-weight: 700;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #16a34a;
+  background: color-mix(in srgb, var(--ds-accent-900) 16%, white);
+  color: var(--ds-accent-900);
 }
 
 /* Buttons used in panels and dialogs */
@@ -1376,12 +1376,12 @@
   cursor: default;
 }
 .org .tch-btn.is-primary {
-  background: #059669;
-  border-color: #059669;
+  background: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
   color: #ffffff;
 }
 .org .tch-btn.is-primary:hover:not(:disabled) {
-  background: #047857;
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
 }
 .org .tch-btn.is-danger {
   background: #dc2626;
@@ -1391,7 +1391,7 @@
 .org .tch-btn.is-link {
   border: none;
   background: none;
-  color: #059669;
+  color: var(--ds-accent-900);
   padding: 4px 0;
 }
 
@@ -1450,9 +1450,9 @@
   gap: 4px;
   padding: 3px 6px 3px 10px;
   border-radius: 999px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #047857;
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--ds-accent-900) 30%, white);
+  color: color-mix(in srgb, var(--ds-accent-900) 85%, black);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -1539,7 +1539,7 @@
   background: #f9fafb;
 }
 .org .tch-field input:focus {
-  border-color: #059669;
+  border-color: var(--ds-accent-900);
 }
 .org .tch-form-error {
   margin: 0;
@@ -1662,8 +1662,8 @@
   border-radius: 14px;
 }
 .org .tch-msg-row.is-mine .tch-bubble {
-  background: #ecfdf5;
-  border-color: #bbf7d0;
+  background: color-mix(in srgb, var(--ds-accent-900) 10%, white);
+  border-color: color-mix(in srgb, var(--ds-accent-900) 30%, white);
   border-radius: 14px 4px 14px 14px;
 }
 .org .tch-msg-row.is-mine.is-grouped .tch-bubble {
@@ -1709,7 +1709,7 @@
   transition: border-color 0.15s;
 }
 .org .tch-picker-input:focus-within {
-  border-color: #059669;
+  border-color: var(--ds-accent-900);
   background: #ffffff;
 }
 .org .tch-picker-input input {
@@ -1781,7 +1781,7 @@
   justify-content: center;
   gap: 3px;
   padding: 6px;
-  color: #059669;
+  color: var(--ds-accent-900);
   text-align: center;
 }
 .org .tch-tray-file span {
@@ -1824,7 +1824,7 @@
 .org .tch-tray-progress span {
   display: block;
   height: 100%;
-  background: #059669;
+  background: var(--ds-accent-900);
   transition: width 0.15s;
 }
 .org .tch-tray-remove {
@@ -1885,9 +1885,9 @@
   color: #6b7280;
 }
 .org .tch-emoji-pop .EmojiPickerReact {
-  --epr-highlight-color: #059669;
-  --epr-hover-bg-color: #f0fdf4;
-  --epr-focus-bg-color: #ecfdf5;
+  --epr-highlight-color: var(--ds-accent-900);
+  --epr-hover-bg-color: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  --epr-focus-bg-color: color-mix(in srgb, var(--ds-accent-900) 10%, white);
   --epr-search-input-bg-color: #f9fafb;
   --epr-category-label-bg-color: rgba(255, 255, 255, 0.95);
   font-family: inherit;
@@ -1898,10 +1898,10 @@
   position: absolute;
   inset: 8px;
   z-index: 25;
-  border: 2px dashed #059669;
+  border: 2px dashed var(--ds-accent-900);
   border-radius: 14px;
-  background: rgba(240, 253, 244, 0.92);
-  color: #047857;
+  background: rgba(244, 242, 253, 0.92);
+  color: color-mix(in srgb, var(--ds-accent-900) 85%, black);
   font-size: 14px;
   font-weight: 700;
   display: flex;
@@ -2063,8 +2063,8 @@
 
 /* Mentions inside a message */
 .org .tch-msg-text .tch-mention.is-me {
-  background: #ecfdf5;
-  color: #047857;
+  background: color-mix(in srgb, var(--ds-accent-900) 10%, white);
+  color: color-mix(in srgb, var(--ds-accent-900) 85%, black);
   border-radius: 4px;
   padding: 0 2px;
 }
@@ -2073,7 +2073,7 @@
 .org .tch-msg-pinned {
   font-size: 11.5px;
   font-weight: 600;
-  color: #059669;
+  color: var(--ds-accent-900);
 }
 .org button.tch-quote-link {
   border-top: none;
@@ -2117,7 +2117,7 @@
   background: #d1d5db;
 }
 .org .tch-pinbar-steps i.is-on {
-  background: #059669;
+  background: var(--ds-accent-900);
 }
 .org .tch-pinbar-main {
   display: flex;
@@ -2133,7 +2133,7 @@
   cursor: pointer;
 }
 .org .tch-pinbar-icon {
-  color: #059669;
+  color: var(--ds-accent-900);
   flex-shrink: 0;
 }
 .org .tch-pinbar-text {
@@ -2143,7 +2143,7 @@
   font-size: 12px;
 }
 .org .tch-pinbar-text strong {
-  color: #059669;
+  color: var(--ds-accent-900);
   font-weight: 600;
 }
 .org .tch-pinbar-text span {
@@ -2162,7 +2162,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 18px 0;
-  color: #059669;
+  color: var(--ds-accent-900);
 }
 .org .tch-reply-bar .tch-quote {
   flex: 1;
@@ -2206,7 +2206,7 @@
 }
 .org .tch-mention-pop button:hover,
 .org .tch-mention-pop button.is-active {
-  background: #f0fdf4;
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
 }
 
 /* Forward picker */
@@ -2245,11 +2245,11 @@
   flex-shrink: 0;
 }
 .org .tch-check.is-on {
-  background: #059669;
-  border-color: #059669;
+  background: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
 }
 .org .tch-picker-item.is-picked {
-  background: #f0fdf4;
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
 }
 .org .tch-form-hint {
   margin: 8px 0 0;
@@ -2277,7 +2277,7 @@
   display: flex;
   flex-direction: column;
   padding: 4px 10px;
-  border-left: 3px solid #059669;
+  border-left: 3px solid var(--ds-accent-900);
   background: #f9fafb;
   border-radius: 6px;
   font-size: 12px;

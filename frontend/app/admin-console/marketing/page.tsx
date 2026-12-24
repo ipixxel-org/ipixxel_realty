@@ -379,7 +379,7 @@ export default function SuperAdminMarketingPage() {
           <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
             <Link
               href="/admin-console/marketing/apps"
-              className="btn btn-primary"
+              className="btn btn-primary btn-accent-fill"
               style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}
             >
               <Icon name="integrations" size={15} /> Connect Super Admin Social Media →

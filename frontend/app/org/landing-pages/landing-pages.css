@@ -62,7 +62,7 @@
   border-radius: 9px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #1e293b;
+  color: var(--ds-accent-900);
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -82,18 +82,18 @@
   padding: 9px 20px;
   border-radius: 9px;
   border: none;
-  background: #047857;
+  background: var(--ds-accent-900);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ds-accent-900) 25%, transparent);
   transition: all 0.15s ease;
 }
 
 .org .lp-btn-template:hover {
-  background: #065f46;
-  box-shadow: 0 4px 10px rgba(4, 120, 87, 0.35);
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--ds-accent-900) 35%, transparent);
 }
 
 /* KPI Cards Grid */
@@ -522,7 +522,7 @@
   border-radius: 8px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #334155;
+  color: var(--ds-accent-900);
   font-size: 13px;
   font-weight: 600;
   display: inline-flex;
@@ -535,8 +535,29 @@
 
 .org .lp-btn-preview:hover,
 .org .lp-btn-edit:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
+  color: var(--ds-white);
+}
+
+.org .lp-btn-assign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 1px dashed var(--line-2);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  color: var(--ds-accent-900);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.org .lp-btn-assign:hover {
+  background: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
+  color: var(--ds-white);
 }
 
 .org .lp-btn-dots {
@@ -545,7 +566,7 @@
   border-radius: 8px;
   border: 1px solid #e2e8f0;
   background: #ffffff;
-  color: #64748b;
+  color: var(--ds-accent-900);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -554,8 +575,9 @@
 }
 
 .org .lp-btn-dots:hover {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
+  color: var(--ds-white);
 }
 
 /* Pagination Bar */

@@ -421,18 +421,18 @@ export default function SuperAdminOrgDomainsPage() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <button
-            className="btn btn-ghost"
+            className="btn btn-ghost btn-accent-line"
             type="button"
             onClick={() => void fetchAll()}
             disabled={loading}
             style={{
               background: "#fff",
-              border: "1px solid #e2e8f0",
+              border: "1px solid var(--ds-accent-900)",
               borderRadius: 10,
               padding: "9px 16px",
               fontSize: 13,
               fontWeight: 600,
-              color: "#334155",
+              color: "var(--ds-accent-900)",
               cursor: "pointer",
             }}
           >
@@ -444,14 +444,14 @@ export default function SuperAdminOrgDomainsPage() {
             type="button"
             onClick={() => setConfigOpen(true)}
             style={{
-              background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+              background: "var(--ds-accent-900)",
               border: "none",
               borderRadius: 10,
               padding: "9px 18px",
               fontSize: 13,
               fontWeight: 600,
               color: "#fff",
-              boxShadow: "0 2px 6px rgba(37,99,235,0.25)",
+              boxShadow: "0 2px 6px rgba(108, 92, 231, 0.25)",
               cursor: "pointer",
             }}
           >
@@ -764,9 +764,9 @@ export default function SuperAdminOrgDomainsPage() {
                   borderRadius: 10,
                   fontSize: 13,
                   fontWeight: 600,
-                  border: active ? "1px solid #2563eb" : "1px solid #e2e8f0",
-                  background: active ? "#2563eb" : "#ffffff",
-                  color: active ? "#ffffff" : "#475569",
+                  border: active ? "1px solid var(--ds-primary-900)" : "1px solid #e2e8f0",
+                  background: active ? "var(--ds-primary-900)" : "#ffffff",
+                  color: active ? "#ffffff" : "var(--ds-primary-900)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}

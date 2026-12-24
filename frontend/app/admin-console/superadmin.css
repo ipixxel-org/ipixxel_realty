@@ -10928,9 +10928,9 @@
   font-weight: 500;
 }
 
-/* ---------- 6. Sidebar (design system indigo) ---------- */
+/* ---------- 6. Sidebar (navy, --ds-sidebar-*) ---------- */
 .superadmin .sidebar {
-  background: linear-gradient(180deg, var(--ds-primary-900) 0%, #1f1b48 100%) !important;
+  background: var(--ds-sidebar-bg) !important;
   color: rgba(255, 255, 255, 0.7) !important;
 }
 
@@ -10958,10 +10958,77 @@
 
 .superadmin .nav a.active {
   background: var(--ds-accent-900) !important;
-  box-shadow: 0 4px 14px rgba(108, 92, 231, 0.42) !important;
+  box-shadow: 0 4px 14px var(--ds-sidebar-active-shadow) !important;
 }
 
 .superadmin .side-user .av {
   background: var(--ds-accent-900) !important;
   box-shadow: 0 2px 8px rgba(108, 92, 231, 0.35);
+}
+
+/* ---------- 7. Fixed accent button colours (matches org.css) ---------- */
+.superadmin .btn.btn-primary.btn-accent-fill {
+  background: var(--ds-accent-900);
+}
+
+.superadmin .btn.btn-primary.btn-accent-fill:hover {
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, white);
+}
+
+.superadmin .btn.btn-accent-line {
+  color: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
+}
+
+.superadmin .btn.btn-accent-line:hover {
+  background: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+}
+
+.superadmin .mkt-admin-filter-btn {
+  color: var(--ds-primary-900);
+}
+
+.superadmin .mkt-admin-filter-btn.on {
+  background: var(--ds-primary-900);
+  color: var(--ds-white);
+}
+
+/* Form builder (also used by the org panel) */
+.superadmin .fb-back-link,
+.superadmin .fb-btn-save {
+  background: var(--ds-accent-900);
+  border-color: var(--ds-accent-900);
+  color: var(--ds-white);
+}
+
+.superadmin .fb-back-link:hover,
+.superadmin .fb-btn-save:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  border-color: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  color: var(--ds-white);
+}
+
+.superadmin .fb-btn-preview {
+  color: var(--ds-accent-900);
+}
+
+.superadmin .fb-devices-toggle button,
+.superadmin .fb-tabs button {
+  color: var(--ds-primary-900);
+}
+
+.superadmin .fb-devices-toggle button.is-on,
+.superadmin .fb-tabs button.is-on {
+  background: var(--ds-primary-900);
+  color: var(--ds-white);
+}
+
+/* Platform Settings: design accent, whatever the Branding colour is */
+.superadmin .accent-scope {
+  --brand: var(--ds-accent-900);
+  --form-accent: var(--ds-accent-900);
+  --form-accent-dark: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  --brand-600: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  --brand-050: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  --brand-100: color-mix(in srgb, var(--ds-accent-900) 20%, white);
 }

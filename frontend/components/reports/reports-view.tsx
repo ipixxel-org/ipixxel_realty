@@ -308,9 +308,11 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
         }}
       >
         <div>
-          <div style={{ fontSize: 11, fontWeight: 800, color: "#0f1424", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
-            ANALYTICS & KPIs
-          </div>
+          {mode === "admin" ? (
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#0f1424", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 4 }}>
+              ANALYTICS & KPIs
+            </div>
+          ) : null}
           <h1 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", margin: 0, letterSpacing: "-0.02em" }}>
             {mode === "admin"
               ? selectedOrgId
@@ -318,15 +320,17 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
                 : "Platform Executive Dashboard"
               : "Organisation Executive Dashboard"}
           </h1>
-          <p style={{ fontSize: 13, color: "#64748b", marginTop: 4, marginBottom: 0 }}>
-            Real-time business performance, lead pipeline, calls, site visits, and team revenue metrics.
-          </p>
+          {mode === "admin" ? (
+            <p style={{ fontSize: 13, color: "#64748b", marginTop: 4, marginBottom: 0 }}>
+              Real-time business performance, lead pipeline, calls, site visits, and team revenue metrics.
+            </p>
+          ) : null}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {/* Live Data Indicator */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#10b981", fontWeight: 600, background: "rgba(16, 185, 129, 0.08)", padding: "5px 12px", borderRadius: 999 }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#10b981", display: "inline-block" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--ds-accent-900)", fontWeight: 600, background: "rgba(108, 92, 231, 0.08)", padding: "5px 12px", borderRadius: 999 }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--ds-accent-900)", display: "inline-block" }} />
             Data updated just now
           </div>
 
@@ -341,18 +345,18 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
                 gap: 8,
                 padding: "8px 14px",
                 borderRadius: 10,
-                border: "1px solid #cbd5e1",
+                border: "1px solid var(--ds-accent-900)",
                 background: "#fff",
                 fontSize: 13,
                 fontWeight: 600,
-                color: "#1e293b",
+                color: "var(--ds-accent-900)",
                 cursor: "pointer",
                 boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
               }}
             >
-              <Icon name="calendar" size={14} style={{ color: "#64748b" }} />
+              <Icon name="calendar" size={14} />
               {activePresetLabel}
-              <Icon name="chevron-down" size={12} style={{ color: "#94a3b8" }} />
+              <Icon name="chevron-down" size={12} />
             </button>
 
             {presetDropdownOpen ? (
@@ -407,13 +411,13 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
                 gap: 6,
                 padding: "8px 14px",
                 borderRadius: 10,
-                background: "#0f1424",
+                background: "var(--ds-accent-900)",
                 color: "#fff",
                 fontSize: 13,
                 fontWeight: 600,
                 border: "none",
                 cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(21, 27, 46, 0.25)",
+                boxShadow: "0 2px 8px rgba(108, 92, 231, 0.25)",
               }}
             >
               <Icon name="download" size={14} /> Export <Icon name="chevron-down" size={12} />

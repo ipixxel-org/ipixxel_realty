@@ -213,13 +213,7 @@ export default function OrgProjectsPage() {
       {/* Page Header */}
       <div className="page-head reveal in" style={{ marginBottom: 20, borderBottom: "none", paddingBottom: 0 }}>
         <div>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#0066f5", fontWeight: 700, fontSize: 11.5, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
-            <Icon name="activity" size={13} /> SALES
-          </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.02em", margin: 0 }}>Projects</h1>
-          <div className="sub" style={{ color: "#64748b", fontSize: 13.5, marginTop: 4, maxWidth: 740, lineHeight: 1.5 }}>
-            Manage every development — inventory, availability, pricing, ad spend and leads. Built for developers, brokers &amp; channel partners.
-          </div>
         </div>
         <div className="actions">
           {!canCreate ? null : atProjectLimit && !canManageBilling ? (

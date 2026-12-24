@@ -343,7 +343,7 @@ export default function AdminMarketingAppsPage() {
               <Icon name="key" size={14} /> Configure App Credentials
             </Link>
           )}
-          <Link className="btn btn-ghost" href="/admin-console/marketing/apps/logs">
+          <Link className="btn btn-ghost btn-accent-line" href="/admin-console/marketing/apps/logs">
             <Icon name="document" size={14} /> View Integration Logs
           </Link>
         </div>

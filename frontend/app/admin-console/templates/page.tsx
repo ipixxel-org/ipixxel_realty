@@ -394,7 +394,7 @@ export default function SuperAdminTemplatesPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn btn-ghost btn-accent-line"
             onClick={reloadTemplates}
             title="Refresh templates"
             style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
@@ -416,7 +416,7 @@ export default function SuperAdminTemplatesPage() {
           {can.create ? (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-accent-fill"
               onClick={() => setCreateFor({})}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10, fontWeight: 700 }}
             >
@@ -875,7 +875,7 @@ export default function SuperAdminTemplatesPage() {
             {can.create ? (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm btn-accent-fill"
                 onClick={() => setCreateFor({})}
               >
                 <Plus size={14} /> Create template
@@ -957,7 +957,7 @@ export default function SuperAdminTemplatesPage() {
                         {can.edit ? (
                           <button
                             type="button"
-                            className="btn btn-soft btn-sm"
+                            className="btn btn-primary btn-sm btn-accent-fill"
                             onClick={() => goToBuilder(r.pageId || r.designId)}
                           >
                             <Edit2 size={12} /> Edit
@@ -965,7 +965,7 @@ export default function SuperAdminTemplatesPage() {
                         ) : null}
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-sm btn-accent-line"
                           onClick={() => setPreviewRow(r)}
                         >
                           <Eye size={12} /> Preview

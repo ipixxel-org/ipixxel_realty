@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Reveal } from "@/components/superadmin/reveal";
-import { Icon } from "@/components/icons";
 import { getMarketingDashboard } from "@/lib/api";
 import type { MarketingDashboard } from "@/lib/types";
 import "@/app/org/org.css";
@@ -40,19 +39,13 @@ export default function OrgMarketingSourcesPage() {
     <>
       <div className="page-head">
         <div>
-          <div className="eyebrow">
-            <Icon name="target" size={14} /> Marketing
-          </div>
           <h1>Lead Sources</h1>
-          <div className="sub">
-            Where leads originated — platform, channel, and CRM source labels.
-          </div>
         </div>
         <div className="actions">
-          <Link className="btn btn-ghost" href="/org/marketing">
+          <Link className="btn btn-ghost btn-accent-line" href="/org/marketing">
             Dashboard
           </Link>
-          <Link className="btn btn-primary" href="/org/leads">
+          <Link className="btn btn-primary btn-accent-fill" href="/org/leads">
             Open Lead Center
           </Link>
         </div>

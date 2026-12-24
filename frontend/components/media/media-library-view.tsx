@@ -409,11 +409,11 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               <HardDrive style={{ color: "var(--ps-primary, #2563eb)" }} size={28} />
               {mode === "admin" ? "Platform Media Console" : "Organisation Media Library"}
             </h1>
-            <p style={{ fontSize: "14px", color: "var(--ps-muted, #64748b)", marginTop: "4px" }}>
-              {mode === "admin"
-                ? "Central repository of all media assets across organisations"
-                : "Manage and organise images, documents, videos & branding assets"}
-            </p>
+            {mode === "admin" ? (
+              <p style={{ fontSize: "14px", color: "var(--ps-muted, #64748b)", marginTop: "4px" }}>
+                Central repository of all media assets across organisations
+              </p>
+            ) : null}
           </div>
 
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
@@ -449,13 +449,13 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                   gap: "8px",
                   padding: "9px 18px",
                   borderRadius: "10px",
-                  background: "var(--ps-primary, #2563eb)",
+                  background: "var(--ds-accent-900)",
                   color: "#ffffff",
                   border: "none",
                   fontWeight: 700,
                   fontSize: "13.5px",
                   cursor: "pointer",
-                  boxShadow: "0 2px 8px rgba(37, 99, 235, 0.25)",
+                  boxShadow: "0 2px 8px rgba(108, 92, 231, 0.25)",
                 }}
               >
                 <Plus size={18} /> Upload Assets
@@ -681,8 +681,8 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                   borderRadius: "8px",
                   fontSize: "13px",
                   fontWeight: active ? 700 : 500,
-                  color: active ? "var(--ps-primary, #2563eb)" : "var(--ps-muted, #64748b)",
-                  background: active ? "#eff6ff" : "transparent",
+                  color: active ? "#ffffff" : "var(--ds-primary-900)",
+                  background: active ? "var(--ds-primary-900)" : "transparent",
                   border: "none",
                   cursor: "pointer",
                   whiteSpace: "nowrap",
@@ -845,7 +845,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                 gap: "8px",
                 padding: "9px 18px",
                 borderRadius: "10px",
-                background: "var(--ps-primary, #2563eb)",
+                background: "var(--ds-accent-900)",
                 color: "#ffffff",
                 border: "none",
                 fontWeight: 700,

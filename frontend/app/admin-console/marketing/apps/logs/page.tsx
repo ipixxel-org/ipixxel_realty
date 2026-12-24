@@ -36,10 +36,10 @@ export default function AdminMarketingSyncLogsPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <Link className="btn btn-secondary" href="/admin-console/marketing/apps">
+          <Link className="btn btn-secondary btn-accent-line" href="/admin-console/marketing/apps">
             ← Back to Connected Apps
           </Link>
-          <Link className="btn btn-primary" href="/admin-console/marketing">
+          <Link className="btn btn-primary btn-accent-fill" href="/admin-console/marketing">
             Platform Credentials
           </Link>
         </div>

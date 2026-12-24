@@ -1179,8 +1179,8 @@ async function imageFileDimensions(file: File): Promise<[number, number]> {
 
 function pickerButtonHover(e: React.MouseEvent<HTMLButtonElement>) {
   e.currentTarget.style.background = "#f8fafc";
-  e.currentTarget.style.borderColor = "#bfdbfe";
-  e.currentTarget.style.color = "#2563eb";
+  e.currentTarget.style.borderColor = "var(--ds-accent-900)";
+  e.currentTarget.style.color = "var(--ds-accent-900)";
 }
 function pickerButtonLeave(e: React.MouseEvent<HTMLButtonElement>) {
   e.currentTarget.style.background = "#ffffff";
@@ -1474,8 +1474,8 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
                               style={{
                                 height: 32,
                                 borderRadius: 6,
-                                border: active ? "1px solid #2563eb" : "1px solid transparent",
-                                background: active ? "#eff6ff" : "transparent",
+                                border: active ? "1px solid var(--ds-accent-900)" : "1px solid transparent",
+                                background: active ? "color-mix(in srgb, var(--ds-accent-900) 10%, white)" : "transparent",
                                 fontSize: 18,
                                 cursor: "pointer",
                                 padding: 0,
@@ -2389,9 +2389,7 @@ export default function OrgSettingsPage() {
             <Icon name="settings" size={26} />
           </div>
           <div className="set-header-htext">
-            <div className="set-header-eyebrow">ORGANISATION SETTINGS</div>
             <h1 className="set-header-title">Organisation Settings</h1>
-            <div className="set-header-sub">Manage your organisation details, domain, localization, and system configurations.</div>
           </div>
         </div>
       </div>

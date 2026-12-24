@@ -153,8 +153,8 @@ export default function SuperAdminDashboardPage() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {/* Live Data Indicator */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#10b981", fontWeight: 600, background: "rgba(16, 185, 129, 0.08)", padding: "5px 12px", borderRadius: 999 }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#10b981", display: "inline-block" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--ds-accent-900)", fontWeight: 600, background: "rgba(108, 92, 231, 0.08)", padding: "5px 12px", borderRadius: 999 }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--ds-accent-900)", display: "inline-block" }} />
             Live Platform Telemetry
           </div>
 
@@ -169,18 +169,18 @@ export default function SuperAdminDashboardPage() {
                 gap: 8,
                 padding: "8px 14px",
                 borderRadius: 10,
-                border: "1px solid #cbd5e1",
+                border: "1px solid var(--ds-accent-900)",
                 background: "#fff",
                 fontSize: 13,
                 fontWeight: 600,
-                color: "#1e293b",
+                color: "var(--ds-accent-900)",
                 cursor: "pointer",
                 boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
               }}
             >
-              <Icon name="calendar" size={14} style={{ color: "#64748b" }} />
+              <Icon name="calendar" size={14} />
               {PERIOD_OPTIONS[periodIndex]?.label ?? "Last 30 Days"}
-              <Icon name="chevron-down" size={12} style={{ color: "#94a3b8" }} />
+              <Icon name="chevron-down" size={12} />
             </button>
 
             {periodDropdownOpen ? (
@@ -237,11 +237,11 @@ export default function SuperAdminDashboardPage() {
               gap: 6,
               padding: "8px 14px",
               borderRadius: 10,
-              border: "1px solid #cbd5e1",
+              border: "1px solid var(--ds-accent-900)",
               background: "#fff",
               fontSize: 13,
               fontWeight: 600,
-              color: "#334155",
+              color: "var(--ds-accent-900)",
               cursor: "pointer",
             }}
           >

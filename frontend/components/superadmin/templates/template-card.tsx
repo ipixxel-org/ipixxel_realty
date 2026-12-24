@@ -164,7 +164,7 @@ export function TemplateCard({
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 8,
-                  background: "var(--brand, #0f1424)",
+                  background: "var(--ds-accent-900)",
                   color: "#ffffff",
                   border: "none",
                   borderRadius: 10,
@@ -324,7 +324,7 @@ export function TemplateCard({
             <button
               type="button"
               onClick={onEdit}
-              className="btn btn-soft btn-sm"
+              className="btn btn-primary btn-sm btn-accent-fill"
               style={{
                 flex: 1,
                 justifyContent: "center",
@@ -342,7 +342,7 @@ export function TemplateCard({
             <button
               type="button"
               onClick={onQuickPreview || onPreview}
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm btn-accent-line"
               style={{
                 flex: 1,
                 justifyContent: "center",

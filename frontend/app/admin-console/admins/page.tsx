@@ -88,7 +88,7 @@ function PagerButton({
         padding: "0 6px",
         borderRadius: 8,
         border: active ? "none" : "1px solid #e2e8f0",
-        background: active ? "#2563eb" : "#ffffff",
+        background: active ? "var(--ds-accent-900)" : "#ffffff",
         color: active ? "#ffffff" : disabled ? "#94a3b8" : "#334155",
         fontWeight: active ? 700 : 500,
         fontSize: 13,
@@ -426,8 +426,8 @@ export default function SuperAdminAdminsPage() {
                     fontWeight: 600,
                     border: "none",
                     cursor: "pointer",
-                    background: tab === "members" ? "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)" : "transparent",
-                    color: tab === "members" ? "#ffffff" : "#64748b",
+                    background: tab === "members" ? "var(--ds-primary-900)" : "transparent",
+                    color: tab === "members" ? "#ffffff" : "var(--ds-primary-900)",
                     transition: "all 0.15s ease",
                   }}
                   onClick={() => setTab("members")}
@@ -447,8 +447,8 @@ export default function SuperAdminAdminsPage() {
                     fontWeight: 600,
                     border: "none",
                     cursor: "pointer",
-                    background: tab === "roles" ? "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)" : "transparent",
-                    color: tab === "roles" ? "#ffffff" : "#64748b",
+                    background: tab === "roles" ? "var(--ds-primary-900)" : "transparent",
+                    color: tab === "roles" ? "#ffffff" : "var(--ds-primary-900)",
                     transition: "all 0.15s ease",
                   }}
                   onClick={() => setTab("roles")}
@@ -468,12 +468,12 @@ export default function SuperAdminAdminsPage() {
                   alignItems: "center",
                   gap: 6,
                   background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid var(--ds-accent-900)",
                   borderRadius: 10,
                   padding: "9px 16px",
                   fontSize: 13.5,
                   fontWeight: 600,
-                  color: "#334155",
+                  color: "var(--ds-accent-900)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
@@ -491,12 +491,12 @@ export default function SuperAdminAdminsPage() {
                     alignItems: "center",
                     gap: 6,
                     background: "#ffffff",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid var(--ds-accent-900)",
                     borderRadius: 10,
                     padding: "9px 16px",
                     fontSize: 13.5,
                     fontWeight: 600,
-                    color: "#334155",
+                    color: "var(--ds-accent-900)",
                     cursor: "pointer",
                   }}
                   onClick={() => router.push(`${LIST_PATH}/roles/new`)}
@@ -512,14 +512,14 @@ export default function SuperAdminAdminsPage() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
-                    background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+                    background: "var(--ds-accent-900)",
                     border: "none",
                     borderRadius: 10,
                     padding: "10px 18px",
                     fontSize: 13.5,
                     fontWeight: 600,
                     color: "#fff",
-                    boxShadow: "0 2px 6px rgba(37,99,235,0.25)",
+                    boxShadow: "0 2px 6px rgba(108, 92, 231, 0.25)",
                     cursor: "pointer",
                   }}
                   onClick={() => {
@@ -656,9 +656,9 @@ export default function SuperAdminAdminsPage() {
                                 borderRadius: 8,
                                 fontSize: 12,
                                 fontWeight: 600,
-                                background: "#f3e8ff",
-                                color: "#9333ea",
-                                border: "1px solid #e9d5ff",
+                                background: "color-mix(in srgb, var(--ds-accent-900) 10%, white)",
+                                color: "var(--ds-accent-900)",
+                                border: "1px solid color-mix(in srgb, var(--ds-accent-900) 30%, white)",
                               }}
                             >
                               <Icon name="crown" size={13} />
@@ -674,9 +674,9 @@ export default function SuperAdminAdminsPage() {
                                 borderRadius: 8,
                                 fontSize: 12,
                                 fontWeight: 600,
-                                background: "#ecfdf5",
-                                color: "#059669",
-                                border: "1px solid #a7f3d0",
+                                background: "color-mix(in srgb, var(--ds-accent-900) 10%, white)",
+                                color: "var(--ds-accent-900)",
+                                border: "1px solid color-mix(in srgb, var(--ds-accent-900) 30%, white)",
                               }}
                             >
                               <Icon name="profile" size={13} />
@@ -707,14 +707,14 @@ export default function SuperAdminAdminsPage() {
                                 width: 7,
                                 height: 7,
                                 borderRadius: "50%",
-                                background: m.status === "active" ? "#10b981" : "#ef4444",
+                                background: m.status === "active" ? "var(--ds-accent-900)" : "#ef4444",
                               }}
                             />
                             <span
                               style={{
                                 fontSize: 12.5,
                                 fontWeight: 600,
-                                color: m.status === "active" ? "#10b981" : "#ef4444",
+                                color: m.status === "active" ? "var(--ds-accent-900)" : "#ef4444",
                                 textTransform: "capitalize",
                               }}
                             >

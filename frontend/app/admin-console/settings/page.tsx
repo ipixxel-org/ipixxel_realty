@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function SuperAdminSettingsPage() {
   return (
-    <>
+    <div className="accent-scope">
       <div className="page-head reveal in">
         <div>
           <div className="eyebrow"><Icon name="settings" size={14} /> System</div>
@@ -184,6 +184,6 @@ export default function SuperAdminSettingsPage() {
         </div>
       </div>
       */}
-    </>
+    </div>
   );
 }

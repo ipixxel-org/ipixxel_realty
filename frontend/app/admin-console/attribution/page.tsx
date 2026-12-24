@@ -321,7 +321,7 @@ export default function SuperAdminAttributionPage() {
               ? "Configured via Marketing Settings in database"
               : "Setup required — configure Meta credentials in Marketing Settings"}
           </span>
-          <a className="btn btn-primary btn-sm" href="/admin-console/marketing?tab=settings">
+          <a className="btn btn-primary btn-sm btn-accent-fill" href="/admin-console/marketing?tab=settings">
             <Icon name="settings" size={14} /> Open Marketing Settings
           </a>
         </div>
@@ -347,7 +347,7 @@ export default function SuperAdminAttributionPage() {
 
             <button
               type="button"
-              className="btn btn-primary btn-sm"
+              className="btn btn-primary btn-sm btn-accent-fill"
               onClick={() => {
                 setShowAdd(true);
                 setOkMsg(null);
@@ -397,7 +397,7 @@ export default function SuperAdminAttributionPage() {
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm btn-accent-fill"
                 disabled={adding || !draft.key.trim() || !draft.label.trim()}
                 onClick={() => void addLabel()}
               >

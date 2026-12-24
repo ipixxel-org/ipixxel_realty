@@ -348,14 +348,7 @@ export default function OrgMarketingDashboardPage() {
     <>
       <div className="page-head mkt-head">
         <div>
-          <div className="eyebrow">
-            <Icon name="reports" size={14} /> Marketing
-          </div>
           <h1>Marketing Dashboard</h1>
-          <div className="sub">
-            Facebook Lead Ads capture is live. Spend and full campaign metrics
-            sync are still upcoming — manage connections under Connected Apps.
-          </div>
           <div className="mkt-status-strip">
             {(apps.length
               ? apps
@@ -388,7 +381,7 @@ export default function OrgMarketingDashboardPage() {
           </div>
         </div>
         <div className="actions">
-          <Link className="btn btn-primary" href="/org/marketing/apps">
+          <Link className="btn btn-primary btn-accent-fill" href="/org/marketing/apps">
             + Connected Apps
           </Link>
         </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
@@ -395,24 +394,6 @@ export default function OrgCustomDomainsPage() {
         }}
       >
         <div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              fontSize: 12.5,
-              color: "var(--muted)",
-              marginBottom: 4,
-            }}
-          >
-            <Link href="/org" style={{ color: "inherit", textDecoration: "none" }}>
-              Dashboard
-            </Link>
-            <span>/</span>
-            <span style={{ color: "var(--ink)", fontWeight: 500 }}>
-              Custom Domains
-            </span>
-          </div>
           <h1
             style={{
               fontSize: 24,
@@ -439,24 +420,12 @@ export default function OrgCustomDomainsPage() {
               Multi-Domain Support
             </span>
           </h1>
-          <p
-            style={{
-              fontSize: 13.5,
-              color: "var(--muted)",
-              margin: "4px 0 0",
-              maxWidth: 640,
-            }}
-          >
-            Request and map multiple custom domains for your landing pages.
-            Configure DNS records, verify SSL certificates, and publish with complete
-            tenant isolation.
-          </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button
             onClick={() => loadData()}
-            className="btn btn-outline"
+            className="btn btn-outline btn-accent-line"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -478,7 +447,7 @@ export default function OrgCustomDomainsPage() {
               setNewOwnershipConfirmed(false);
               setAddModalOpen(true);
             }}
-            className="btn btn-primary"
+            className="btn btn-primary btn-accent-fill"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -804,8 +773,8 @@ export default function OrgCustomDomainsPage() {
                 onClick={() => setActiveTab(tab.id)}
                 style={{
                   border: "none",
-                  background: active ? "var(--ink)" : "transparent",
-                  color: active ? "var(--surface)" : "var(--muted)",
+                  background: active ? "var(--ds-primary-900)" : "transparent",
+                  color: active ? "#ffffff" : "var(--ds-primary-900)",
                   padding: "6px 12px",
                   borderRadius: 8,
                   fontSize: 12.5,
@@ -913,7 +882,7 @@ export default function OrgCustomDomainsPage() {
                           </div>
                           <button
                             onClick={() => setAddModalOpen(true)}
-                            className="btn btn-primary btn-sm"
+                            className="btn btn-primary btn-sm btn-accent-fill"
                           >
                             <Plus size={14} /> Add Domain
                           </button>
