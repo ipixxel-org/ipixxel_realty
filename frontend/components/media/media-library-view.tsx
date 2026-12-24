@@ -41,6 +41,7 @@ import {
   updateAdminMedia,
   updateOrgMedia,
 } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import type { MediaFileItem, MediaStatsResponse } from "@/lib/types";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Modal } from "@/components/ui/modal";
@@ -52,6 +53,10 @@ interface MediaLibraryViewProps {
 
 export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
   const { toast: addToast } = useToast();
+  const { hasPermission } = useAuth();
+  // Console uploads need the same permission the API checks for POST /admin/media
+  // (it maps to Templates > Add). The org portal is unchanged.
+  const canUpload = mode === "org" || hasPermission("admin_templates", "add");
   const [items, setItems] = useState<MediaFileItem[]>([]);
   const [stats, setStats] = useState<MediaStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -409,11 +414,11 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               <HardDrive style={{ color: "var(--ps-primary, #2563eb)" }} size={28} />
               {mode === "admin" ? "Platform Media Console" : "Organisation Media Library"}
             </h1>
-            <p style={{ fontSize: "14px", color: "var(--ps-muted, #64748b)", marginTop: "4px" }}>
-              {mode === "admin"
-                ? "Central repository of all media assets across organisations"
-                : "Manage and organise images, documents, videos & branding assets"}
-            </p>
+            {mode === "admin" ? (
+              <p style={{ fontSize: "14px", color: "var(--ps-muted, #64748b)", marginTop: "4px" }}>
+                Central repository of all media assets across organisations
+              </p>
+            ) : null}
           </div>
 
           <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
@@ -439,7 +444,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               </button>
             )}
 
-            {mode === "org" && (
+            {canUpload && (
               <button
                 type="button"
                 onClick={() => setShowUploadModal(true)}
@@ -449,13 +454,13 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                   gap: "8px",
                   padding: "9px 18px",
                   borderRadius: "10px",
-                  background: "var(--ps-primary, #2563eb)",
+                  background: "var(--ds-accent-900)",
                   color: "#ffffff",
                   border: "none",
                   fontWeight: 700,
                   fontSize: "13.5px",
                   cursor: "pointer",
-                  boxShadow: "0 2px 8px rgba(37, 99, 235, 0.25)",
+                  boxShadow: "0 2px 8px rgba(108, 92, 231, 0.25)",
                 }}
               >
                 <Plus size={18} /> Upload Assets
@@ -681,8 +686,8 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                   borderRadius: "8px",
                   fontSize: "13px",
                   fontWeight: active ? 700 : 500,
-                  color: active ? "var(--ps-primary, #2563eb)" : "var(--ps-muted, #64748b)",
-                  background: active ? "#eff6ff" : "transparent",
+                  color: active ? "#ffffff" : "var(--ds-primary-900)",
+                  background: active ? "var(--ds-primary-900)" : "transparent",
                   border: "none",
                   cursor: "pointer",
                   whiteSpace: "nowrap",
@@ -834,7 +839,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               : "Upload your first file to your Media Library"}
           </p>
 
-          {mode === "org" && (
+          {canUpload && (
             <button
               type="button"
               onClick={() => setShowUploadModal(true)}
@@ -845,7 +850,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                 gap: "8px",
                 padding: "9px 18px",
                 borderRadius: "10px",
-                background: "var(--ps-primary, #2563eb)",
+                background: "var(--ds-accent-900)",
                 color: "#ffffff",
                 border: "none",
                 fontWeight: 700,

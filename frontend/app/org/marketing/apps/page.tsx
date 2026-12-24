@@ -326,14 +326,7 @@ export default function OrgMarketingAppsPage() {
     <>
       <div className="page-head mkt-hub-head">
         <div>
-          <div className="eyebrow">
-            <Icon name="integrations" size={14} /> Marketing
-          </div>
           <h1>Connected Apps</h1>
-          <div className="sub">
-            Connect ad platforms and spreadsheets to capture leads into Lead Center.
-            Facebook, Instagram, WhatsApp, and Google Sheets manage their own dedicated accounts and attribution.
-          </div>
         </div>
         <div className="actions">
           {isSuperAdmin && (
@@ -344,7 +337,7 @@ export default function OrgMarketingAppsPage() {
               <Icon name="key" size={14} /> Configure App Credentials
             </Link>
           )}
-          <Link className="btn btn-ghost" href="/org/marketing/apps/logs">
+          <Link className="btn btn-ghost btn-accent-line" href="/org/marketing/apps/logs">
             <Icon name="document" size={14} /> View Integration Logs
           </Link>
         </div>

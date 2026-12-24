@@ -160,49 +160,6 @@ export function firstAllowedOrgPath(
   return null;
 }
 
-const CRUMB_MAP: Record<string, string> = {
-  "/org": "Dashboard",
-  "/org/leads": "Lead Center",
-  "/org/marketing": "Marketing Dashboard",
-  "/org/marketing/apps": "Connected Apps",
-  "/org/marketing/apps/logs": "Integration Logs",
-  "/org/marketing/campaigns": "Campaigns",
-  "/org/marketing/sources": "Lead Sources",
-  "/org/marketing/utm": "UTM Tracking",
-  "/org/projects": "Projects",
-  "/org/calling": "Calling",
-  "/org/calling/ai-agents": "AI Agents",
-  "/org/calling/campaigns": "Campaigns",
-  "/org/calling/call-logs": "Call Logs",
-  "/org/calling/voice-lab": "Voice Lab",
-  "/org/calling/automations": "Automations",
-  "/org/calling/queue": "Call Queue",
-  "/org/calling/numbers": "Numbers",
-  "/org/calling/settings": "Calling Settings",
-  "/org/whatsapp": "WhatsApp",
-  "/org/whatsapp/ai-agents": "WhatsApp AI Agents",
-  "/org/whatsapp/inbox": "WhatsApp Inbox",
-  "/org/whatsapp/automations": "WhatsApp Automations",
-  "/org/whatsapp/settings": "WhatsApp Settings",
-  "/org/websites": "Websites",
-  "/org/landing-pages": "Landing Pages",
-  "/org/custom-domains": "Custom Domains",
-  "/org/forms": "Lead Forms",
-  "/org/media": "Media Library",
-  "/org/templates": "Templates",
-  "/org/integrations": "Integrations",
-  "/org/sales-agents": "Sales Agents",
-  "/org/reports": "Reports & Analytics",
-  "/org/teams": "Teams",
-  "/org/team-chat": "Team Chat",
-  "/org/users": "Users",
-  "/org/roles-permissions": "Roles & Permissions",
-  "/org/publish-approvals": "Publish & Approvals",
-  "/org/settings": "Organisation Settings",
-  "/org/profile": "My Profile",
-  "/org/support": "Support & Help",
-};
-
 // Accent dot colour per notification type, same palette the mock data used.
 const NOTIFICATION_ACCENT: Record<string, string> = {
   support_ticket_created: "#0f1424",
@@ -436,17 +393,6 @@ export function OrgAdminShell({ children }: { children: ReactNode }) {
   ]
     .filter(Boolean)
     .join(" ");
-
-  const crumb =
-    CRUMB_MAP[pathname] ??
-    (/^\/org\/projects\/(?!add-new-project$)[^/]+/.test(pathname)
-      ? "Projects · Detail"
-      : CRUMB_MAP[
-      Object.keys(CRUMB_MAP)
-        .filter((base) => pathname.startsWith(`${base}/`))
-        .sort((a, b) => b.length - a.length)[0]
-      ]) ??
-    "Dashboard";
 
   const [rawNotifications, setRawNotifications] = useState<OrgNotification[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
@@ -715,11 +661,6 @@ export function OrgAdminShell({ children }: { children: ReactNode }) {
                 <path d="M3 6h18M3 12h18M3 18h18" />
               </svg>
             </button>
-            <span className="tb-chip">Organisation</span>
-            <div className="crumbs">
-              <span className="crumbs-eyebrow">Workspace</span>
-              <b>{crumb}</b>
-            </div>
           </div>
 
           <div className="tb-right" style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>

@@ -946,14 +946,7 @@ export default function OrgLandingPagesPage() {
       {/* Studio Header */}
       <div className="lp-header reveal in">
         <div>
-          <div className="lp-eyebrow">
-            <LayoutTemplate size={14} />
-            <span>WEBSITE &amp; PAGES</span>
-          </div>
           <h1 className="lp-title">Landing Pages</h1>
-          <p className="lp-sub">
-            Create, manage and publish high-converting landing pages for your real estate projects.
-          </p>
         </div>
 
         {/* Global Header Actions */}
@@ -2117,19 +2110,8 @@ function OrgLandingPageVisualCard({
           <div style={{ marginTop: 6, marginBottom: 2 }}>
             <button
               type="button"
+              className="lp-btn-assign"
               onClick={onConfigureDomain}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                background: "none",
-                border: "1px dashed var(--line-2)",
-                borderRadius: 6,
-                padding: "2px 7px",
-                fontSize: 11,
-                color: "var(--muted)",
-                cursor: "pointer",
-              }}
             >
               <Globe size={11} /> + Assign Domain
             </button>
@@ -2173,12 +2155,6 @@ function OrgLandingPageVisualCard({
             <button
               type="button"
               className="lp-btn-edit"
-              style={{
-                background: "rgba(99, 102, 241, 0.08)",
-                color: "#6366f1",
-                border: "1px solid rgba(99, 102, 241, 0.22)",
-                fontWeight: 600,
-              }}
               onClick={onEditThankYou}
               title="Edit Thank You Page in builder"
             >

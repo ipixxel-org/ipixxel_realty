@@ -115,13 +115,7 @@ export default function OrgSalesAgentsPage() {
     <>
       <div className="page-head reveal in">
         <div>
-          <div className="eyebrow">
-            <Icon name="users" size={14} /> Team
-          </div>
           <h1>Sales Agents</h1>
-          <div className="sub">
-            Your calling &amp; sales team, phone bridge and lead assignment.
-          </div>
         </div>
         <div className="actions">
           <Link className="btn btn-primary" href="/org/users">

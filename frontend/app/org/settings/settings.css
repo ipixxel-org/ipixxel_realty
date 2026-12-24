@@ -1,7 +1,15 @@
 /* Organisation Settings Page Styling */
 
 /* Page Header */
+/* Settings always uses the design accent, whatever the Branding colour is:
+   every button, toggle and highlight inside reads these variables. */
 .org .os-page {
+  --brand: var(--ds-accent-900);
+  --form-accent: var(--ds-accent-900);
+  --form-accent-dark: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  --brand-600: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  --brand-050: color-mix(in srgb, var(--ds-accent-900) 8%, white);
+  --brand-100: color-mix(in srgb, var(--ds-accent-900) 20%, white);
   padding-bottom: 60px;
 }
 
@@ -24,12 +32,12 @@
   width: 52px;
   height: 52px;
   border-radius: 13px;
-  background: #059669;
+  background: var(--ds-accent-900);
   display: grid;
   place-items: center;
   color: #ffffff;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--ds-accent-900) 22%, transparent);
 }
 
 .org .set-header-htext {
@@ -41,7 +49,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #059669;
+  color: var(--ds-accent-900);
   margin-bottom: 2px;
 }
 
@@ -132,8 +140,8 @@
 
 .org .os-nav-search input:focus {
   background: #ffffff;
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+  border-color: var(--ds-accent-900);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-accent-900) 12%, transparent);
 }
 
 .org .os-nav-groups {
@@ -217,8 +225,8 @@
 
 /* Active Nav State */
 .org .os-nav-item.on {
-  background: #ecfdf5;
-  color: #059669;
+  background: color-mix(in srgb, var(--ds-accent-900) 10%, white);
+  color: var(--ds-accent-900);
   font-weight: 600;
 }
 
@@ -231,15 +239,16 @@
   width: 3.5px;
   height: 20px;
   border-radius: 0 3px 3px 0;
-  background: #059669;
+  background: var(--ds-accent-900);
 }
 
 .org .os-nav-item.on .os-nav-ic {
-  color: #059669;
+  background: transparent;
+  color: var(--ds-accent-900);
 }
 
 .org .os-nav-item.on .os-nav-arrow {
-  color: #059669;
+  color: var(--ds-accent-900);
 }
 
 /* Content Container Reset */
@@ -274,8 +283,8 @@
   border-radius: 11px;
   display: grid;
   place-items: center;
-  background: #ecfdf5;
-  color: #059669;
+  background: color-mix(in srgb, var(--ds-accent-900) 10%, white);
+  color: var(--ds-accent-900);
   flex-shrink: 0;
 }
 
@@ -316,19 +325,19 @@
   min-height: 46px;
   min-width: 120px;
   padding: 0 22px;
-  background: #2563eb;
+  background: var(--ds-accent-900);
   color: #ffffff;
   border-radius: 12px;
   border: none;
   font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--ds-accent-900) 55%, transparent);
   transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
 }
 
 .org .set-save-btn:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
 }
 
 .org .set-save-btn:active:not(:disabled) {
@@ -432,8 +441,8 @@
 .org .set-input-box input.inp:focus,
 .org .set-input-box select.inp:focus,
 .org .set-input-box textarea.inp:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+  border-color: var(--ds-accent-900);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-accent-900) 14%, transparent);
 }
 
 .org .set-input-box input.inp:disabled,
@@ -459,8 +468,8 @@
 }
 
 .org .set-phone-group:focus-within {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+  border-color: var(--ds-accent-900);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-accent-900) 14%, transparent);
 }
 
 .org .set-phone-ic {

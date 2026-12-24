@@ -19,7 +19,6 @@ import {
 import {
   ADMIN_LEAD_STATUS_META,
   ADMIN_LEAD_STATUS_ORDER,
-  adminLeadStatusTint,
   formatAdminLeadDate,
 } from "@/lib/admin-leads";
 import type {
@@ -201,13 +200,13 @@ export default function AdminLeadsPage() {
                 setPage(1);
               }}
               style={{
-                border: statusFilter === "" ? "1px solid #2563eb" : undefined,
-                background: statusFilter === "" ? "#eff6ff" : undefined,
-                color: statusFilter === "" ? "#1d4ed8" : undefined,
+                border: "1px solid var(--ds-primary-900)",
+                background: statusFilter === "" ? "var(--ds-primary-900)" : "#ffffff",
+                color: statusFilter === "" ? "#ffffff" : "var(--ds-primary-900)",
               }}
             >
               All
-              <span className="muted" style={{ marginLeft: 6 }}>
+              <span style={{ marginLeft: 6, opacity: 0.75 }}>
                 {andStats.total}
               </span>
             </button>
@@ -224,9 +223,9 @@ export default function AdminLeadsPage() {
                     setPage(1);
                   }}
                   style={{
-                    border: `1px solid ${active ? stage.color : "transparent"}`,
-                    background: active ? adminLeadStatusTint(stage.color) : "#f8fafc",
-                    color: active ? stage.color : "#475569",
+                    border: "1px solid var(--ds-primary-900)",
+                    background: active ? "var(--ds-primary-900)" : "#ffffff",
+                    color: active ? "#ffffff" : "var(--ds-primary-900)",
                   }}
                 >
                   {stage.label}
@@ -456,7 +455,7 @@ export default function AdminLeadsPage() {
                             ) : null}
                             <Link
                               href={`/admin-console/leads/${lead.id}`}
-                              className="btn btn-ghost btn-sm"
+                              className="btn btn-ghost btn-sm btn-accent-line"
                             >
                               Manage
                             </Link>

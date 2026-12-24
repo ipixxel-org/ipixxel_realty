@@ -14,7 +14,6 @@ import {
   Grid,
   Heart,
   Layers,
-  LayoutTemplate,
   List,
   Lock,
   Monitor,
@@ -768,14 +767,7 @@ export default function OrgTemplatesPage() {
       {/* 1. Hero Banner */}
       <div className="tpl-hero reveal in">
         <div className="tpl-hero-left">
-          <div className="tpl-hero-eyebrow">
-            <LayoutTemplate size={13} />
-            <span>WEBSITE &amp; PAGES</span>
-          </div>
           <h1 className="tpl-hero-title">Templates Studio</h1>
-          <p className="tpl-hero-sub">
-            High-converting real estate landing page templates for your projects.
-          </p>
         </div>
 
         <div className="tpl-hero-right">

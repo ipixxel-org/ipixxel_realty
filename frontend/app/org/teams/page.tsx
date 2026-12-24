@@ -104,25 +104,7 @@ export default function OrgTeamsPage() {
             </svg>
           </div>
           <div className="tm-header-content">
-            <div className="tm-eyebrow">
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M7 17L17 7M7 7h10v10" />
-              </svg>
-              TEAM
-            </div>
             <h1 className="tm-title">Teams</h1>
-            <p className="tm-sub">
-              Group members into teams, assign a lead, and grant them project access.
-            </p>
           </div>
         </div>
       </Reveal>

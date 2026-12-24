@@ -394,7 +394,7 @@ export default function SuperAdminTemplatesPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn btn-ghost btn-accent-line"
             onClick={reloadTemplates}
             title="Refresh templates"
             style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
@@ -405,7 +405,7 @@ export default function SuperAdminTemplatesPage() {
           {can.categories ? (
             <button
               type="button"
-              className="btn btn-ghost"
+              className="btn btn-ghost btn-accent-line"
               onClick={() => setCategoriesOpen(true)}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
             >
@@ -416,7 +416,7 @@ export default function SuperAdminTemplatesPage() {
           {can.create ? (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-accent-fill"
               onClick={() => setCreateFor({})}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10, fontWeight: 700 }}
             >
@@ -644,17 +644,14 @@ export default function SuperAdminTemplatesPage() {
                   key={label}
                   type="button"
                   onClick={() => setFilterIndex(idx)}
+                  className={`tab-primary${active ? " on" : ""}`}
                   style={{
                     border: "none",
-                    background: active ? "var(--surface)" : "transparent",
-                    color: active ? "var(--ink)" : "var(--muted)",
+                    background: active ? undefined : "transparent",
                     fontWeight: active ? 700 : 500,
                     fontSize: 12.5,
                     padding: "6px 12px",
                     borderRadius: 8,
-                    cursor: "pointer",
-                    boxShadow: active ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
-                    transition: "all 0.15s ease",
                   }}
                 >
                   {label}
@@ -749,20 +746,14 @@ export default function SuperAdminTemplatesPage() {
           <button
             type="button"
             onClick={() => setCategoryFilter("all")}
+            className={`tab-primary${categoryFilter === "all" ? " on" : ""}`}
             style={{
               flexShrink: 0,
-              border: "none",
-              background: categoryFilter === "all" ? "var(--ink)" : "var(--surface)",
-              color: categoryFilter === "all" ? "#ffffff" : "var(--ink)",
               fontSize: 12,
               fontWeight: categoryFilter === "all" ? 700 : 500,
               padding: "4px 12px",
               borderRadius: 999,
-              cursor: "pointer",
               boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-              borderWidth: 1,
-              borderStyle: "solid",
-              borderColor: categoryFilter === "all" ? "var(--ink)" : "var(--line-2)",
             }}
           >
             All Categories ({rows.length})
@@ -777,21 +768,16 @@ export default function SuperAdminTemplatesPage() {
                 key={c.id}
                 type="button"
                 onClick={() => setCategoryFilter(active ? "all" : c.name)}
+                className={`tab-primary${active ? " on" : ""}`}
                 style={{
                   flexShrink: 0,
-                  border: "1px solid",
-                  borderColor: active ? "var(--brand)" : "var(--line-2)",
-                  background: active ? "var(--brand-050)" : "var(--surface)",
-                  color: active ? "var(--brand)" : "var(--ink)",
                   fontSize: 12,
                   fontWeight: active ? 700 : 500,
                   padding: "4px 12px",
                   borderRadius: 999,
-                  cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
-                  transition: "all 0.15s ease",
                 }}
               >
                 <span>{c.name}</span>
@@ -801,7 +787,7 @@ export default function SuperAdminTemplatesPage() {
                     fontWeight: 700,
                     padding: "1px 5px",
                     borderRadius: 999,
-                    background: active ? "var(--brand)" : "var(--line-2)",
+                    background: active ? "rgba(255, 255, 255, 0.2)" : "var(--line-2)",
                     color: active ? "#ffffff" : "var(--muted)",
                   }}
                 >
@@ -815,11 +801,11 @@ export default function SuperAdminTemplatesPage() {
           <button
             type="button"
             onClick={() => setCategoriesOpen(true)}
+            className="text-accent"
             style={{
               flexShrink: 0,
-              border: "1px dashed var(--line-2)",
+              border: "1px dashed currentColor",
               background: "transparent",
-              color: "var(--muted)",
               fontSize: 11.5,
               fontWeight: 600,
               padding: "4px 10px",
@@ -875,7 +861,7 @@ export default function SuperAdminTemplatesPage() {
             {can.create ? (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm btn-accent-fill"
                 onClick={() => setCreateFor({})}
               >
                 <Plus size={14} /> Create template
@@ -957,7 +943,7 @@ export default function SuperAdminTemplatesPage() {
                         {can.edit ? (
                           <button
                             type="button"
-                            className="btn btn-soft btn-sm"
+                            className="btn btn-primary btn-sm btn-accent-fill"
                             onClick={() => goToBuilder(r.pageId || r.designId)}
                           >
                             <Edit2 size={12} /> Edit
@@ -965,7 +951,7 @@ export default function SuperAdminTemplatesPage() {
                         ) : null}
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-sm btn-accent-line"
                           onClick={() => setPreviewRow(r)}
                         >
                           <Eye size={12} /> Preview

@@ -295,11 +295,7 @@ export default function OrgUsersPage() {
               </svg>
             </div>
             <div className="usr-header-content">
-              <div className="usr-eyebrow">TEAM</div>
               <h1 className="usr-title">Users</h1>
-              <p className="usr-sub">
-                Manage people who can access your organisation&apos;s workspace.
-              </p>
             </div>
           </div>
 
@@ -569,7 +565,7 @@ export default function OrgUsersPage() {
                       type="checkbox"
                       checked={rows.length > 0 && selectedUserIds.size === rows.length}
                       onChange={toggleSelectAll}
-                      style={{ accentColor: "#059669", width: 16, height: 16, cursor: "pointer" }}
+                      style={{ accentColor: "var(--ds-accent-900)", width: 16, height: 16, cursor: "pointer" }}
                     />
                   </th>
                   <th>USER</th>
@@ -596,7 +592,7 @@ export default function OrgUsersPage() {
                         type="checkbox"
                         checked={selectedUserIds.has("default-admin")}
                         onChange={() => toggleSelectUser("default-admin")}
-                        style={{ accentColor: "#059669", width: 16, height: 16, cursor: "pointer" }}
+                        style={{ accentColor: "var(--ds-accent-900)", width: 16, height: 16, cursor: "pointer" }}
                       />
                     </td>
                     <td>
@@ -618,7 +614,7 @@ export default function OrgUsersPage() {
                     </td>
                     <td>
                       <span className="usr-status-badge active">
-                        <span className="dot" style={{ background: "#059669" }} />
+                        <span className="dot" style={{ background: "var(--ds-accent-900)" }} />
                         Active
                       </span>
                     </td>
@@ -662,7 +658,7 @@ export default function OrgUsersPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelectUser(user.id)}
-                            style={{ accentColor: "#059669", width: 16, height: 16, cursor: "pointer" }}
+                            style={{ accentColor: "var(--ds-accent-900)", width: 16, height: 16, cursor: "pointer" }}
                           />
                         </td>
                         <td>
@@ -694,7 +690,7 @@ export default function OrgUsersPage() {
                             <span
                               className="dot"
                               style={{
-                                background: user.status === "active" ? "#059669" : "#9ca3af",
+                                background: user.status === "active" ? "var(--ds-accent-900)" : "#9ca3af",
                               }}
                             />
                             {user.status === "active" ? "Active" : "Inactive"}

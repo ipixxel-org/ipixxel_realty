@@ -504,16 +504,12 @@ export default function OrgRolesPermissionsPage() {
     <>
       <div className="page-head reveal in">
         <div>
-          <div className="eyebrow"><Icon name="lock" size={14} /> Security</div>
           <h1>Roles &amp; Permissions</h1>
-          <div className="sub">
-            Control page and action access per role and configure individual member overrides across your organisation.
-          </div>
         </div>
       </div>
 
       <Reveal delay={1}>
-        <div style={{ marginBottom: 18 }}>
+        <div className="rp-tabs" style={{ marginBottom: 18 }}>
           <Seg
             options={visibleTabs}
             value={tabIndex}
@@ -537,7 +533,7 @@ export default function OrgRolesPermissionsPage() {
                   <span key={r.key} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                     <button
                       type="button"
-                      className={`btn btn-sm ${selectedRoleKey === r.key ? "btn-primary" : "btn-ghost"}`}
+                      className={`btn btn-sm rp-role ${selectedRoleKey === r.key ? "btn-primary" : "btn-ghost"}`}
                       onClick={() => setSelectedRoleKey(r.key)}
                     >
                       {r.name} {r.locked ? "(Admin)" : ""}
@@ -560,7 +556,7 @@ export default function OrgRolesPermissionsPage() {
                 {canCreateRole ? (
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-primary btn-sm btn-accent-fill"
                     onClick={() => router.push(`${ORG_ROLES_PATH}/new`)}
                   >
                     <Icon name="plus" size={13} /> Create Role
@@ -675,7 +671,7 @@ export default function OrgRolesPermissionsPage() {
               </div>
               <div>
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-primary btn-accent-fill"
                   type="button"
                   disabled={saving || !userPermissionState || userPermissionState.role === "admin"}
                   onClick={handleSaveUserOverrides}

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Reveal } from "@/components/superadmin/reveal";
-import { Icon } from "@/components/icons";
 import { getOrgMarketingSyncLogs } from "@/lib/api";
 import type { MarketingSyncLog } from "@/lib/types";
 import "@/app/org/org.css";
@@ -26,13 +25,7 @@ export default function OrgMarketingSyncLogsPage() {
     <>
       <div className="page-head">
         <div>
-          <div className="eyebrow">
-            <Icon name="integrations" size={14} /> Connected Apps
-          </div>
           <h1>Integration Logs</h1>
-          <div className="sub">
-            Recent sync and connection events from marketing platforms.
-          </div>
         </div>
         <div className="actions">
           <Link className="btn btn-ghost" href="/org/marketing/apps">

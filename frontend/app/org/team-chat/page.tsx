@@ -101,9 +101,7 @@ export default function OrgTeamChatPage() {
               </svg>
             </div>
             <div className="tch-header-content">
-              <div className="tch-eyebrow">TEAM CHAT</div>
               <h1 className="tch-title">Team Chat</h1>
-              <p className="tch-sub">Internal chat for your organisation – channels and direct messages.</p>
             </div>
           </div>
         </div>

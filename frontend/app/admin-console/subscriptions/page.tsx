@@ -494,19 +494,8 @@ export default function SuperAdminSubscriptionsPage() {
               fetchOverview();
               fetchPackageChangeRequests(requestFilterStatus, requestsPage);
             }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 14px",
-              borderRadius: 10,
-              border: "1px solid #cbd5e1",
-              background: "#fff",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "#334155",
-              cursor: "pointer",
-            }}
+            className="btn btn-ghost btn-accent-line"
+            style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
           >
             <Icon name="refresh" size={14} /> Refresh
           </button>
@@ -515,20 +504,8 @@ export default function SuperAdminSubscriptionsPage() {
             <button
               type="button"
               onClick={() => router.push(`${SUBS_PATH}/plans/create`)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 16px",
-                borderRadius: 10,
-                background: "#0f1424",
-                color: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                border: "none",
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(21, 27, 46, 0.25)",
-              }}
+              className="btn btn-primary btn-accent-fill"
+              style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
             >
               <Icon name="plus" size={14} /> Create Plan
             </button>
@@ -704,18 +681,13 @@ export default function SuperAdminSubscriptionsPage() {
                 key={label}
                 type="button"
                 onClick={() => selectTab(i)}
+                className={`tab-primary${tab === i ? " on" : ""}`}
                 style={{
                   padding: "10px 16px",
-                  borderRadius: 10,
                   border: "none",
-                  background: tab === i ? "#fff" : "transparent",
-                  color: tab === i ? "#0f1424" : "#64748b",
+                  background: tab === i ? undefined : "transparent",
                   fontWeight: tab === i ? 700 : 500,
-                  fontSize: 13,
-                  cursor: "pointer",
                   whiteSpace: "nowrap",
-                  boxShadow: tab === i ? "0 1px 3px rgba(0,0,0,0.06)" : "none",
-                  transition: "all 0.18s ease",
                 }}
               >
                 {label}
@@ -731,16 +703,14 @@ export default function SuperAdminSubscriptionsPage() {
                   key={c}
                   type="button"
                   onClick={() => setBillingCycle(c)}
+                  className={`tab-primary${billingCycle === c ? " on" : ""}`}
                   style={{
                     padding: "4px 12px",
                     borderRadius: 999,
                     border: "none",
-                    background: billingCycle === c ? "#0f1424" : "transparent",
-                    color: billingCycle === c ? "#fff" : "#475569",
+                    background: billingCycle === c ? undefined : "transparent",
                     fontSize: 12,
                     fontWeight: 700,
-                    cursor: "pointer",
-                    boxShadow: billingCycle === c ? "0 2px 6px rgba(21, 27, 46, 0.25)" : "none",
                   }}
                 >
                   {c}
@@ -1110,19 +1080,8 @@ export default function SuperAdminSubscriptionsPage() {
                 {canAssignPlan ? <button
                   type="button"
                   onClick={() => router.push(`${SUBS_PATH}/assign`)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "8px 14px",
-                    borderRadius: 10,
-                    background: "#0f1424",
-                    color: "#fff",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    border: "none",
-                    cursor: "pointer",
-                  }}
+                  className="btn btn-primary btn-accent-fill"
+                  style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
                 >
                   <Icon name="plus" size={14} /> Assign Plan
                 </button> : null}
@@ -1272,15 +1231,13 @@ export default function SuperAdminSubscriptionsPage() {
                       requestsUrl(st.val, 1);
                       void fetchPackageChangeRequests(st.val, 1);
                     }}
+                    className={`tab-primary${requestFilterStatus === st.val ? " on" : ""}`}
                     style={{
                       padding: "6px 12px",
                       borderRadius: 8,
                       border: "none",
-                      background: requestFilterStatus === st.val ? "#0f1424" : "#f1f5f9",
-                      color: requestFilterStatus === st.val ? "#fff" : "#475569",
+                      background: requestFilterStatus === st.val ? undefined : "#f1f5f9",
                       fontSize: 12,
-                      fontWeight: 600,
-                      cursor: "pointer",
                     }}
                   >
                     {st.label}

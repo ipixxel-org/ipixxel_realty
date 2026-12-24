@@ -221,35 +221,16 @@ export default function OrgFormsPage() {
         }}
       >
         <div>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: 11,
-              fontWeight: 800,
-              color: "var(--brand, #0f1424)",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              marginBottom: 4,
-            }}
-          >
-            <FormInput size={13} />
-            <span>WEBSITE &amp; LEAD CAPTURE</span>
-          </div>
           <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, letterSpacing: "-0.02em" }}>
             Lead Forms
           </h1>
-          <div className="sub" style={{ marginTop: 4, maxWidth: 680, fontSize: 13.5, color: "var(--muted)" }}>
-            Build and manage high-converting lead capture forms for your landing pages and property widgets.
-          </div>
         </div>
 
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn btn-ghost btn-accent-line"
             onClick={() => refresh()}
             style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
           >
@@ -259,7 +240,7 @@ export default function OrgFormsPage() {
           {canCreate ? (
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary btn-accent-fill"
             onClick={createForm}
             disabled={busy}
             style={{
@@ -493,8 +474,8 @@ export default function OrgFormsPage() {
             onClick={() => setFilter("all")}
             style={{
               border: "none",
-              background: filter === "all" ? "var(--surface)" : "transparent",
-              color: filter === "all" ? "var(--ink)" : "var(--muted)",
+              background: filter === "all" ? "var(--ds-primary-900)" : "transparent",
+              color: filter === "all" ? "#ffffff" : "var(--ds-primary-900)",
               fontWeight: filter === "all" ? 700 : 500,
               fontSize: 12.5,
               padding: "6px 12px",
@@ -511,8 +492,8 @@ export default function OrgFormsPage() {
             onClick={() => setFilter("active")}
             style={{
               border: "none",
-              background: filter === "active" ? "var(--surface)" : "transparent",
-              color: filter === "active" ? "var(--ink)" : "var(--muted)",
+              background: filter === "active" ? "var(--ds-primary-900)" : "transparent",
+              color: filter === "active" ? "#ffffff" : "var(--ds-primary-900)",
               fontWeight: filter === "active" ? 700 : 500,
               fontSize: 12.5,
               padding: "6px 12px",
@@ -529,8 +510,8 @@ export default function OrgFormsPage() {
             onClick={() => setFilter("disabled")}
             style={{
               border: "none",
-              background: filter === "disabled" ? "var(--surface)" : "transparent",
-              color: filter === "disabled" ? "var(--ink)" : "var(--muted)",
+              background: filter === "disabled" ? "var(--ds-primary-900)" : "transparent",
+              color: filter === "disabled" ? "#ffffff" : "var(--ds-primary-900)",
               fontWeight: filter === "disabled" ? 700 : 500,
               fontSize: 12.5,
               padding: "6px 12px",
@@ -660,7 +641,7 @@ export default function OrgFormsPage() {
             ) : canCreate ? (
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-accent-fill"
                 onClick={createForm}
                 style={{
                   padding: "10px 22px",
@@ -767,7 +748,7 @@ export default function OrgFormsPage() {
                         {canEdit ? (
                         <Link
                           href={`/org/forms/${form.backendId}`}
-                          className="btn btn-soft btn-sm"
+                          className="btn btn-primary btn-sm btn-accent-fill"
                         >
                           <Pencil size={12} /> Edit
                         </Link>
@@ -1138,7 +1119,7 @@ function OrgVisualFormCard({
           {canEdit ? (
           <Link
             href={`/org/forms/${form.backendId}`}
-            className="btn btn-soft btn-sm"
+            className="btn btn-primary btn-sm btn-accent-fill"
             style={{
               flex: 1,
               justifyContent: "center",

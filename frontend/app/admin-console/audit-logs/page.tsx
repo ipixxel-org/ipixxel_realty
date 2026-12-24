@@ -344,20 +344,8 @@ export default function SuperAdminAuditLogsPage() {
             type="button"
             onClick={() => void fetchList()}
             disabled={loading}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "9px 16px",
-              borderRadius: 10,
-              border: "1px solid #cbd5e1",
-              background: "#fff",
-              color: "#334155",
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-            }}
+            className="btn btn-ghost btn-accent-line"
+            style={{ gap: 8, height: "auto", minHeight: 0, padding: "9px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
           >
             <Icon name="refresh" size={15} className={loading ? "spin" : ""} />
             Refresh Stream
@@ -367,20 +355,8 @@ export default function SuperAdminAuditLogsPage() {
             type="button"
             onClick={() => void handleExport()}
             disabled={exporting}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "9px 18px",
-              borderRadius: 10,
-              border: "none",
-              background: "linear-gradient(135deg, #0f1424 0%, #0f1424 100%)",
-              color: "#fff",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(21, 27, 46, 0.3)",
-            }}
+            className="btn btn-primary btn-accent-fill"
+            style={{ gap: 8, height: "auto", minHeight: 0, padding: "9px 18px", borderRadius: 10, fontSize: 13, fontWeight: 700 }}
           >
             <Icon name="download" size={15} />
             {exporting ? "Generating CSV…" : "Export Audit Trail"}

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Reveal } from "@/components/superadmin/reveal";
-import { Icon } from "@/components/icons";
 import "@/app/org/org.css";
 
 const PARAMS = [
@@ -33,20 +32,13 @@ export default function OrgMarketingUtmPage() {
     <>
       <div className="page-head">
         <div>
-          <div className="eyebrow">
-            <Icon name="link" size={14} /> Marketing
-          </div>
           <h1>UTM Tracking</h1>
-          <div className="sub">
-            Website visitors are tagged with UTM and referrer data, then merged into
-            Lead Center on form submit.
-          </div>
         </div>
         <div className="actions">
-          <Link className="btn btn-ghost" href="/org/marketing">
+          <Link className="btn btn-ghost btn-accent-line" href="/org/marketing">
             Dashboard
           </Link>
-          <Link className="btn btn-primary" href="/org/landing-pages">
+          <Link className="btn btn-primary btn-accent-fill" href="/org/landing-pages">
             Landing Pages
           </Link>
         </div>

@@ -213,11 +213,7 @@ export default function OrgSupportPage() {
     <>
       <div className="page-head reveal in">
         <div>
-          <div className="eyebrow">
-            <Icon name="flag" size={14} /> More
-          </div>
           <h1>Support &amp; Help</h1>
-          <div className="sub">Get help or reach the iPixxel team.</div>
         </div>
       </div>
 

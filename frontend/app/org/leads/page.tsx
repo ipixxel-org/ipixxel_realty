@@ -374,12 +374,7 @@ export default function OrgLeadsPage() {
       {/* Top Header matching Screenshot 1 */}
       <div className="lc-head">
         <div>
-          <div className="lc-eyebrow">
-            <Icon name="activity" size={13} />
-            <span>SALES</span>
-          </div>
           <h1 className="lc-title">Lead Center</h1>
-          <p className="lc-sub">All leads across projects – captured, assigned and worked to close.</p>
         </div>
 
         {admin || canAdd ? (
@@ -389,7 +384,7 @@ export default function OrgLeadsPage() {
                 href={sheetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="lc-btn-outline"
+                className="lc-btn-outline lc-btn-accent"
                 style={{ textDecoration: "none" }}
                 title="Open connected Google Sheet"
               >
@@ -398,7 +393,7 @@ export default function OrgLeadsPage() {
             ) : null}
 
             <button
-              className="lc-btn-outline"
+              className="lc-btn-outline lc-btn-accent"
               type="button"
               disabled={syncingSheets}
               onClick={() => void handleSyncGoogleSheets()}
@@ -408,15 +403,15 @@ export default function OrgLeadsPage() {
                 <Icon name="refresh" size={14} className="lc-spin" />
               ) : (
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-                  <path fill="#0F9D58" d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-                  <path fill="#87CEAC" d="M14 2v6h6" />
+                  <path fill="#6c5ce7" d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                  <path fill="#c4bdf5" d="M14 2v6h6" />
                   <path fill="#fff" d="M8 12h8v1.8H8zm0 3.2h8V17H8zm0-6.4h5v1.8H8z" />
                 </svg>
               )}
               {syncingSheets ? "Syncing…" : "Sync with Google Sheet"}
             </button>
 
-            <button className="lc-btn-outline" type="button" onClick={() => setImportOpen(true)}>
+            <button className="lc-btn-outline lc-btn-accent" type="button" onClick={() => setImportOpen(true)}>
               <Icon name="document" size={14} /> Import CSV
             </button>
             <button className="lc-btn-primary" type="button" onClick={() => router.push("/org/leads/new")}>

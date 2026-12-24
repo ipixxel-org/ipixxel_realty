@@ -128,20 +128,13 @@ export default function AllUnitsPage() {
     <>
       <div className="page-head reveal in">
         <div>
-          <div className="eyebrow">
-            <Icon name="building" size={14} /> Sales
-          </div>
           <h1>All Units</h1>
-          <div className="sub">
-            Every unit across all projects in one place — status, pricing and
-            availability without opening each project.
-          </div>
         </div>
         <div className="actions">
           {canAddUnit ? (
             <Link
               href="/org/projects/all-units/create"
-              className="btn btn-primary"
+              className="btn btn-primary btn-accent-fill"
             >
               ＋ Add standalone unit
             </Link>
@@ -149,7 +142,7 @@ export default function AllUnitsPage() {
         </div>
       </div>
 
-      <div className="psub reveal in" data-delay="1">
+      <div className="psub au-psub reveal in" data-delay="1">
         <Link href="/org/projects">All Projects</Link>
         <Link href="/org/projects/all-units" className="active">
           All Units
@@ -216,7 +209,7 @@ export default function AllUnitsPage() {
               </option>
             ))}
           </select>
-          <div className="seg">
+          <div className="seg au-seg">
             {STATUS_TABS.map((t, i) => (
               <span
                 key={t.label}

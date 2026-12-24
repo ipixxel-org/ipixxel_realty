@@ -88,7 +88,7 @@ function PagerButton({
         padding: "0 6px",
         borderRadius: 8,
         border: active ? "none" : "1px solid #e2e8f0",
-        background: active ? "#2563eb" : "#ffffff",
+        background: active ? "var(--ds-accent-900)" : "#ffffff",
         color: active ? "#ffffff" : disabled ? "#94a3b8" : "#334155",
         fontWeight: active ? 700 : 500,
         fontSize: 13,
@@ -273,16 +273,14 @@ export default function SuperAdminAdminsPage() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <div
+                className="tint-accent"
                 style={{
                   width: 52,
                   height: 52,
                   borderRadius: 14,
-                  background: "linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%)",
-                  border: "1px solid #c7d2fe",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#4f46e5",
                   flexShrink: 0,
                 }}
               >
@@ -290,10 +288,10 @@ export default function SuperAdminAdminsPage() {
               </div>
               <div>
                 <div
+                  className="text-accent"
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    color: "#059669",
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
                     marginBottom: 2,
@@ -340,15 +338,14 @@ export default function SuperAdminAdminsPage() {
               }}
             >
               <div
+                className="tint-accent"
                 style={{
                   width: 44,
                   height: 44,
                   borderRadius: 12,
-                  background: "#e0f2fe",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#0284c7",
                 }}
               >
                 <Icon name="users" size={22} />
@@ -358,7 +355,7 @@ export default function SuperAdminAdminsPage() {
                 <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", lineHeight: 1.2 }}>
                   {members.length}
                 </div>
-                <div style={{ fontSize: 11.5, color: "#10b981", fontWeight: 600, marginTop: 2 }}>
+                <div className="text-accent" style={{ fontSize: 11.5, fontWeight: 600, marginTop: 2 }}>
                   ↑ 0 from last month
                 </div>
               </div>
@@ -367,27 +364,25 @@ export default function SuperAdminAdminsPage() {
 
           {/* Info Banner */}
           <div
+            className="note-accent"
             style={{
               display: "flex",
               alignItems: "center",
               gap: 12,
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
               borderRadius: 12,
               padding: "12px 18px",
               marginBottom: 20,
               fontSize: 13.5,
-              color: "#166534",
             }}
           >
-            <div style={{ color: "#16a34a", display: "flex", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center" }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
             </div>
             <div>
-              Create a <strong style={{ color: "#15803d" }}>role</strong> (console permissions), then <strong style={{ color: "#15803d" }}>create a user</strong> and assign that role. Organisation CRM/project permissions stay under <strong style={{ color: "#15803d" }}>Organisation roles</strong>.
+              Create a <strong>role</strong> (console permissions), then <strong>create a user</strong> and assign that role. Organisation CRM/project permissions stay under <strong>Organisation roles</strong>.
             </div>
           </div>
 
@@ -426,8 +421,8 @@ export default function SuperAdminAdminsPage() {
                     fontWeight: 600,
                     border: "none",
                     cursor: "pointer",
-                    background: tab === "members" ? "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)" : "transparent",
-                    color: tab === "members" ? "#ffffff" : "#64748b",
+                    background: tab === "members" ? "var(--ds-primary-900)" : "transparent",
+                    color: tab === "members" ? "#ffffff" : "var(--ds-primary-900)",
                     transition: "all 0.15s ease",
                   }}
                   onClick={() => setTab("members")}
@@ -447,8 +442,8 @@ export default function SuperAdminAdminsPage() {
                     fontWeight: 600,
                     border: "none",
                     cursor: "pointer",
-                    background: tab === "roles" ? "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)" : "transparent",
-                    color: tab === "roles" ? "#ffffff" : "#64748b",
+                    background: tab === "roles" ? "var(--ds-primary-900)" : "transparent",
+                    color: tab === "roles" ? "#ffffff" : "var(--ds-primary-900)",
                     transition: "all 0.15s ease",
                   }}
                   onClick={() => setTab("roles")}
@@ -468,12 +463,12 @@ export default function SuperAdminAdminsPage() {
                   alignItems: "center",
                   gap: 6,
                   background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid var(--ds-accent-900)",
                   borderRadius: 10,
                   padding: "9px 16px",
                   fontSize: 13.5,
                   fontWeight: 600,
-                  color: "#334155",
+                  color: "var(--ds-accent-900)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
@@ -491,12 +486,12 @@ export default function SuperAdminAdminsPage() {
                     alignItems: "center",
                     gap: 6,
                     background: "#ffffff",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid var(--ds-accent-900)",
                     borderRadius: 10,
                     padding: "9px 16px",
                     fontSize: 13.5,
                     fontWeight: 600,
-                    color: "#334155",
+                    color: "var(--ds-accent-900)",
                     cursor: "pointer",
                   }}
                   onClick={() => router.push(`${LIST_PATH}/roles/new`)}
@@ -512,14 +507,14 @@ export default function SuperAdminAdminsPage() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
-                    background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+                    background: "var(--ds-accent-900)",
                     border: "none",
                     borderRadius: 10,
                     padding: "10px 18px",
                     fontSize: 13.5,
                     fontWeight: 600,
                     color: "#fff",
-                    boxShadow: "0 2px 6px rgba(37,99,235,0.25)",
+                    boxShadow: "0 2px 6px rgba(108, 92, 231, 0.25)",
                     cursor: "pointer",
                   }}
                   onClick={() => {
@@ -550,7 +545,7 @@ export default function SuperAdminAdminsPage() {
         <div style={{ background: "#ffffff", border: "1px solid #eef2f6", borderRadius: 16, boxShadow: "0 1px 3px rgba(0,0,0,0.02)", overflow: "hidden" }}>
           <div style={{ padding: "18px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #f1f5f9", flexWrap: "wrap", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: "#e0e7ff", display: "flex", alignItems: "center", justifyContent: "center", color: "#4f46e5" }}>
+              <div className="tint-accent" style={{ width: 32, height: 32, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Icon name="users" size={16} />
               </div>
               <span style={{ fontSize: 16, fontWeight: 700, color: "#0f172a" }}>Platform Team Members</span>
@@ -656,9 +651,9 @@ export default function SuperAdminAdminsPage() {
                                 borderRadius: 8,
                                 fontSize: 12,
                                 fontWeight: 600,
-                                background: "#f3e8ff",
-                                color: "#9333ea",
-                                border: "1px solid #e9d5ff",
+                                background: "color-mix(in srgb, var(--ds-accent-900) 10%, white)",
+                                color: "var(--ds-accent-900)",
+                                border: "1px solid color-mix(in srgb, var(--ds-accent-900) 30%, white)",
                               }}
                             >
                               <Icon name="crown" size={13} />
@@ -674,9 +669,9 @@ export default function SuperAdminAdminsPage() {
                                 borderRadius: 8,
                                 fontSize: 12,
                                 fontWeight: 600,
-                                background: "#ecfdf5",
-                                color: "#059669",
-                                border: "1px solid #a7f3d0",
+                                background: "color-mix(in srgb, var(--ds-accent-900) 10%, white)",
+                                color: "var(--ds-accent-900)",
+                                border: "1px solid color-mix(in srgb, var(--ds-accent-900) 30%, white)",
                               }}
                             >
                               <Icon name="profile" size={13} />
@@ -707,14 +702,14 @@ export default function SuperAdminAdminsPage() {
                                 width: 7,
                                 height: 7,
                                 borderRadius: "50%",
-                                background: m.status === "active" ? "#10b981" : "#ef4444",
+                                background: m.status === "active" ? "var(--ds-accent-900)" : "#ef4444",
                               }}
                             />
                             <span
                               style={{
                                 fontSize: 12.5,
                                 fontWeight: 600,
-                                color: m.status === "active" ? "#10b981" : "#ef4444",
+                                color: m.status === "active" ? "var(--ds-accent-900)" : "#ef4444",
                                 textTransform: "capitalize",
                               }}
                             >
