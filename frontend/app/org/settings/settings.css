@@ -325,19 +325,19 @@
   min-height: 46px;
   min-width: 120px;
   padding: 0 22px;
-  background: var(--ds-accent-900);
+  background: var(--btn-primary);
   color: #ffffff;
   border-radius: 12px;
   border: none;
   font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--ds-accent-900) 55%, transparent);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--btn-primary) 55%, transparent);
   transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
 }
 
 .org .set-save-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
 }
 
 .org .set-save-btn:active:not(:disabled) {

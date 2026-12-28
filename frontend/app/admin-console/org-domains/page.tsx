@@ -421,20 +421,11 @@ export default function SuperAdminOrgDomainsPage() {
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <button
-            className="btn btn-ghost btn-accent-line"
+            className="btn btn-secondary"
             type="button"
             onClick={() => void fetchAll()}
             disabled={loading}
-            style={{
-              background: "#fff",
-              border: "1px solid var(--ds-accent-900)",
-              borderRadius: 10,
-              padding: "9px 16px",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "var(--ds-accent-900)",
-              cursor: "pointer",
-            }}
+            style={{ borderRadius: 10, padding: "9px 16px" }}
           >
             <Icon name="refresh" size={15} />
             <span>Refresh</span>
@@ -443,17 +434,7 @@ export default function SuperAdminOrgDomainsPage() {
             className="btn btn-primary"
             type="button"
             onClick={() => setConfigOpen(true)}
-            style={{
-              background: "var(--ds-accent-900)",
-              border: "none",
-              borderRadius: 10,
-              padding: "9px 18px",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "#fff",
-              boxShadow: "0 2px 6px rgba(108, 92, 231, 0.25)",
-              cursor: "pointer",
-            }}
+            style={{ borderRadius: 10, padding: "9px 18px" }}
           >
             <Icon name="globe" size={15} />
             <span>Configure Platform Domains</span>
@@ -1140,24 +1121,15 @@ export default function SuperAdminOrgDomainsPage() {
                           {r.status === "pending" ? (
                             <>
                               <button
-                                className="btn btn-sm"
+                                className="btn btn-success btn-sm"
                                 type="button"
                                 onClick={() => void review(r.id, "approve")}
-                                style={{
-                                  background: "#10b981",
-                                  color: "#fff",
-                                  border: "none",
-                                  padding: "5px 12px",
-                                  borderRadius: 8,
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
+                                style={{ padding: "5px 12px", borderRadius: 8 }}
                               >
                                 Approve
                               </button>
                               <button
-                                className="btn btn-sm"
+                                className="btn btn-ghost btn-sm text-rose"
                                 type="button"
                                 onClick={() => {
                                   setFeedbackPrompt({
@@ -1167,16 +1139,7 @@ export default function SuperAdminOrgDomainsPage() {
                                   });
                                   setFeedbackInput("");
                                 }}
-                                style={{
-                                  background: "#fff1f2",
-                                  color: "#e11d48",
-                                  border: "1px solid #fecdd3",
-                                  padding: "5px 10px",
-                                  borderRadius: 8,
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
+                                style={{ padding: "5px 10px", borderRadius: 8 }}
                               >
                                 Reject
                               </button>
@@ -1184,44 +1147,26 @@ export default function SuperAdminOrgDomainsPage() {
                           ) : (
                             <>
                               <button
-                                className="btn btn-sm"
+                                className="btn btn-ghost btn-sm"
                                 type="button"
                                 onClick={() => void handleVerify(r.id)}
                                 title="Run live DNS & SSL resolution test"
-                                style={{
-                                  background: "#f8fafc",
-                                  color: "#0f172a",
-                                  border: "1px solid #cbd5e1",
-                                  padding: "5px 10px",
-                                  borderRadius: 8,
-                                  fontSize: 12,
-                                  fontWeight: 500,
-                                  cursor: "pointer",
-                                }}
+                                style={{ padding: "5px 10px", borderRadius: 8 }}
                               >
                                 🔍 Diagnostics
                               </button>
                               {r.isSuspended || r.status === "suspended" ? (
                                 <button
-                                  className="btn btn-sm"
+                                  className="btn btn-ghost btn-sm text-green"
                                   type="button"
                                   onClick={() => void review(r.id, "reactivate")}
-                                  style={{
-                                    background: "#ecfdf5",
-                                    color: "#059669",
-                                    border: "1px solid #a7f3d0",
-                                    padding: "5px 10px",
-                                    borderRadius: 8,
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                  }}
+                                  style={{ padding: "5px 10px", borderRadius: 8 }}
                                 >
                                   Reactivate
                                 </button>
                               ) : (
                                 <button
-                                  className="btn btn-sm"
+                                  className="btn btn-ghost btn-sm text-rose"
                                   type="button"
                                   onClick={() => {
                                     setFeedbackPrompt({
@@ -1231,16 +1176,7 @@ export default function SuperAdminOrgDomainsPage() {
                                     });
                                     setFeedbackInput("");
                                   }}
-                                  style={{
-                                    background: "#fff7ed",
-                                    color: "#c2410c",
-                                    border: "1px solid #ffedd5",
-                                    padding: "5px 10px",
-                                    borderRadius: 8,
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                  }}
+                                  style={{ padding: "5px 10px", borderRadius: 8 }}
                                 >
                                   Suspend
                                 </button>
@@ -1427,7 +1363,7 @@ export default function SuperAdminOrgDomainsPage() {
             Cancel
           </button>
           <button
-            className="btn"
+            className="btn btn-danger"
             type="button"
             disabled={feedbackPrompt?.action === "reject" && !feedbackInput.trim()}
             onClick={() => {
@@ -1435,15 +1371,7 @@ export default function SuperAdminOrgDomainsPage() {
                 void review(feedbackPrompt.id, feedbackPrompt.action, feedbackInput);
               }
             }}
-            style={{
-              background: feedbackPrompt?.action === "reject" ? "#e11d48" : "#ea580c",
-              color: "#fff",
-              border: "none",
-              padding: "8px 16px",
-              borderRadius: 8,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
+            style={{ padding: "8px 16px", borderRadius: 8 }}
           >
             {feedbackPrompt?.action === "reject"
               ? "Confirm Rejection"

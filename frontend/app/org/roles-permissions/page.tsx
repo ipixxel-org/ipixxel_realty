@@ -509,7 +509,7 @@ export default function OrgRolesPermissionsPage() {
       </div>
 
       <Reveal delay={1}>
-        <div className="rp-tabs" style={{ marginBottom: 18 }}>
+        <div style={{ marginBottom: 18 }}>
           <Seg
             options={visibleTabs}
             value={tabIndex}
@@ -542,8 +542,8 @@ export default function OrgRolesPermissionsPage() {
                       <button
                         type="button"
                         title={`Delete '${r.name}'`}
-                        className="btn btn-ghost btn-sm"
-                        style={{ padding: "2px 6px", color: "var(--rose, #e11d48)" }}
+                        className="btn btn-ghost btn-sm text-rose"
+                        style={{ padding: "2px 6px" }}
                         onClick={() =>
                           (r.userCount ?? 0) > 0 ? setRoleInUse(r) : setConfirmDeleteRole(r)
                         }
@@ -556,7 +556,7 @@ export default function OrgRolesPermissionsPage() {
                 {canCreateRole ? (
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm btn-accent-fill"
+                    className="btn btn-primary btn-sm"
                     onClick={() => router.push(`${ORG_ROLES_PATH}/new`)}
                   >
                     <Icon name="plus" size={13} /> Create Role
@@ -671,7 +671,7 @@ export default function OrgRolesPermissionsPage() {
               </div>
               <div>
                 <button
-                  className="btn btn-primary btn-accent-fill"
+                  className="btn btn-primary"
                   type="button"
                   disabled={saving || !userPermissionState || userPermissionState.role === "admin"}
                   onClick={handleSaveUserOverrides}

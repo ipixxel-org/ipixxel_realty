@@ -425,7 +425,7 @@ export default function OrgCustomDomainsPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <button
             onClick={() => loadData()}
-            className="btn btn-outline btn-accent-line"
+            className="btn btn-secondary"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -447,7 +447,7 @@ export default function OrgCustomDomainsPage() {
               setNewOwnershipConfirmed(false);
               setAddModalOpen(true);
             }}
-            className="btn btn-primary btn-accent-fill"
+            className="btn btn-primary"
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -882,7 +882,7 @@ export default function OrgCustomDomainsPage() {
                           </div>
                           <button
                             onClick={() => setAddModalOpen(true)}
-                            className="btn btn-primary btn-sm btn-accent-fill"
+                            className="btn btn-primary btn-sm"
                           >
                             <Plus size={14} /> Add Domain
                           </button>
@@ -1229,7 +1229,6 @@ export default function OrgCustomDomainsPage() {
                               onClick={() => handleUnpublish(req.id)}
                               className="btn btn-outline btn-xs"
                               disabled={isBusy}
-                              style={{ fontSize: 11.5, color: "#f59e0b" }}
                             >
                               Unpublish
                             </button>
@@ -1274,12 +1273,8 @@ export default function OrgCustomDomainsPage() {
                           {/* Delete */}
                           <button
                             onClick={() => setDeleteModalReq(req)}
-                            className="btn btn-outline btn-xs"
-                            style={{
-                              color: "#f43f5e",
-                              borderColor: "transparent",
-                              padding: "4px 6px",
-                            }}
+                            className="btn btn-outline btn-xs text-rose"
+                            style={{ padding: "4px 6px" }}
                             title="Delete custom domain"
                           >
                             <Trash2 size={13} />
@@ -1752,7 +1747,6 @@ export default function OrgCustomDomainsPage() {
                 type="button"
                 onClick={handleDelete}
                 className="btn btn-danger"
-                style={{ background: "#f43f5e", color: "#fff", border: "none" }}
               >
                 Delete Domain
               </button>

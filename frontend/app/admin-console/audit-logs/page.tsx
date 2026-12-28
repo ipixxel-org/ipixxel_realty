@@ -344,7 +344,7 @@ export default function SuperAdminAuditLogsPage() {
             type="button"
             onClick={() => void fetchList()}
             disabled={loading}
-            className="btn btn-ghost btn-accent-line"
+            className="btn btn-secondary"
             style={{ gap: 8, height: "auto", minHeight: 0, padding: "9px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
           >
             <Icon name="refresh" size={15} className={loading ? "spin" : ""} />
@@ -355,7 +355,7 @@ export default function SuperAdminAuditLogsPage() {
             type="button"
             onClick={() => void handleExport()}
             disabled={exporting}
-            className="btn btn-primary btn-accent-fill"
+            className="btn btn-primary"
             style={{ gap: 8, height: "auto", minHeight: 0, padding: "9px 18px", borderRadius: 10, fontSize: 13, fontWeight: 700 }}
           >
             <Icon name="download" size={15} />
@@ -691,7 +691,8 @@ export default function SuperAdminAuditLogsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              style={{ padding: "3px 10px", borderRadius: 20, border: "1px solid #cbd5e1", background: "#fff", fontSize: 12, fontWeight: 600, color: "#ef4444", cursor: "pointer", marginLeft: "auto" }}
+              className="btn btn-ghost btn-sm text-rose"
+              style={{ marginLeft: "auto" }}
             >
               Clear All Filters
             </button>
@@ -784,7 +785,8 @@ export default function SuperAdminAuditLogsPage() {
                         <button
                           type="button"
                           onClick={clearFilters}
-                          style={{ marginTop: 6, padding: "7px 16px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff", color: "#0f1424", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}
+                          className="btn btn-ghost"
+                          style={{ marginTop: 6 }}
                         >
                           Reset Filters
                         </button>
@@ -933,20 +935,7 @@ export default function SuperAdminAuditLogsPage() {
                         <button
                           type="button"
                           onClick={() => setInspectEntry(r)}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            padding: "6px 12px",
-                            borderRadius: 8,
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            color: "#0f1424",
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-                          }}
+                          className="btn btn-ghost btn-sm"
                         >
                           <Icon name="eye" size={13} /> Inspect
                         </button>
@@ -980,19 +969,8 @@ export default function SuperAdminAuditLogsPage() {
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  padding: "6px 14px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  background: page <= 1 ? "#f1f5f9" : "#fff",
-                  color: page <= 1 ? "#94a3b8" : "#334155",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  cursor: page <= 1 ? "not-allowed" : "pointer",
-                }}
+                className="btn btn-ghost btn-sm"
+                style={{ cursor: page <= 1 ? "not-allowed" : "pointer" }}
               >
                 <Icon name="chevron-left" size={14} /> Previous
               </button>
@@ -1005,19 +983,8 @@ export default function SuperAdminAuditLogsPage() {
                 type="button"
                 disabled={page >= totalPages || loading}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  padding: "6px 14px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  background: page >= totalPages ? "#f1f5f9" : "#fff",
-                  color: page >= totalPages ? "#94a3b8" : "#334155",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  cursor: page >= totalPages ? "not-allowed" : "pointer",
-                }}
+                className="btn btn-ghost btn-sm"
+                style={{ cursor: page >= totalPages ? "not-allowed" : "pointer" }}
               >
                 Next <Icon name="chevron-right" size={14} />
               </button>
@@ -1039,19 +1006,7 @@ export default function SuperAdminAuditLogsPage() {
               type="button"
               onClick={() => inspectEntry?.metadata && copyMetadataJson(inspectEntry.metadata)}
               disabled={!inspectEntry?.metadata}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 14px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#fff",
-                color: "#334155",
-                fontSize: 12.5,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              className="btn btn-ghost"
             >
               {copiedJson ? "✓ Copied Payload JSON" : "📋 Copy Raw JSON"}
             </button>
@@ -1059,16 +1014,7 @@ export default function SuperAdminAuditLogsPage() {
             <button
               type="button"
               onClick={() => setInspectEntry(null)}
-              style={{
-                padding: "8px 18px",
-                borderRadius: 8,
-                border: "none",
-                background: "#0f1424",
-                color: "#fff",
-                fontSize: 12.5,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
+              className="btn btn-primary"
             >
               Close Inspector
             </button>

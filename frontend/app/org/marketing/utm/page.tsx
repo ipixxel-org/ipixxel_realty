@@ -35,10 +35,10 @@ export default function OrgMarketingUtmPage() {
           <h1>UTM Tracking</h1>
         </div>
         <div className="actions">
-          <Link className="btn btn-ghost btn-accent-line" href="/org/marketing">
+          <Link className="btn btn-secondary" href="/org/marketing">
             Dashboard
           </Link>
-          <Link className="btn btn-primary btn-accent-fill" href="/org/landing-pages">
+          <Link className="btn btn-primary" href="/org/landing-pages">
             Landing Pages
           </Link>
         </div>

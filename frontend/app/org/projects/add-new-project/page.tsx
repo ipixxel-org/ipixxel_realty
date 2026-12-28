@@ -1325,14 +1325,12 @@ export default function AddNewProjectPage() {
               <div className="row gap-10 mt-12" style={{ display: "flex", gap: 10 }}>
                 <button
                   className="btn btn-primary btn-sm"
-                  style={{ background: "#f59e0b", borderColor: "#d97706", color: "#fff", fontWeight: 600 }}
                   onClick={() => setJumpWarning(null)}
                 >
                   Stay and fill it in
                 </button>
                 <button
                   className="btn btn-ghost btn-sm"
-                  style={{ color: "#92400e", fontWeight: 600 }}
                   onClick={() => { const to = jumpWarning.to; setJumpWarning(null); setStep(to); }}
                 >
                   Go to {STEPS[jumpWarning.to].label} anyway →

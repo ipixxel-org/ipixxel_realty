@@ -393,8 +393,7 @@ export function EmbedCodePanel({
                     </button>
                     <button
                       type="button"
-                      className="btn btn-sm"
-                      style={{ color: "#dc2626" }}
+                      className="btn btn-ghost btn-sm text-rose"
                       disabled={busy !== null}
                       onClick={() => void remove(d)}
                     >

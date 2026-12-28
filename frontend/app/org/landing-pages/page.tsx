@@ -1345,10 +1345,9 @@ export default function OrgLandingPagesPage() {
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <button
                   type="button"
-                  className="btn btn-sm"
+                  className="btn btn-danger btn-sm"
                   disabled={!!bulkBusy}
                   onClick={() => runBulk("delete")}
-                  style={{ background: "var(--rose)", color: "#fff", fontWeight: 700 }}
                 >
                   {bulkBusy === "delete" ? "Deleting…" : `Yes, delete ${selectedCount}`}
                 </button>
@@ -1359,10 +1358,9 @@ export default function OrgLandingPagesPage() {
             ) : (
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost btn-sm text-rose"
                 disabled={!!bulkBusy}
                 onClick={() => setBulkConfirmDelete(true)}
-                style={{ color: "var(--rose)" }}
               >
                 Delete
               </button>
@@ -1532,7 +1530,7 @@ export default function OrgLandingPagesPage() {
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
-                          style={{ fontSize: 11, padding: "2px 8px", color: "var(--muted)" }}
+                          style={{ padding: "2px 8px" }}
                           onClick={() => setDomainConfigTarget(row)}
                         >
                           + Assign Domain
@@ -1579,10 +1577,9 @@ export default function OrgLandingPagesPage() {
                         {canEdit ? (
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className="btn btn-secondary btn-sm"
                             onClick={() => startEditThankYou(row)}
                             title="Edit Companion Thank You Page in builder"
-                            style={{ color: "#6366f1", fontWeight: 600, fontSize: 11 }}
                           >
                             <CheckCircle2 size={12} /> Thank You
                           </button>
@@ -1631,9 +1628,8 @@ export default function OrgLandingPagesPage() {
                         {canDelete ? (
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className="btn btn-ghost btn-sm text-rose"
                             onClick={() => setDeleteTarget({ id: row.id, name: row.name })}
-                            style={{ color: "var(--rose)" }}
                             title="Delete"
                           >
                             <Trash2 size={12} />
@@ -2220,12 +2216,12 @@ function OrgLandingPageVisualCard({
               {onEditThankYou && (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="btn btn-secondary btn-sm"
                   onClick={() => {
                     setMenuOpen(false);
                     onEditThankYou();
                   }}
-                  style={{ justifyContent: "flex-start", gap: 8, fontSize: 12, color: "#6366f1", fontWeight: 600 }}
+                  style={{ justifyContent: "flex-start", gap: 8 }}
                 >
                   <CheckCircle2 size={13} /> Edit Thank You Page
                 </button>
@@ -2270,20 +2266,14 @@ function OrgLandingPageVisualCard({
               ) : !isPublished && onPublish ? (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="btn btn-ghost btn-sm text-green"
                   disabled={busy || Boolean(publishDisabledReason)}
                   title={publishDisabledReason}
                   onClick={() => {
                     setMenuOpen(false);
                     onPublish();
                   }}
-                  style={{
-                    justifyContent: "flex-start",
-                    gap: 8,
-                    fontSize: 12,
-                    color: "#059669",
-                    fontWeight: 600,
-                  }}
+                  style={{ justifyContent: "flex-start", gap: 8 }}
                 >
                   <Rocket size={13} /> Publish Page
                 </button>
@@ -2306,12 +2296,12 @@ function OrgLandingPageVisualCard({
               {onDelete && (
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
+                  className="btn btn-ghost btn-sm text-rose"
                   onClick={() => {
                     setMenuOpen(false);
                     onDelete();
                   }}
-                  style={{ justifyContent: "flex-start", gap: 8, fontSize: 12, color: "var(--rose)" }}
+                  style={{ justifyContent: "flex-start", gap: 8 }}
                 >
                   <Trash2 size={13} /> Delete Page
                 </button>
@@ -2541,10 +2531,9 @@ function LandingPageDomainModal({
               </div>
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost btn-sm text-rose"
                 onClick={handleUnassignDomain}
                 disabled={submitting}
-                style={{ color: "var(--rose)" }}
               >
                 Unassign Domain
               </button>

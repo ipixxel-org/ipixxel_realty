@@ -366,10 +366,7 @@ export function ConvertLeadModal({
           <button
             type="submit"
             className="btn btn-primary"
-            style={{
-              background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
-              minWidth: 180,
-            }}
+            style={{ minWidth: 180 }}
             disabled={submitting}
           >
             {submitting ? "Creating Organisation…" : "Convert & Continue to Step 2 →"}

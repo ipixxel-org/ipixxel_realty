@@ -394,7 +394,7 @@ export default function SuperAdminTemplatesPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button
             type="button"
-            className="btn btn-ghost btn-accent-line"
+            className="btn btn-secondary"
             onClick={reloadTemplates}
             title="Refresh templates"
             style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
@@ -405,7 +405,7 @@ export default function SuperAdminTemplatesPage() {
           {can.categories ? (
             <button
               type="button"
-              className="btn btn-ghost btn-accent-line"
+              className="btn btn-secondary"
               onClick={() => setCategoriesOpen(true)}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
             >
@@ -416,7 +416,7 @@ export default function SuperAdminTemplatesPage() {
           {can.create ? (
             <button
               type="button"
-              className="btn btn-primary btn-accent-fill"
+              className="btn btn-primary"
               onClick={() => setCreateFor({})}
               style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10, fontWeight: 700 }}
             >
@@ -861,7 +861,7 @@ export default function SuperAdminTemplatesPage() {
             {can.create ? (
               <button
                 type="button"
-                className="btn btn-primary btn-sm btn-accent-fill"
+                className="btn btn-primary btn-sm"
                 onClick={() => setCreateFor({})}
               >
                 <Plus size={14} /> Create template
@@ -943,7 +943,7 @@ export default function SuperAdminTemplatesPage() {
                         {can.edit ? (
                           <button
                             type="button"
-                            className="btn btn-primary btn-sm btn-accent-fill"
+                            className="btn btn-primary btn-sm"
                             onClick={() => goToBuilder(r.pageId || r.designId)}
                           >
                             <Edit2 size={12} /> Edit
@@ -951,7 +951,7 @@ export default function SuperAdminTemplatesPage() {
                         ) : null}
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm btn-accent-line"
+                          className="btn btn-secondary btn-sm"
                           onClick={() => setPreviewRow(r)}
                         >
                           <Eye size={12} /> Preview

@@ -82,18 +82,10 @@ function PagerButton({
       aria-current={active ? "page" : undefined}
       disabled={disabled}
       onClick={onClick}
+      className={`btn btn-sm ${active ? "btn-primary" : "btn-ghost"}`}
       style={{
         minWidth: 32,
-        height: 32,
         padding: "0 6px",
-        borderRadius: 8,
-        border: active ? "none" : "1px solid #e2e8f0",
-        background: active ? "var(--ds-accent-900)" : "#ffffff",
-        color: active ? "#ffffff" : disabled ? "#94a3b8" : "#334155",
-        fontWeight: active ? 700 : 500,
-        fontSize: 13,
-        display: "flex",
-        alignItems: "center",
         justifyContent: "center",
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled && !active ? 0.6 : 1,
@@ -458,20 +450,7 @@ export default function SuperAdminAdminsPage() {
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button
                 type="button"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "#ffffff",
-                  border: "1px solid var(--ds-accent-900)",
-                  borderRadius: 10,
-                  padding: "9px 16px",
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                  color: "var(--ds-accent-900)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
+                className="btn btn-secondary"
                 onClick={() => void load()}
                 disabled={loading}
               >
@@ -481,19 +460,7 @@ export default function SuperAdminAdminsPage() {
               {canAdd ? (
                 <button
                   type="button"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "#ffffff",
-                    border: "1px solid var(--ds-accent-900)",
-                    borderRadius: 10,
-                    padding: "9px 16px",
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    color: "var(--ds-accent-900)",
-                    cursor: "pointer",
-                  }}
+                  className="btn btn-secondary"
                   onClick={() => router.push(`${LIST_PATH}/roles/new`)}
                 >
                   <Icon name="plus" size={15} />
@@ -503,20 +470,7 @@ export default function SuperAdminAdminsPage() {
               {canAdd ? (
                 <button
                   type="button"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "var(--ds-accent-900)",
-                    border: "none",
-                    borderRadius: 10,
-                    padding: "10px 18px",
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    color: "#fff",
-                    boxShadow: "0 2px 6px rgba(108, 92, 231, 0.25)",
-                    cursor: "pointer",
-                  }}
+                  className="btn btn-primary"
                   onClick={() => {
                     router.push(`${LIST_PATH}/new`);
                   }}
@@ -729,20 +683,7 @@ export default function SuperAdminAdminsPage() {
                             {canEdit && !isSuperAdminRow ? (
                               <button
                                 type="button"
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #e2e8f0",
-                                  background: "#ffffff",
-                                  color: "#334155",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                  transition: "all 0.15s ease",
-                                }}
+                                className="btn btn-ghost btn-sm"
                                 onClick={() => router.push(`${LIST_PATH}/${encodeURIComponent(m.id)}/edit`)}
                               >
                                 <Icon name="edit" size={13} style={{ color: "#64748b" }} /> Edit
@@ -752,19 +693,7 @@ export default function SuperAdminAdminsPage() {
                             {canDisable && !isSuperAdminRow ? (
                               <button
                                 type="button"
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #e2e8f0",
-                                  background: "#ffffff",
-                                  color: "#334155",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
+                                className="btn btn-ghost btn-sm"
                                 onClick={() => void toggleStatus(m)}
                               >
                                 <Icon name="pause" size={13} style={{ color: "#64748b" }} />
@@ -775,19 +704,7 @@ export default function SuperAdminAdminsPage() {
                             {canDelete && !isSuperAdminRow && user?.id !== m.id ? (
                               <button
                                 type="button"
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #fee2e2",
-                                  background: "#ffffff",
-                                  color: "#ef4444",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
+                                className="btn btn-ghost btn-sm text-rose"
                                 onClick={() => setConfirmDelete(m)}
                               >
                                 <Icon name="trash" size={13} style={{ color: "#ef4444" }} /> Delete

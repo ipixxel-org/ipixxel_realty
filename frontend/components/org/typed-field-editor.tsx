@@ -192,8 +192,7 @@ export function FieldRolesPanel({
     <div className="field-roles-panel mb-8">
       <button
         type="button"
-        className="btn btn-soft btn-sm"
-        style={{ fontWeight: 700, border: "1.5px solid var(--brand, #4f46e5)" }}
+        className="btn btn-secondary btn-sm"
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name={open ? "chevron-down" : "chevron-right"} size={13} />

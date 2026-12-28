@@ -381,7 +381,7 @@ export default function OrgMarketingDashboardPage() {
           </div>
         </div>
         <div className="actions">
-          <Link className="btn btn-primary btn-accent-fill" href="/org/marketing/apps">
+          <Link className="btn btn-primary" href="/org/marketing/apps">
             + Connected Apps
           </Link>
         </div>

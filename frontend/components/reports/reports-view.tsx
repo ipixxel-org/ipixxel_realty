@@ -335,20 +335,7 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
             <button
               type="button"
               onClick={() => setPresetDropdownOpen((v) => !v)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "8px 14px",
-                borderRadius: 10,
-                border: "1px solid var(--ds-accent-900)",
-                background: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                color: "var(--ds-accent-900)",
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              }}
+              className="btn btn-secondary"
             >
               <Icon name="calendar" size={14} />
               {activePresetLabel}
@@ -401,20 +388,7 @@ export function ReportsView({ mode = "org" }: ReportsViewProps) {
             <button
               type="button"
               onClick={() => setExportMenuOpen((prev) => !prev)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 14px",
-                borderRadius: 10,
-                background: "var(--ds-accent-900)",
-                color: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                border: "none",
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(108, 92, 231, 0.25)",
-              }}
+              className="btn btn-primary"
             >
               <Icon name="download" size={14} /> Export <Icon name="chevron-down" size={12} />
             </button>

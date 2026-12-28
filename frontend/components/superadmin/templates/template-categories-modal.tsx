@@ -183,9 +183,8 @@ export function TemplateCategoriesModal({
                           </button>
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className="btn btn-ghost btn-sm text-rose"
                             onClick={() => setCategoryToDelete(c)}
-                            style={{ color: "var(--rose)" }}
                           >
                             <Trash2 size={12} /> Delete
                           </button>

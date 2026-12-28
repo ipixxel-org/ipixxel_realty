@@ -930,16 +930,14 @@ export default function SuperAdminOrganisationDetailPage() {
           <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
             <button
               type="button"
-              className="btn btn-sm btn-ghost"
-              style={{ background: "#ffffff", borderColor: "#a7f3d0", color: "#047857" }}
+              className="btn btn-sm btn-ghost text-green"
               onClick={() => setTab("Overview")}
             >
               Company Profile
             </button>
             <button
               type="button"
-              className="btn btn-sm btn-primary"
-              style={{ background: "#059669", borderColor: "#059669" }}
+              className="btn btn-sm btn-success"
               onClick={() => setTab("Subscription")}
             >
               Assign Subscription →
@@ -1066,20 +1064,7 @@ export default function SuperAdminOrganisationDetailPage() {
                     <button
                       type="button"
                       onClick={startEdit}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: "6px 14px",
-                        borderRadius: 8,
-                        border: "1px solid #e2e8f0",
-                        background: "#fff",
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: "#1e293b",
-                        cursor: "pointer",
-                        boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                      }}
+                      className="btn btn-ghost btn-sm"
                     >
                       <Icon name="edit" size={13} style={{ color: "#64748b" }} />
                       <span>Edit</span>
@@ -1481,8 +1466,8 @@ export default function SuperAdminOrganisationDetailPage() {
                               {canRemoveOrgTemplates ? (
                                 <button
                                   type="button"
-                                  className="btn btn-ghost btn-sm"
-                                  style={{ padding: "6px 8px", color: "var(--rose)" }}
+                                  className="btn btn-ghost btn-sm text-rose"
+                                  style={{ padding: "6px 8px" }}
                                   onClick={() => requestRemoveTemplate(at)}
                                   disabled={templateSaving}
                                   title="Remove template"

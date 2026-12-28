@@ -1198,12 +1198,8 @@ function PlatformDetailInner() {
                                   </span>
                                   <button
                                     type="button"
-                                    className="btn btn-ghost btn-xs"
-                                    style={{
-                                      color: "#991b1b",
-                                      fontSize: 11,
-                                      padding: "2px 6px",
-                                    }}
+                                    className="btn btn-ghost btn-xs text-rose"
+                                    style={{ padding: "2px 6px" }}
                                     onClick={() => void openAppsScriptModal(c.id)}
                                   >
                                     View Script / Retry &rarr;
@@ -1247,10 +1243,6 @@ function PlatformDetailInner() {
                               <button
                                 type="button"
                                 className="btn btn-primary btn-sm"
-                                style={{
-                                  background: "#2563eb",
-                                  borderColor: "#2563eb",
-                                }}
                                 disabled={importingFromSheetId === c.id || sheetBusy}
                                 onClick={() => void handleImportLeadsFromSheet(c.id, c.projectId)}
                               >
@@ -1261,11 +1253,7 @@ function PlatformDetailInner() {
                               </button>
                               <button
                                 type="button"
-                                className="btn btn-primary btn-sm"
-                                style={{
-                                  background: "#059669",
-                                  borderColor: "#059669",
-                                }}
+                                className="btn btn-success btn-sm"
                                 onClick={() => void openAppsScriptModal(c.id)}
                               >
                                 <Icon name="integrations" size={13} /> Apps Script Auto-Sync
@@ -1369,8 +1357,7 @@ function PlatformDetailInner() {
                             </button>
                             <button
                               type="button"
-                              className="btn btn-ghost btn-sm"
-                              style={{ color: "#b91c1c" }}
+                              className="btn btn-ghost btn-sm text-rose"
                               onClick={() =>
                                 void disconnectOrgGoogleSheet(c.id).then(() =>
                                   load(),
@@ -1665,8 +1652,7 @@ function PlatformDetailInner() {
                             </button>
                             <button
                               type="button"
-                              className="btn btn-ghost btn-sm"
-                              style={{ color: "#b91c1c" }}
+                              className="btn btn-ghost btn-sm text-rose"
                               onClick={() => handleOpenDisconnect(c)}
                               title="Disconnect this account"
                             >
@@ -2121,8 +2107,7 @@ function PlatformDetailInner() {
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
-                style={{ background: "#dc2626", borderColor: "#dc2626" }}
+                className="btn btn-danger"
                 disabled={disconnectingBusy}
                 onClick={() => void handleConfirmDisconnect()}
               >
@@ -2221,8 +2206,7 @@ function PlatformDetailInner() {
                     <span style={{ fontWeight: 700 }}>⚠️ Recent Sync Errors & Issues</span>
                     <button
                       type="button"
-                      className="btn btn-ghost btn-xs"
-                      style={{ color: "#991b1b" }}
+                      className="btn btn-ghost btn-xs text-rose"
                       disabled={resettingStats}
                       onClick={() => void handleResetSyncStats(appsScriptConfig.connectionId)}
                     >
@@ -2421,9 +2405,8 @@ function PlatformDetailInner() {
                   </div>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-xs"
+                    className="btn btn-ghost btn-xs text-rose"
                     disabled={savingCustomApp}
-                    style={{ color: "#b91c1c" }}
                     onClick={() => void handleClearCustomApp()}
                   >
                     Reset to Platform Default

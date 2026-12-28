@@ -154,20 +154,7 @@ export function OrgActivityFeed({ activity }: { activity: OrganisationActivityRo
           setCategory(key);
           setPage(1);
         }}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "6px 12px",
-          borderRadius: 999,
-          border: on ? "1px solid #2563eb" : "1px solid #e2e8f0",
-          background: on ? "#2563eb" : "#fff",
-          color: on ? "#fff" : "#475569",
-          fontSize: 12.5,
-          fontWeight: 600,
-          cursor: "pointer",
-          whiteSpace: "nowrap",
-        }}
+        className={`btn btn-sm ${on ? "btn-primary" : "btn-ghost"}`}
       >
         {label}
         <span

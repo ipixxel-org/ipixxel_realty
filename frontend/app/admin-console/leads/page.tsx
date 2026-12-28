@@ -194,15 +194,10 @@ export default function AdminLeadsPage() {
           <div className="card-b" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button
               type="button"
-              className="btn btn-sm"
+              className={`tab-primary${statusFilter === "" ? " on" : ""}`}
               onClick={() => {
                 setStatusFilter("");
                 setPage(1);
-              }}
-              style={{
-                border: "1px solid var(--ds-primary-900)",
-                background: statusFilter === "" ? "var(--ds-primary-900)" : "#ffffff",
-                color: statusFilter === "" ? "#ffffff" : "var(--ds-primary-900)",
               }}
             >
               All
@@ -217,15 +212,10 @@ export default function AdminLeadsPage() {
                 <button
                   key={status}
                   type="button"
-                  className="btn btn-sm"
+                  className={`tab-primary${active ? " on" : ""}`}
                   onClick={() => {
                     setStatusFilter(active ? "" : status);
                     setPage(1);
-                  }}
-                  style={{
-                    border: "1px solid var(--ds-primary-900)",
-                    background: active ? "var(--ds-primary-900)" : "#ffffff",
-                    color: active ? "#ffffff" : "var(--ds-primary-900)",
                   }}
                 >
                   {stage.label}
@@ -418,19 +408,8 @@ export default function AdminLeadsPage() {
                             {lead.convertedOrg ? (
                               <Link
                                 href={`/admin-console/organisation-detail/${lead.convertedOrg.id}`}
-                                className="btn btn-sm"
-                                style={{
-                                  background: "#ecfdf5",
-                                  color: "#059669",
-                                  border: "1px solid #a7f3d0",
-                                  fontWeight: 600,
-                                  fontSize: 12,
-                                  padding: "4px 8px",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                  textDecoration: "none",
-                                }}
+                                className="btn btn-ghost btn-sm text-green"
+                                style={{ padding: "4px 8px", gap: 4, textDecoration: "none" }}
                                 title={`Converted into ${lead.convertedOrg.name}`}
                               >
                                 <Icon name="building" size={13} /> {lead.convertedOrg.name} ↗
@@ -438,16 +417,8 @@ export default function AdminLeadsPage() {
                             ) : lead.status === "converted" ? (
                               <button
                                 type="button"
-                                className="btn btn-primary btn-sm"
-                                style={{
-                                  background: "linear-gradient(135deg, #10b981, #059669)",
-                                  borderColor: "#059669",
-                                  fontSize: 12,
-                                  padding: "4px 10px",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 4,
-                                }}
+                                className="btn btn-success btn-sm"
+                                style={{ padding: "4px 10px", gap: 4 }}
                                 onClick={() => setConvertModalLead(lead)}
                               >
                                 <Icon name="sparkles" size={13} /> Convert to Org
@@ -455,7 +426,7 @@ export default function AdminLeadsPage() {
                             ) : null}
                             <Link
                               href={`/admin-console/leads/${lead.id}`}
-                              className="btn btn-ghost btn-sm btn-accent-line"
+                              className="btn btn-secondary btn-sm"
                             >
                               Manage
                             </Link>
