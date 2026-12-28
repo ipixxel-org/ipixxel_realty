@@ -789,8 +789,8 @@ export default function OrgUsersPage() {
                                 {canDelete && user.role?.key !== "admin" && (
                                   <button
                                     type="button"
-                                    className="btn btn-ghost btn-sm"
-                                    style={{ justifyContent: "flex-start", width: "100%", color: "#ef4444" }}
+                                    className="btn btn-ghost btn-sm text-rose"
+                                    style={{ justifyContent: "flex-start", width: "100%" }}
                                     onClick={() => {
                                       setActiveMenuUserId(null);
                                       deleteUser(user);

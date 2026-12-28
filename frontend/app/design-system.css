@@ -11,7 +11,7 @@
 
 :root {
   /* Primary (indigo) */
-  --ds-primary-900: #29245c;
+  --ds-primary-900: #29245C;
   --ds-primary-800: #54507d;
   --ds-primary-700: #7f7c9d;
   --ds-primary-600: #a9a7be;
@@ -20,6 +20,9 @@
 
   /* Accent (purple) */
   --ds-accent-900: #6c5ce7;
+
+  /* Main button colour: change it HERE, every main button in both panels follows */
+  --btn-primary: var(--ds-accent-900);
 
   /* Panel sidebar */
   --ds-sidebar-bg: #0b1f33;

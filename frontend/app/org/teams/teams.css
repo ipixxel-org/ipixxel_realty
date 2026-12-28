@@ -492,23 +492,23 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #059669;
+  background: var(--btn-primary);
   color: #ffffff;
   font-size: 15px;
   font-weight: 600;
   padding: 12px 24px;
   border-radius: 10px;
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--btn-primary) 30%, transparent);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border: none;
   cursor: pointer;
 }
 
 .org .tm-btn-create:hover {
-  background: #047857;
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.4);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--btn-primary) 40%, transparent);
   color: #ffffff;
 }
 
@@ -742,7 +742,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: #059669;
+  background: var(--btn-primary);
   border: none;
   border-radius: 10px;
   padding: 9px 20px;
@@ -750,14 +750,14 @@
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--btn-primary) 25%, transparent);
   transition: all 0.15s;
 }
 
 .org .tm-btn-submit:hover:not(:disabled) {
-  background: #047857;
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--btn-primary) 35%, transparent);
 }
 
 .org .tm-btn-submit:disabled {
@@ -1018,9 +1018,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
-  color: #2563eb;
+  background: color-mix(in srgb, var(--btn-primary) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--btn-primary) 18%, white);
+  color: var(--btn-primary);
   border-radius: 8px;
   padding: 7px 14px;
   font-size: 13px;
@@ -1030,7 +1030,7 @@
 }
 
 .org .tm-btn-add-member:hover {
-  background: #dbeafe;
+  background: color-mix(in srgb, var(--btn-primary) 18%, white);
 }
 
 .org .tm-members-list {

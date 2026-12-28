@@ -494,7 +494,7 @@ export default function SuperAdminSubscriptionsPage() {
               fetchOverview();
               fetchPackageChangeRequests(requestFilterStatus, requestsPage);
             }}
-            className="btn btn-ghost btn-accent-line"
+            className="btn btn-secondary"
             style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
           >
             <Icon name="refresh" size={14} /> Refresh
@@ -504,7 +504,7 @@ export default function SuperAdminSubscriptionsPage() {
             <button
               type="button"
               onClick={() => router.push(`${SUBS_PATH}/plans/create`)}
-              className="btn btn-primary btn-accent-fill"
+              className="btn btn-primary"
               style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
             >
               <Icon name="plus" size={14} /> Create Plan
@@ -955,17 +955,8 @@ export default function SuperAdminSubscriptionsPage() {
                         {canEditPlan ? <button
                           type="button"
                           onClick={() => router.push(`${SUBS_PATH}/plans/${encodeURIComponent(p.id)}/edit`)}
-                          style={{
-                            flex: 1,
-                            padding: "8px 12px",
-                            borderRadius: 8,
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            color: "#334155",
-                            cursor: "pointer",
-                          }}
+                          className="btn btn-ghost btn-sm"
+                          style={{ flex: 1, justifyContent: "center" }}
                         >
                           Edit Plan
                         </button> : null}
@@ -974,17 +965,8 @@ export default function SuperAdminSubscriptionsPage() {
                           onClick={() => deletePlan(p.id)}
                           disabled={p.isSystem}
                           title={p.isSystem ? "The default plan can't be deleted — edit it instead." : undefined}
-                          style={{
-                            padding: "8px 12px",
-                            borderRadius: 8,
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            fontSize: 12.5,
-                            fontWeight: 600,
-                            color: "#ef4444",
-                            cursor: p.isSystem ? "not-allowed" : "pointer",
-                            opacity: p.isSystem ? 0.45 : 1,
-                          }}
+                          className="btn btn-ghost btn-sm text-rose"
+                          style={{ cursor: p.isSystem ? "not-allowed" : "pointer", opacity: p.isSystem ? 0.45 : 1 }}
                         >
                           Delete
                         </button> : null}
@@ -1080,7 +1062,7 @@ export default function SuperAdminSubscriptionsPage() {
                 {canAssignPlan ? <button
                   type="button"
                   onClick={() => router.push(`${SUBS_PATH}/assign`)}
-                  className="btn btn-primary btn-accent-fill"
+                  className="btn btn-primary"
                   style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 14px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
                 >
                   <Icon name="plus" size={14} /> Assign Plan
@@ -1158,15 +1140,7 @@ export default function SuperAdminSubscriptionsPage() {
                               {canChangeSubscription ? <button
                                 type="button"
                                 onClick={() => setChangeSub(s)}
-                                style={{
-                                  padding: "5px 10px",
-                                  borderRadius: 6,
-                                  border: "1px solid #cbd5e1",
-                                  background: "#fff",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
+                                className="btn btn-ghost btn-xs"
                               >
                                 Change
                               </button> : null}
@@ -1175,16 +1149,7 @@ export default function SuperAdminSubscriptionsPage() {
                                   <button
                                     type="button"
                                     onClick={() => void renewRow(s.id)}
-                                    style={{
-                                      padding: "5px 10px",
-                                      borderRadius: 6,
-                                      border: "1px solid #bbf7d0",
-                                      background: "#f0fdf4",
-                                      color: "#16a34a",
-                                      fontSize: 12,
-                                      fontWeight: 700,
-                                      cursor: "pointer",
-                                    }}
+                                    className="btn btn-ghost btn-xs text-green"
                                   >
                                     Renew
                                   </button>
@@ -1354,16 +1319,7 @@ export default function SuperAdminSubscriptionsPage() {
                                   type="button"
                                   onClick={() => void handleApproveRequest(r.id)}
                                   disabled={actionLoadingId === r.id}
-                                  style={{
-                                    padding: "5px 12px",
-                                    borderRadius: 6,
-                                    background: "#0f1424",
-                                    color: "#fff",
-                                    fontSize: 12,
-                                    fontWeight: 700,
-                                    border: "none",
-                                    cursor: "pointer",
-                                  }}
+                                  className="btn btn-primary btn-xs"
                                 >
                                   Approve
                                 </button> : null}
@@ -1374,16 +1330,7 @@ export default function SuperAdminSubscriptionsPage() {
                                     setRejectModalReq(r);
                                   }}
                                   disabled={actionLoadingId === r.id}
-                                  style={{
-                                    padding: "5px 12px",
-                                    borderRadius: 6,
-                                    border: "1px solid #fecaca",
-                                    background: "#fef2f2",
-                                    color: "#ef4444",
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                  }}
+                                  className="btn btn-ghost btn-xs text-rose"
                                 >
                                   Reject
                                 </button> : null}
@@ -1495,7 +1442,7 @@ export default function SuperAdminSubscriptionsPage() {
                   <button
                     type="button"
                     onClick={loadExpiryPolicy}
-                    style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff", fontSize: 13, fontWeight: 600 }}
+                    className="btn btn-ghost"
                   >
                     Reset
                   </button>
@@ -1503,7 +1450,7 @@ export default function SuperAdminSubscriptionsPage() {
                     type="button"
                     onClick={saveExpiryPolicy}
                     disabled={savingPolicy}
-                    style={{ padding: "8px 18px", borderRadius: 8, border: "none", background: "#0f1424", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                    className="btn btn-primary"
                   >
                     {savingPolicy ? "Saving..." : "Save Expiry Policy"}
                   </button>

@@ -163,20 +163,7 @@ export default function SuperAdminDashboardPage() {
             <button
               type="button"
               onClick={() => setPeriodDropdownOpen((v) => !v)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "8px 14px",
-                borderRadius: 10,
-                border: "1px solid var(--ds-accent-900)",
-                background: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                color: "var(--ds-accent-900)",
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              }}
+              className="btn btn-secondary"
             >
               <Icon name="calendar" size={14} />
               {PERIOD_OPTIONS[periodIndex]?.label ?? "Last 30 Days"}
@@ -231,26 +218,14 @@ export default function SuperAdminDashboardPage() {
             type="button"
             onClick={loadDashboard}
             disabled={loading}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 14px",
-              borderRadius: 10,
-              border: "1px solid var(--ds-accent-900)",
-              background: "#fff",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "var(--ds-accent-900)",
-              cursor: "pointer",
-            }}
+            className="btn btn-secondary"
           >
             <Icon name="refresh" size={14} /> Refresh
           </button>
 
           <Link
             href="/admin-console/organisations"
-            className="btn btn-primary btn-accent-fill"
+            className="btn btn-primary"
             style={{ gap: 6, height: "auto", minHeight: 0, padding: "8px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600 }}
           >
             <Icon name="building" size={14} /> Manage Orgs
@@ -549,7 +524,7 @@ export default function SuperAdminDashboardPage() {
                 Monthly recurring subscription revenue and total billing volume
               </p>
             </div>
-            <span className="seg-primary">
+            <span>
               <Seg
                 options={["MRR", "Total"]}
                 defaultIndex={revenueMetric === "MRR" ? 0 : 1}

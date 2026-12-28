@@ -495,20 +495,7 @@ export default function SuperAdminRolesPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           <button
             type="button"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              background: "#ffffff",
-              border: "1px solid var(--ds-accent-900)",
-              borderRadius: 10,
-              padding: "9px 16px",
-              fontSize: 13.5,
-              fontWeight: 600,
-              color: "var(--ds-accent-900)",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-            }}
+            className="btn btn-secondary"
             onClick={() => void fetchRoles()}
             disabled={loading}
           >
@@ -517,20 +504,7 @@ export default function SuperAdminRolesPage() {
           </button>
           <button
             type="button"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              background: "var(--ds-accent-900)",
-              border: "none",
-              borderRadius: 10,
-              padding: "10px 18px",
-              fontSize: 13.5,
-              fontWeight: 600,
-              color: "#fff",
-              boxShadow: "0 2px 6px rgba(108, 92, 231, 0.25)",
-              cursor: "pointer",
-            }}
+            className="btn btn-primary"
             onClick={() => router.push(`${ROLES_PATH}/new`)}
           >
             <Icon name="plus" size={16} />
@@ -889,39 +863,15 @@ export default function SuperAdminRolesPage() {
                               <button
                                 type="button"
                                 disabled
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #e2e8f0",
-                                  background: "#f8fafc",
-                                  color: "#94a3b8",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "not-allowed",
-                                }}
+                                className="btn btn-ghost btn-sm"
+                                style={{ cursor: "not-allowed" }}
                               >
                                 <Icon name="lock" size={13} /> Full Access (Locked)
                               </button>
                             ) : (
                               <button
                                 type="button"
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #e2e8f0",
-                                  background: "#ffffff",
-                                  color: "#334155",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                  transition: "all 0.15s ease",
-                                }}
+                                className="btn btn-ghost btn-sm"
                                 onClick={() => openPermissionsModal(r)}
                               >
                                 <Icon name="shield" size={13} style={{ color: "#4f46e5" }} /> Permissions
@@ -930,20 +880,7 @@ export default function SuperAdminRolesPage() {
 
                             <button
                               type="button"
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 5,
-                                padding: "6px 12px",
-                                borderRadius: 8,
-                                border: "1px solid #e2e8f0",
-                                background: "#ffffff",
-                                color: "#334155",
-                                fontSize: 12,
-                                fontWeight: 600,
-                                cursor: "pointer",
-                                transition: "all 0.15s ease",
-                              }}
+                              className="btn btn-ghost btn-sm"
                               onClick={() => router.push(`${ROLES_PATH}/${encodeURIComponent(r.id)}/edit`)}
                             >
                               <Icon name="edit" size={13} style={{ color: "#64748b" }} /> Edit
@@ -952,19 +889,7 @@ export default function SuperAdminRolesPage() {
                             {!isSystemRole(r.key) ? (
                               <button
                                 type="button"
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #fee2e2",
-                                  background: "#ffffff",
-                                  color: "#ef4444",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "pointer",
-                                }}
+                                className="btn btn-ghost btn-sm text-rose"
                                 onClick={() =>
                                   (r._count?.userRoles ?? 0) > 0
                                     ? setRoleInUse({ role: r, action: "delete it" })
@@ -977,19 +902,8 @@ export default function SuperAdminRolesPage() {
                               <button
                                 type="button"
                                 disabled
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 5,
-                                  padding: "6px 12px",
-                                  borderRadius: 8,
-                                  border: "1px solid #f1f5f9",
-                                  background: "#f8fafc",
-                                  color: "#cbd5e1",
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                  cursor: "not-allowed",
-                                }}
+                                className="btn btn-ghost btn-sm"
+                                style={{ cursor: "not-allowed" }}
                                 title="System roles cannot be deleted"
                               >
                                 <Icon name="trash" size={13} /> Delete

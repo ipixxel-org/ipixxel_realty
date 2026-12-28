@@ -42,10 +42,10 @@ export default function OrgMarketingSourcesPage() {
           <h1>Lead Sources</h1>
         </div>
         <div className="actions">
-          <Link className="btn btn-ghost btn-accent-line" href="/org/marketing">
+          <Link className="btn btn-secondary" href="/org/marketing">
             Dashboard
           </Link>
-          <Link className="btn btn-primary btn-accent-fill" href="/org/leads">
+          <Link className="btn btn-primary" href="/org/leads">
             Open Lead Center
           </Link>
         </div>

@@ -105,7 +105,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #059669;
+  background: var(--btn-primary);
   border: none;
   border-radius: 10px;
   padding: 9px 20px;
@@ -113,14 +113,14 @@
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--btn-primary) 25%, transparent);
   transition: all 0.15s;
 }
 
 .org .ob-btn-submit:hover:not(:disabled) {
-  background: #047857;
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--btn-primary) 35%, transparent);
 }
 
 .org .ob-btn-submit:disabled {

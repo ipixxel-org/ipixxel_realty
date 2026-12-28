@@ -456,8 +456,7 @@ export default function TeamDetailPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn btn-ghost btn-block"
-                  style={{ color: "var(--rose)" }}
+                  className="btn btn-ghost btn-block text-rose"
                   onClick={() => setConfirmDelete(true)}
                 >
                   <Icon name="trash" size={14} /> Delete team

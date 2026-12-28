@@ -238,8 +238,7 @@ export function MediaUpload({
             </button>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
-              style={{ color: "var(--rose)" }}
+              className="btn btn-ghost btn-sm text-rose"
               disabled={busy}
               onClick={() => onChange(null)}
             >

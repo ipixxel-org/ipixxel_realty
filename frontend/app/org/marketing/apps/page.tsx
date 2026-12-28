@@ -337,7 +337,7 @@ export default function OrgMarketingAppsPage() {
               <Icon name="key" size={14} /> Configure App Credentials
             </Link>
           )}
-          <Link className="btn btn-ghost btn-accent-line" href="/org/marketing/apps/logs">
+          <Link className="btn btn-secondary" href="/org/marketing/apps/logs">
             <Icon name="document" size={14} /> View Integration Logs
           </Link>
         </div>

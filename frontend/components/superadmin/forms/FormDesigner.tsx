@@ -968,8 +968,8 @@ export function FormDesigner({
 
                         <button
                           type="button"
-                          className="btn btn-ghost"
-                          style={{ color: "#ef4444", fontSize: 11, alignSelf: "flex-end", padding: "4px 8px" }}
+                          className="btn btn-ghost text-rose"
+                          style={{ alignSelf: "flex-end", padding: "4px 8px" }}
                           onClick={() =>
                             patchField(selected.id, {
                               ...selected,
@@ -1274,8 +1274,8 @@ export function FormDesigner({
 
                     <button
                       type="button"
-                      className="btn btn-ghost"
-                      style={{ color: "#ef4444", fontSize: 11, alignSelf: "flex-end", padding: "4px 8px" }}
+                      className="btn btn-ghost text-rose"
+                      style={{ alignSelf: "flex-end", padding: "4px 8px" }}
                       onClick={() =>
                         patch({
                           downloadRules: (form.downloadRules ?? []).filter((_, i) => i !== idx),

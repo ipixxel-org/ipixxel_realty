@@ -56,18 +56,10 @@ function PagerButton({
       aria-current={active ? "page" : undefined}
       disabled={disabled}
       onClick={onClick}
+      className={`btn btn-sm ${active ? "btn-primary" : "btn-ghost"}`}
       style={{
         minWidth: 32,
-        height: 32,
         padding: "0 6px",
-        borderRadius: 8,
-        border: active ? "none" : "1px solid #e2e8f0",
-        background: active ? "#2563eb" : "#ffffff",
-        color: active ? "#ffffff" : disabled ? "#94a3b8" : "#334155",
-        fontWeight: active ? 700 : 500,
-        fontSize: 13,
-        display: "flex",
-        alignItems: "center",
         justifyContent: "center",
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled && !active ? 0.6 : 1,

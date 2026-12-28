@@ -623,10 +623,9 @@ function DomainSection({ canRequest }: { canRequest: boolean }) {
                               </button>
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm"
+                                className="btn btn-ghost btn-sm text-rose"
                                 onClick={() => handleDelete(req.id)}
                                 disabled={actionBusy}
-                                style={{ color: "var(--rose)" }}
                                 title="Remove domain"
                               >
                                 Remove
@@ -847,10 +846,9 @@ function DomainSection({ canRequest }: { canRequest: boolean }) {
                           {badge(req.status)}
                           <button
                             type="button"
-                            className="btn btn-ghost btn-sm"
+                            className="btn btn-ghost btn-sm text-rose"
                             onClick={() => handleDelete(req.id)}
                             disabled={actionBusy}
-                            style={{ color: "var(--rose)", fontSize: 11.5 }}
                           >
                             Cancel
                           </button>
@@ -1535,12 +1533,11 @@ function LeadTemperatureRulesCard({ canEdit }: { canEdit: boolean }) {
                 {canEdit ? (
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost btn-sm text-rose"
                     disabled={busy}
                     onClick={() => removeRow(r.id)}
                     aria-label={`Remove ${r.label || "option"}`}
                     title="Remove option"
-                    style={{ color: "#b91c1c" }}
                   >
                     Remove
                   </button>
@@ -2472,8 +2469,7 @@ export default function OrgSettingsPage() {
                   </div>
                 </div>
                 <button
-                  className="btn btn-ghost btn-sm"
-                  style={{ color: "var(--rose)", borderColor: "rgba(244,63,94,0.3)" }}
+                  className="btn btn-ghost btn-sm text-rose"
                   disabled={cancelingRequest || !canEditBilling}
                   onClick={() => void handleCancelPackageChangeRequest()}
                 >

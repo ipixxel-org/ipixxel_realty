@@ -134,7 +134,7 @@ export default function AllUnitsPage() {
           {canAddUnit ? (
             <Link
               href="/org/projects/all-units/create"
-              className="btn btn-primary btn-accent-fill"
+              className="btn btn-primary"
             >
               ＋ Add standalone unit
             </Link>

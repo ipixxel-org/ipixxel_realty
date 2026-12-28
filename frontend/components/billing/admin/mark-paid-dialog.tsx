@@ -106,7 +106,7 @@ export function MarkPaidDialog({
       footer={
         <>
           {existing && onClear && !free ? (
-            <button type="button" className="btn btn-ghost" style={{ marginRight: "auto", color: "var(--rose, #e11d48)" }} disabled={busy} onClick={onClear}>
+            <button type="button" className="btn btn-ghost text-rose" style={{ marginRight: "auto" }} disabled={busy} onClick={onClear}>
               Clear payment
             </button>
           ) : null}

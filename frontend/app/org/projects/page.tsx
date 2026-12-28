@@ -221,17 +221,6 @@ export default function OrgProjectsPage() {
               className="btn btn-primary"
               type="button"
               onClick={() => memberPrompt.show({ thing: "Project", limit: projectQuota?.limit, used: projectQuota?.used })}
-              style={{
-                background: "#0066f5",
-                borderRadius: 9,
-                padding: "9px 18px",
-                fontWeight: 600,
-                fontSize: 13.5,
-                boxShadow: "0 4px 14px rgba(0, 102, 245, 0.35)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
             >
               <Icon name="plus" size={14} /> New project
             </button>
@@ -241,7 +230,7 @@ export default function OrgProjectsPage() {
               type="button"
               disabled
               title="You've reached your plan's project limit"
-              style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none", background: "#0066f5" }}
+              style={{ opacity: 0.45, cursor: "not-allowed", pointerEvents: "none" }}
             >
               <Icon name="plus" size={14} /> New project
             </button>
@@ -249,17 +238,6 @@ export default function OrgProjectsPage() {
             <Link
               href="/org/projects/add-new-project"
               className="btn btn-primary"
-              style={{
-                background: "#0066f5",
-                borderRadius: 9,
-                padding: "9px 18px",
-                fontWeight: 600,
-                fontSize: 13.5,
-                boxShadow: "0 4px 14px rgba(0, 102, 245, 0.35)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
             >
               <Icon name="plus" size={14} /> New project
             </Link>
@@ -735,16 +713,6 @@ export default function OrgProjectsPage() {
                 <Link
                   href="/org/projects/add-new-project"
                   className="btn btn-primary"
-                  style={{
-                    background: "#0066f5",
-                    padding: "10px 22px",
-                    borderRadius: 9,
-                    fontWeight: 600,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    boxShadow: "0 4px 14px rgba(0, 102, 245, 0.35)",
-                  }}
                 >
                   <Icon name="plus" size={14} /> Create your first project
                 </Link>
@@ -775,7 +743,7 @@ export default function OrgProjectsPage() {
                       <div><span className="k">Manager</span>                      <b><span className="u"><span className="av xs">{managerInitials(p.manager?.name)}</span></span></b></div>
                     </div>
                     <div className="row gap-8">
-                      <span className="btn btn-soft btn-sm" style={{ color: "#0066f5", background: "#eff6ff" }}>Open</span>
+                      <span className="btn btn-secondary btn-sm">Open</span>
                       {duplicateButton(p)}
                     </div>
                   </div>

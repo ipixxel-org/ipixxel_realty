@@ -154,7 +154,7 @@ export function WithdrawRequestButton({
   }
   return (
     <>
-      <button type="button" className={className} style={{ color: "var(--rose, #e11d48)" }} onClick={() => setOpen(true)}>
+      <button type="button" className={`${className} text-rose`} onClick={() => setOpen(true)}>
         Withdraw
       </button>
       <BillingDialog

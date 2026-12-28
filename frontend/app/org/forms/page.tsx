@@ -230,7 +230,7 @@ export default function OrgFormsPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <button
             type="button"
-            className="btn btn-ghost btn-accent-line"
+            className="btn btn-secondary"
             onClick={() => refresh()}
             style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 10 }}
           >
@@ -240,7 +240,7 @@ export default function OrgFormsPage() {
           {canCreate ? (
           <button
             type="button"
-            className="btn btn-primary btn-accent-fill"
+            className="btn btn-primary"
             onClick={createForm}
             disabled={busy}
             style={{
@@ -641,7 +641,7 @@ export default function OrgFormsPage() {
             ) : canCreate ? (
               <button
                 type="button"
-                className="btn btn-primary btn-accent-fill"
+                className="btn btn-primary"
                 onClick={createForm}
                 style={{
                   padding: "10px 22px",
@@ -748,7 +748,7 @@ export default function OrgFormsPage() {
                         {canEdit ? (
                         <Link
                           href={`/org/forms/${form.backendId}`}
-                          className="btn btn-primary btn-sm btn-accent-fill"
+                          className="btn btn-primary btn-sm"
                         >
                           <Pencil size={12} /> Edit
                         </Link>
@@ -784,9 +784,8 @@ export default function OrgFormsPage() {
                         {canDelete ? (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm"
+                          className="btn btn-ghost btn-sm text-rose"
                           title="Delete"
-                          style={{ color: "var(--rose)" }}
                           disabled={busy}
                           onClick={() => setDeleteFor(form)}
                         >
@@ -1119,7 +1118,7 @@ function OrgVisualFormCard({
           {canEdit ? (
           <Link
             href={`/org/forms/${form.backendId}`}
-            className="btn btn-primary btn-sm btn-accent-fill"
+            className="btn btn-primary btn-sm"
             style={{
               flex: 1,
               justifyContent: "center",
@@ -1214,12 +1213,12 @@ function OrgVisualFormCard({
                 {onDelete ? (
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost btn-sm text-rose"
                     onClick={() => {
                       setMenuOpen(false);
                       onDelete();
                     }}
-                    style={{ justifyContent: "flex-start", gap: 8, fontSize: 12, color: "var(--rose)" }}
+                    style={{ justifyContent: "flex-start", gap: 8 }}
                   >
                     <Trash2 size={13} /> Delete
                   </button>

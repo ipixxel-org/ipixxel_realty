@@ -189,20 +189,7 @@ export default function OrgDashboardPage() {
             <button
               type="button"
               onClick={() => setPeriodDropdownOpen((v) => !v)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "8px 14px",
-                borderRadius: 10,
-                border: "1px solid var(--ds-accent-900)",
-                background: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                color: "var(--ds-accent-900)",
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              }}
+              className="btn btn-secondary"
             >
               <Icon name="calendar" size={14} />
               {PERIOD_OPTIONS[periodIndex]?.label ?? "Last 30 Days"}

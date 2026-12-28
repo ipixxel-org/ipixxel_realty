@@ -127,18 +127,18 @@
   padding: 8px 22px;
   border-radius: 8px;
   border: none;
-  background: #2563eb;
+  background: var(--btn-primary);
   color: #ffffff;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--btn-primary) 25%, transparent);
   transition: all 0.15s;
 }
 
 .org .led-btn-save:hover:not(:disabled) {
-  background: #1d4ed8;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--btn-primary) 35%, transparent);
 }
 
 .org .led-btn-save:disabled {

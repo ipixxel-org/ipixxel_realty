@@ -379,7 +379,7 @@ export default function SuperAdminMarketingPage() {
           <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
             <Link
               href="/admin-console/marketing/apps"
-              className="btn btn-primary btn-accent-fill"
+              className="btn btn-primary"
               style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}
             >
               <Icon name="integrations" size={15} /> Connect Super Admin Social Media →
@@ -476,7 +476,7 @@ export default function SuperAdminMarketingPage() {
         </div>
 
         <Link
-          className="btn btn-primary btn-sm btn-accent-fill"
+          className="btn btn-primary btn-sm"
           style={{ marginBottom: 6 }}
           href="/admin-console/attribution"
           title="Configure Lead Center column mapping and UTM labels"
@@ -573,7 +573,7 @@ export default function SuperAdminMarketingPage() {
               {/* Optional Add Platform */}
               <button
                 type="button"
-                className="btn btn-primary btn-sm btn-accent-fill"
+                className="btn btn-primary btn-sm"
                 onClick={() => {
                   setShowAdd(true);
                   setOkMsg(null);
@@ -669,7 +669,7 @@ export default function SuperAdminMarketingPage() {
                             {metaInfo?.configTab && (
                               <button
                                 type="button"
-                                className="btn btn-secondary btn-sm btn-accent-line"
+                                className="btn btn-secondary btn-sm"
                                 onClick={() => setTab(metaInfo.configTab)}
                               >
                                 <Icon name="key" size={12} /> Credentials
@@ -901,7 +901,7 @@ export default function SuperAdminMarketingPage() {
                 </div>
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm btn-accent-fill"
+                  className="btn btn-primary btn-sm"
                   disabled={savingCreds}
                   onClick={() => void handleSaveCredentials()}
                 >
@@ -1182,7 +1182,7 @@ export default function SuperAdminMarketingPage() {
 
               <button
                 type="button"
-                className="btn btn-secondary btn-sm btn-accent-line"
+                className="btn btn-secondary btn-sm"
                 onClick={() => void reloadLogs()}
                 disabled={logsLoading}
               >
@@ -1269,19 +1269,8 @@ export default function SuperAdminMarketingPage() {
                     type="button"
                     disabled={currentLogsPage <= 1 || logsLoading}
                     onClick={() => setLogsPage(Math.max(1, currentLogsPage - 1))}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      padding: "6px 14px",
-                      borderRadius: 8,
-                      border: "1px solid #cbd5e1",
-                      background: currentLogsPage <= 1 ? "#f1f5f9" : "#fff",
-                      color: currentLogsPage <= 1 ? "#94a3b8" : "#334155",
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      cursor: currentLogsPage <= 1 ? "not-allowed" : "pointer",
-                    }}
+                    className="btn btn-ghost btn-sm"
+                    style={{ cursor: currentLogsPage <= 1 ? "not-allowed" : "pointer" }}
                   >
                     <Icon name="chevron-left" size={14} /> Previous
                   </button>
@@ -1294,19 +1283,8 @@ export default function SuperAdminMarketingPage() {
                     type="button"
                     disabled={currentLogsPage >= logsTotalPages || logsLoading}
                     onClick={() => setLogsPage(Math.min(logsTotalPages, currentLogsPage + 1))}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                      padding: "6px 14px",
-                      borderRadius: 8,
-                      border: "1px solid #cbd5e1",
-                      background: currentLogsPage >= logsTotalPages ? "#f1f5f9" : "#fff",
-                      color: currentLogsPage >= logsTotalPages ? "#94a3b8" : "#334155",
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      cursor: currentLogsPage >= logsTotalPages ? "not-allowed" : "pointer",
-                    }}
+                    className="btn btn-ghost btn-sm"
+                    style={{ cursor: currentLogsPage >= logsTotalPages ? "not-allowed" : "pointer" }}
                   >
                     Next <Icon name="chevron-right" size={14} />
                   </button>
@@ -1434,7 +1412,7 @@ export default function SuperAdminMarketingPage() {
                 <div style={{ marginTop: "auto", paddingTop: 12 }}>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm btn-accent-line"
+                    className="btn btn-secondary btn-sm"
                     onClick={() => setTab("meta")}
                   >
                     View Webhook &amp; Callback URLs →
@@ -1587,7 +1565,7 @@ export default function SuperAdminMarketingPage() {
                 <div style={{ marginTop: "auto", paddingTop: 12 }}>
                   <Link
                     href="/admin-console/attribution"
-                    className="btn btn-secondary btn-sm btn-accent-line"
+                    className="btn btn-secondary btn-sm"
                   >
                     <Icon name="target" size={13} /> GCLID &amp; UTM Tracking Rules →
                   </Link>
@@ -1620,7 +1598,7 @@ export default function SuperAdminMarketingPage() {
                 )}
                 <button
                   type="button"
-                  className="btn btn-primary btn-accent-fill"
+                  className="btn btn-primary"
                   disabled={savingCreds}
                   onClick={() => void handleSaveCredentials()}
                 >
@@ -1664,7 +1642,7 @@ export default function SuperAdminMarketingPage() {
             </button>
             <button
               type="button"
-              className="btn btn-primary btn-accent-fill"
+              className="btn btn-primary"
               disabled={Boolean(savingId) || !editDraft.name.trim()}
               onClick={() => void saveEdit()}
             >
@@ -1727,7 +1705,7 @@ export default function SuperAdminMarketingPage() {
             </button>
             <button
               type="button"
-              className="btn btn-primary btn-accent-fill"
+              className="btn btn-primary"
               disabled={adding || !draft.key.trim() || !draft.name.trim()}
               onClick={() => void addPlatform()}
             >

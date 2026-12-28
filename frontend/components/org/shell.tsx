@@ -954,18 +954,8 @@ export function OrgAdminShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => router.push("/org/settings?section=billing")}
-              style={{
-                flex: "0 0 auto",
-                border: "none",
-                borderRadius: 10,
-                padding: "8px 14px",
-                background: "#0f1424",
-                color: "#fff",
-                fontSize: 12.5,
-                fontWeight: 700,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
+              className="btn btn-primary btn-sm"
+              style={{ flex: "0 0 auto", justifyContent: "center" }}
             >
               Renew now
             </button>

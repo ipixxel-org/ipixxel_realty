@@ -86,28 +86,8 @@ export function ConfirmModal({
           type="button"
           onClick={onClose}
           disabled={busy}
-          style={{
-            padding: "9px 18px",
-            borderRadius: 10,
-            fontSize: 13.5,
-            fontWeight: 500,
-            border: "1px solid #e2e8f0",
-            background: "#ffffff",
-            color: "#475569",
-            cursor: busy ? "not-allowed" : "pointer",
-            opacity: busy ? 0.5 : 1,
-            transition: "all 0.15s ease",
-          }}
-          onMouseEnter={(e) => {
-            if (!busy) {
-              e.currentTarget.style.background = "#f8fafc";
-              e.currentTarget.style.borderColor = "#cbd5e1";
-            }
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "#ffffff";
-            e.currentTarget.style.borderColor = "#e2e8f0";
-          }}
+          className="btn btn-ghost"
+          style={{ cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.5 : 1 }}
         >
           {cancelLabel}
         </button>
@@ -115,37 +95,8 @@ export function ConfirmModal({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          style={{
-            padding: "9px 18px",
-            borderRadius: 10,
-            fontSize: 13.5,
-            fontWeight: 600,
-            border: "none",
-            color: "#ffffff",
-            cursor: busy ? "not-allowed" : "pointer",
-            opacity: busy ? 0.5 : 1,
-            transition: "all 0.15s ease",
-            background: destructive
-              ? "linear-gradient(135deg, #e11d48, #be123c)"
-              : "linear-gradient(135deg, #0f1424, #0f1424)",
-            boxShadow: destructive
-              ? "0 2px 8px -2px rgba(225, 29, 72, 0.4)"
-              : "0 2px 8px -2px rgba(21, 27, 46, 0.4)",
-          }}
-          onMouseEnter={(e) => {
-            if (!busy) {
-              e.currentTarget.style.transform = "translateY(-1px)";
-              e.currentTarget.style.boxShadow = destructive
-                ? "0 4px 12px -2px rgba(225, 29, 72, 0.5)"
-                : "0 4px 12px -2px rgba(21, 27, 46, 0.5)";
-            }
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = "translateY(0)";
-            e.currentTarget.style.boxShadow = destructive
-              ? "0 2px 8px -2px rgba(225, 29, 72, 0.4)"
-              : "0 2px 8px -2px rgba(21, 27, 46, 0.4)";
-          }}
+          className={`btn ${destructive ? "btn-danger" : "btn-primary"}`}
+          style={{ cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.5 : 1 }}
         >
           {busy ? (
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>

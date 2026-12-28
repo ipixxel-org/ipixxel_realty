@@ -157,26 +157,8 @@ export function TemplateCard({
               <button
                 type="button"
                 onClick={onEdit}
-                style={{
-                  width: "100%",
-                  maxWidth: 180,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  background: "var(--ds-accent-900)",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: 10,
-                  padding: "9px 16px",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  boxShadow: "0 6px 18px rgba(21, 27, 46, 0.4)",
-                  transition: "transform 0.15s ease",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.02)")}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = "none")}
+                className="btn btn-primary"
+                style={{ width: "100%", maxWidth: 180, justifyContent: "center" }}
               >
                 <Pencil size={14} /> Open Builder
               </button>
@@ -324,7 +306,7 @@ export function TemplateCard({
             <button
               type="button"
               onClick={onEdit}
-              className="btn btn-primary btn-sm btn-accent-fill"
+              className="btn btn-primary btn-sm"
               style={{
                 flex: 1,
                 justifyContent: "center",
@@ -342,7 +324,7 @@ export function TemplateCard({
             <button
               type="button"
               onClick={onQuickPreview || onPreview}
-              className="btn btn-ghost btn-sm btn-accent-line"
+              className="btn btn-secondary btn-sm"
               style={{
                 flex: 1,
                 justifyContent: "center",
@@ -435,12 +417,12 @@ export function TemplateCard({
                   ) : onPublish ? (
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="btn btn-ghost btn-sm text-green"
                       onClick={() => {
                         setMenuOpen(false);
                         onPublish();
                       }}
-                      style={{ justifyContent: "flex-start", gap: 8, fontSize: 12, color: "var(--green)" }}
+                      style={{ justifyContent: "flex-start", gap: 8 }}
                     >
                       <Rocket size={13} /> Publish
                     </button>
@@ -449,17 +431,12 @@ export function TemplateCard({
                   {onRemove ? (
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className={`btn btn-ghost btn-sm${isPreset ? "" : " text-rose"}`}
                       onClick={() => {
                         setMenuOpen(false);
                         onRemove();
                       }}
-                      style={{
-                        justifyContent: "flex-start",
-                        gap: 8,
-                        fontSize: 12,
-                        color: isPreset ? "var(--amber)" : "var(--rose)",
-                      }}
+                      style={{ justifyContent: "flex-start", gap: 8 }}
                     >
                       {isPreset ? <RotateCcw size={13} /> : <Trash2 size={13} />}
                       {isPreset ? "Reset to Preset" : "Delete Template"}

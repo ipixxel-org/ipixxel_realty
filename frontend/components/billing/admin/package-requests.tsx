@@ -450,8 +450,7 @@ export function OrgPackageRequests({ orgId, onChanged }: { orgId: string; onChan
                             {canReject ? (
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm"
-                                style={{ color: "#ef4444" }}
+                                className="btn btn-ghost btn-sm text-rose"
                                 disabled={busy}
                                 onClick={() => {
                                   setRejectError(null);

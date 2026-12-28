@@ -195,7 +195,7 @@ export default function AdminLeadDetailPage() {
       <div className="card">
         <div className="card-b">
           <p className="muted">Lead not found.</p>
-          <Link href="/admin-console/leads" className="btn btn-ghost btn-sm btn-accent-line">
+          <Link href="/admin-console/leads" className="btn btn-secondary btn-sm">
             Back to Leads
           </Link>
         </div>
@@ -235,46 +235,31 @@ export default function AdminLeadDetailPage() {
           {lead.convertedOrg ? (
             <Link
               href={`/admin-console/organisation-detail/${lead.convertedOrg.id}`}
-              className="btn btn-sm"
-              style={{
-                background: "#ecfdf5",
-                color: "#059669",
-                border: "1px solid #a7f3d0",
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                textDecoration: "none",
-              }}
+              className="btn btn-ghost btn-sm text-green"
+              style={{ gap: 6, textDecoration: "none" }}
             >
               <Icon name="building" size={14} /> View Organisation: {lead.convertedOrg.name} ↗
             </Link>
           ) : lead.status === "converted" ? (
             <button
               type="button"
-              className="btn btn-primary btn-sm"
-              style={{
-                background: "linear-gradient(135deg, #10b981, #059669)",
-                borderColor: "#059669",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              className="btn btn-success btn-sm"
+              style={{ gap: 6 }}
               onClick={() => setConvertModalOpen(true)}
             >
               <Icon name="sparkles" size={14} /> Convert to Organisation
             </button>
           ) : null}
-          <Link href="/admin-console/leads" className="btn btn-ghost btn-sm btn-accent-line">
+          <Link href="/admin-console/leads" className="btn btn-secondary btn-sm">
             Back to Leads
           </Link>
           {phone ? (
-            <a href={`tel:${phone}`} className="btn btn-primary btn-sm btn-accent-fill">
+            <a href={`tel:${phone}`} className="btn btn-primary btn-sm">
               <Icon name="phone" size={14} /> Call
             </a>
           ) : null}
           {email ? (
-            <a href={`mailto:${email}`} className="btn btn-ghost btn-sm btn-accent-line">
+            <a href={`mailto:${email}`} className="btn btn-secondary btn-sm">
               <Icon name="mail" size={14} /> Email
             </a>
           ) : null}
@@ -328,8 +313,8 @@ export default function AdminLeadDetailPage() {
           </div>
           <Link
             href={`/admin-console/organisation-detail/${lead.convertedOrg.id}`}
-            className="btn btn-primary btn-sm"
-            style={{ background: "#16a34a", borderColor: "#16a34a", whiteSpace: "nowrap" }}
+            className="btn btn-success btn-sm"
+            style={{ whiteSpace: "nowrap" }}
           >
             Open Organisation Setup →
           </Link>
@@ -609,7 +594,7 @@ export default function AdminLeadDetailPage() {
                 {/* 4. Single Unified Action Button */}
                 <button
                   type="button"
-                  className="btn btn-primary btn-accent-fill"
+                  className="btn btn-primary"
                   style={{ width: "100%", height: 40, marginTop: 4, fontWeight: 700 }}
                   disabled={saving || (isConverted && !remark.trim())}
                   onClick={() => void saveCombinedLead()}

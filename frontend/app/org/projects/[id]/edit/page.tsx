@@ -952,7 +952,6 @@ export default function OrgProjectEditPage() {
             <button
               className="btn btn-primary btn-sm"
               type="button"
-              style={{ background: "#f59e0b", borderColor: "#d97706", color: "#fff", fontWeight: 600 }}
               onClick={() => setJumpWarning(null)}
             >
               Stay and fill it in
@@ -960,7 +959,6 @@ export default function OrgProjectEditPage() {
             <button
               className="btn btn-ghost btn-sm"
               type="button"
-              style={{ color: "#92400e", fontWeight: 600 }}
               onClick={confirmSectionJump}
             >
               Go to {jumpWarning.label} anyway →

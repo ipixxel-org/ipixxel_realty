@@ -104,7 +104,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--ds-accent-900);
+  background: var(--btn-primary);
   border: none;
   border-radius: 10px;
   padding: 9px 20px;
@@ -112,14 +112,14 @@
   font-weight: 600;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ds-accent-900) 25%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--btn-primary) 25%, transparent);
   transition: all 0.15s;
 }
 
 .org .tch-btn-channel:hover {
-  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--ds-accent-900) 35%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--btn-primary) 35%, transparent);
 }
 
 /* 2-Column Chat Shell (conversation list + thread) */
@@ -1376,16 +1376,16 @@
   cursor: default;
 }
 .org .tch-btn.is-primary {
-  background: var(--ds-accent-900);
-  border-color: var(--ds-accent-900);
+  background: var(--btn-primary);
+  border-color: var(--btn-primary);
   color: #ffffff;
 }
 .org .tch-btn.is-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ds-accent-900) 85%, black);
+  background: color-mix(in srgb, var(--btn-primary) 85%, black);
 }
 .org .tch-btn.is-danger {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: var(--ds-error);
+  border-color: var(--ds-error);
   color: #ffffff;
 }
 .org .tch-btn.is-link {

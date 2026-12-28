@@ -250,17 +250,8 @@ export function AdminPlansEditor({ canDelete = false }: { canDelete?: boolean })
                   onClick={() => setDeleting(p)}
                   disabled={p.isFree}
                   title={p.isFree ? "The free plan can't be deleted — edit it instead." : undefined}
-                  style={{
-                    padding: "8px 12px",
-                    borderRadius: 8,
-                    border: "1px solid #fecaca",
-                    background: "#fef2f2",
-                    fontSize: 12.5,
-                    fontWeight: 600,
-                    color: "#ef4444",
-                    cursor: p.isFree ? "not-allowed" : "pointer",
-                    opacity: p.isFree ? 0.45 : 1,
-                  }}
+                  className="btn btn-ghost btn-sm text-rose"
+                  style={{ cursor: p.isFree ? "not-allowed" : "pointer", opacity: p.isFree ? 0.45 : 1 }}
                 >
                   Delete
                 </button>
@@ -286,7 +277,7 @@ export function AdminPlansEditor({ canDelete = false }: { canDelete?: boolean })
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDeleting(null)}>
               Cancel
             </button>
-            <button type="button" className="btn btn-primary btn-sm" style={{ background: "var(--rose)" }} disabled={busy} onClick={() => void confirmDelete()}>
+            <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => void confirmDelete()}>
               {busy ? "Deleting…" : "Delete plan"}
             </button>
           </DialogActions>

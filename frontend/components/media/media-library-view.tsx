@@ -426,19 +426,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               <button
                 type="button"
                 onClick={handleBulkDelete}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  padding: "9px 16px",
-                  borderRadius: "10px",
-                  background: "#fef2f2",
-                  color: "#dc2626",
-                  border: "1px solid #fecaca",
-                  fontWeight: 600,
-                  fontSize: "13.5px",
-                  cursor: "pointer",
-                }}
+                className="btn btn-ghost text-rose"
               >
                 <Trash2 size={16} /> Delete Selected ({selectedIds.length})
               </button>
@@ -448,20 +436,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               <button
                 type="button"
                 onClick={() => setShowUploadModal(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  padding: "9px 18px",
-                  borderRadius: "10px",
-                  background: "var(--ds-accent-900)",
-                  color: "#ffffff",
-                  border: "none",
-                  fontWeight: 700,
-                  fontSize: "13.5px",
-                  cursor: "pointer",
-                  boxShadow: "0 2px 8px rgba(108, 92, 231, 0.25)",
-                }}
+                className="btn btn-primary"
               >
                 <Plus size={18} /> Upload Assets
               </button>
@@ -843,20 +818,8 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
             <button
               type="button"
               onClick={() => setShowUploadModal(true)}
-              style={{
-                marginTop: "16px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "9px 18px",
-                borderRadius: "10px",
-                background: "var(--ds-accent-900)",
-                color: "#ffffff",
-                border: "none",
-                fontWeight: 700,
-                fontSize: "13.5px",
-                cursor: "pointer",
-              }}
+              className="btn btn-primary"
+              style={{ marginTop: "16px" }}
             >
               <Plus size={16} /> Upload Now
             </button>
@@ -1024,21 +987,8 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(item.publicUrl, item.id)}
-                      style={{
-                        flex: 1,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "4px",
-                        padding: "5px",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        fontSize: "11.5px",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        color: copiedId === item.id ? "#16a34a" : "#334155",
-                      }}
+                      className={`btn btn-ghost btn-xs${copiedId === item.id ? " text-green" : ""}`}
+                      style={{ flex: 1, justifyContent: "center" }}
                       title="Copy Link"
                     >
                       {copiedId === item.id ? <Check size={13} /> : <Copy size={13} />}
@@ -1048,14 +998,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                     <button
                       type="button"
                       onClick={() => openEditModal(item)}
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        cursor: "pointer",
-                        color: "#334155",
-                      }}
+                      className="btn btn-ghost btn-xs"
                       title="Edit Metadata"
                     >
                       <Edit2 size={13} />
@@ -1064,14 +1007,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
-                      style={{
-                        padding: "5px 8px",
-                        borderRadius: "6px",
-                        border: "1px solid #fecaca",
-                        background: "#fef2f2",
-                        cursor: "pointer",
-                        color: "#dc2626",
-                      }}
+                      className="btn btn-ghost btn-xs text-rose"
                       title="Delete Asset"
                     >
                       <Trash2 size={13} />
@@ -1223,13 +1159,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                         <button
                           type="button"
                           onClick={() => handleCopyUrl(item.publicUrl, item.id)}
-                          style={{
-                            padding: "6px",
-                            borderRadius: "6px",
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            cursor: "pointer",
-                          }}
+                          className="btn btn-ghost btn-xs"
                           title="Copy Link"
                         >
                           {copiedId === item.id ? <Check size={14} /> : <Copy size={14} />}
@@ -1237,13 +1167,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          style={{
-                            padding: "6px",
-                            borderRadius: "6px",
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            cursor: "pointer",
-                          }}
+                          className="btn btn-ghost btn-xs"
                           title="Edit"
                         >
                           <Edit2 size={14} />
@@ -1251,14 +1175,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                         <button
                           type="button"
                           onClick={() => handleDelete(item.id)}
-                          style={{
-                            padding: "6px",
-                            borderRadius: "6px",
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#dc2626",
-                            cursor: "pointer",
-                          }}
+                          className="btn btn-ghost btn-xs text-rose"
                           title="Delete"
                         >
                           <Trash2 size={14} />
@@ -1293,14 +1210,8 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               type="button"
               disabled={page === 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              style={{
-                padding: "6px 14px",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                background: "#fff",
-                cursor: page === 1 ? "default" : "pointer",
-                opacity: page === 1 ? 0.5 : 1,
-              }}
+              className="btn btn-ghost btn-sm"
+              style={{ cursor: page === 1 ? "default" : "pointer", opacity: page === 1 ? 0.5 : 1 }}
             >
               Previous
             </button>
@@ -1308,11 +1219,8 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
               type="button"
               disabled={page === totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="btn btn-ghost btn-sm"
               style={{
-                padding: "6px 14px",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                background: "#fff",
                 cursor: page === totalPages ? "default" : "pointer",
                 opacity: page === totalPages ? 0.5 : 1,
               }}
@@ -1405,14 +1313,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(activeItem.publicUrl, activeItem.id)}
-                      style={{
-                        padding: "6px 10px",
-                        borderRadius: "6px",
-                        border: "none",
-                        background: "#2563eb",
-                        color: "#fff",
-                        cursor: "pointer",
-                      }}
+                      className="btn btn-primary btn-sm"
                     >
                       <Copy size={14} />
                     </button>
@@ -1489,14 +1390,7 @@ export function MediaLibraryView({ mode }: MediaLibraryViewProps) {
                   <button
                     type="button"
                     onClick={() => handleDelete(activeItem.id)}
-                    style={{
-                      padding: "9px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #fecaca",
-                      background: "#fef2f2",
-                      color: "#dc2626",
-                      cursor: "pointer",
-                    }}
+                    className="btn btn-ghost text-rose"
                   >
                     <Trash2 size={16} />
                   </button>
