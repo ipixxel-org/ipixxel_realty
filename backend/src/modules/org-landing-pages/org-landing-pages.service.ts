@@ -490,6 +490,7 @@ export class OrgLandingPagesService {
 
     const where: Prisma.LandingPageWhereInput = { orgId };
     if (query.status) where.status = query.status;
+    if (query.pageType) where.pageType = query.pageType;
     if (query.offline) where.billingOfflineAt = { not: null };
     if (query.search) {
       where.OR = [
@@ -544,16 +545,11 @@ export class OrgLandingPagesService {
     ]);
 
     const pageIds = rows.map((r) => r.id);
-    const [viewEvents, leadSubmits, leadCounts] = pageIds.length > 0
+    const [viewEvents, leadCounts] = pageIds.length > 0
       ? await Promise.all([
           this.prisma.trackingEvent.groupBy({
             by: ['landingPageId'],
             where: { orgId, landingPageId: { in: pageIds }, eventType: 'page_view' },
-            _count: { _all: true },
-          }),
-          this.prisma.trackingEvent.groupBy({
-            by: ['landingPageId'],
-            where: { orgId, landingPageId: { in: pageIds }, eventType: { in: ['lead_submit', 'form_submit'] } },
             _count: { _all: true },
           }),
           this.prisma.lead.groupBy({
@@ -562,21 +558,17 @@ export class OrgLandingPagesService {
             _count: { _all: true },
           }),
         ])
-      : [[], [], []];
+      : [[], []];
 
     const viewMap = new Map<string, number>();
     for (const v of viewEvents) {
       if (v.landingPageId) viewMap.set(v.landingPageId, v._count._all);
     }
+    // Saved leads only: browser and server both log a lead_submit event for the
+    // same submission, so event counts overstate leads.
     const leadMap = new Map<string, number>();
     for (const l of leadCounts) {
       if (l.landingPageId) leadMap.set(l.landingPageId, l._count._all);
-    }
-    for (const s of leadSubmits) {
-      if (s.landingPageId) {
-        const cur = leadMap.get(s.landingPageId) ?? 0;
-        leadMap.set(s.landingPageId, Math.max(cur, s._count._all));
-      }
     }
 
     const formattedRows = rows.map((r) => {

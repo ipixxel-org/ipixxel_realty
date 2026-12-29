@@ -143,6 +143,17 @@ export function normalizeLeadData(
   return next;
 }
 
+/** Point a lead at another standalone unit, or at none (null). */
+export function withLeadUnitId(
+  data: Record<string, unknown>,
+  unitId: string | null,
+): Record<string, unknown> {
+  const next = { ...data };
+  for (const key of UNIT_KEYS) delete next[key];
+  if (unitId) next.unitId = unitId;
+  return next;
+}
+
 export function leadContactFromData(data: Record<string, unknown>): {
   fullName: string | null;
   phone: string | null;

@@ -20,6 +20,7 @@ import type { JwtPayload } from '../../common/types/jwt-payload.interface';
 import {
   leadContactFromData,
   normalizeLeadData,
+  withLeadUnitId,
 } from '../../common/utils/lead-data.util';
 import {
   attributionToPrismaData,
@@ -2007,6 +2008,21 @@ export class LeadsService implements OnModuleInit {
       if (!project) throw new NotFoundException('Project not found');
     }
 
+    if (dto.unitId) {
+      if (dto.projectId) {
+        throw new BadRequestException(
+          'Select a project or a standalone unit, not both',
+        );
+      }
+      const unit = await this.prisma.unit.findFirst({
+        where: { id: dto.unitId, orgId, projectId: null },
+        select: { id: true },
+      });
+      if (!unit) throw new NotFoundException('Standalone unit not found');
+      // A standalone unit replaces whatever project the lead had.
+      dto.projectId = null;
+    }
+
     let assignee: {
       id: string;
       firstName: string | null;
@@ -2043,6 +2059,7 @@ export class LeadsService implements OnModuleInit {
       if (dto.contact.email !== undefined) merged.email = dto.contact.email;
       data = normalizeLeadData(merged);
     }
+    if (dto.unitId !== undefined) data = withLeadUnitId(data, dto.unitId);
 
     // "Sent" = present with a value (null clears). Not just an own property:
     // with target ES2022+ class fields, the DTO instance owns every declared
@@ -2064,12 +2081,21 @@ export class LeadsService implements OnModuleInit {
         dto.projectId ?? null,
         leadUnitId(data),
       );
+      // Named in the timeline entry below.
+      if (dto.assignedToId && dto.assignedToId !== existing.assignedToId) {
+        assignee = await this.prisma.user.findFirst({
+          where: { id: dto.assignedToId, orgId },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        });
+      }
     }
 
     const updated = await this.prisma.lead.update({
       where: { id: leadId },
       data: {
-        ...(dto.contact ? { data: data as Prisma.InputJsonValue } : {}),
+        ...(dto.contact || has('unitId')
+          ? { data: data as Prisma.InputJsonValue }
+          : {}),
         ...(has('altName') ? { altName: dto.altName ?? null } : {}),
         ...(has('altPhone') ? { altPhone: dto.altPhone ?? null } : {}),
         ...(has('whatsapp') ? { whatsapp: dto.whatsapp ?? null } : {}),

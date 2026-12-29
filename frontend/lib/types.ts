@@ -1751,6 +1751,8 @@ export interface CrmLeadActivity {
 export interface UpdateLeadInput extends Partial<CrmLeadEditFields> {
   contact?: { fullName?: string; phone?: string; email?: string };
   projectId?: string | null;
+  /** Standalone unit; replaces the project. Null removes it. */
+  unitId?: string | null;
   source?: string | null;
   assignedToId?: string | null;
 }

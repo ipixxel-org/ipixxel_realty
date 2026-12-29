@@ -1738,6 +1738,60 @@ describe('LeadsService', () => {
         data: { city: null },
       });
     });
+
+    describe('standalone unit', () => {
+      const sent = () => prisma.lead.update.mock.calls.at(-1)![0].data as Record<string, unknown>;
+
+      it('links the unit, drops the project and defaults to the unit manager', async () => {
+        prisma.lead.findFirst.mockResolvedValue({ ...existing, projectId: 'p1' });
+        prisma.unit.findFirst.mockResolvedValue({ id: 'unit-1', managerId: 'mgr-1' });
+        prisma.user.findFirst.mockResolvedValue({ id: 'mgr-1', firstName: 'Meera', lastName: null, email: 'm@x.com' });
+
+        await service.update('org-1', 'lead-1', actor(), dtoOf({ projectId: null, unitId: 'unit-1', assignedToId: null }));
+
+        expect(prisma.unit.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'unit-1', orgId: 'org-1', projectId: null } }),
+        );
+        expect(sent()).toEqual({
+          data: { fullName: 'A', unitId: 'unit-1' },
+          projectId: null,
+          assignedToId: 'mgr-1',
+        });
+        expect(prisma.activityEvent.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ text: expect.stringContaining('Meera') }),
+          }),
+        );
+      });
+
+      it('removes the unit, under any captured key, when moved to a project', async () => {
+        prisma.lead.findFirst.mockResolvedValue({
+          ...existing,
+          data: { fullName: 'A', unitId: 'unit-1', 'Unit ID': 'unit-1' },
+        });
+        prisma.project.findFirst.mockResolvedValue({ id: 'p1', managerId: 'mgr-1' });
+        await service.update('org-1', 'lead-1', actor(), dtoOf({ projectId: 'p1', unitId: null }));
+        expect(sent()).toMatchObject({ projectId: 'p1' });
+        expect(sent().data).toEqual({ fullName: 'A' });
+      });
+
+      it('leaves the captured data alone when no unit is sent', async () => {
+        prisma.project.findFirst.mockResolvedValue({ id: 'p1', managerId: 'mgr-1' });
+        await service.update('org-1', 'lead-1', actor(), dtoOf({ projectId: 'p1' }));
+        expect(sent()).not.toHaveProperty('data');
+      });
+
+      it('rejects a unit outside the org, and a unit sent with a project', async () => {
+        prisma.unit.findFirst.mockResolvedValue(null);
+        await expect(
+          service.update('org-1', 'lead-1', actor(), dtoOf({ unitId: 'other' })),
+        ).rejects.toThrow('Standalone unit not found');
+        prisma.project.findFirst.mockResolvedValue({ id: 'p1' });
+        await expect(
+          service.update('org-1', 'lead-1', actor(), dtoOf({ unitId: 'u', projectId: 'p1' })),
+        ).rejects.toThrow('not both');
+      });
+    });
   });
 
   describe('listAssignableUsers', () => {

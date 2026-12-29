@@ -42,18 +42,15 @@ export class OrgTrackingService {
     ]);
 
     let views = 0;
-    let leadSubmits = 0;
     for (const g of groups) {
       if (g.eventType === 'page_view') views += g._count._all;
-      if (g.eventType === 'lead_submit' || g.eventType === 'form_submit') leadSubmits += g._count._all;
     }
-
-    const finalLeads = Math.max(leadCount, leadSubmits);
 
     return {
       total: totalEvents,
       views,
-      leads: finalLeads,
+      // Saved leads, not lead_submit events (logged twice per submission).
+      leads: leadCount,
       byType: groups.map((g) => ({ eventType: g.eventType, count: g._count._all })),
       groups: groups.map((g) => ({
         eventType: g.eventType,
