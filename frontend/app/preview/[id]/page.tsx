@@ -12,7 +12,6 @@ import type { SectionInstance, SiteConfig } from "@/lib/openpage/types";
 import { applyDocumentSeo } from "@/lib/openpage/seo";
 import { applyLandingPagePropertyFromConfig } from "@/lib/openpage/data";
 import { OpenPageTrackingScripts } from "@/components/openpage/tracking-scripts";
-import { bumpTracking } from "@/lib/openpage/tracking";
 import { defaultSiteConfig } from "@/lib/openpage/site-config";
 import "@/app/openpage.css";
 
@@ -104,7 +103,8 @@ export default function PreviewLandingPage() {
       pageType: "landing",
     };
     applyDocumentSeo(pageForSeo);
-    bumpTracking(data.id, "view");
+    // No view is recorded here: signed-in previews are not visits, and the public
+    // page-by-id endpoint already logs one for shared preview links.
   }, [data]);
 
   if (loading) {

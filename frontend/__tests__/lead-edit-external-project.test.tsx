@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -20,12 +20,18 @@ const lead = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
   getCrmLead: vi.fn(async () => lead.current),
-  apiFetch: vi.fn(async () => ({ data: [{ id: "p1", name: "Sobha One", managerId: null, manager: null }] })),
+  apiFetch: vi.fn(async (path: string) =>
+    path.startsWith("/org/units")
+      ? { data: [{ id: "u1", configuration: "1 BHK", unitNo: "A-190" }] }
+      : { data: [{ id: "p1", name: "Sobha One", managerId: null, manager: null }] },
+  ),
+  updateCrmLead: vi.fn(async () => ({})),
   getCrmAssignableUsers: vi.fn(async () => ({ data: [] })),
   getLeadTemperatureOptions: vi.fn(async () => []),
   getOrgCatalogOptions: vi.fn(async () => []),
 }));
 
+import { updateCrmLead } from "@/lib/api";
 import OrgLeadEditPage from "@/app/org/leads/[id]/edit/page";
 
 function makeLead(over: Record<string, unknown>) {
@@ -44,9 +50,9 @@ function makeLead(over: Record<string, unknown>) {
   };
 }
 
-const projectSelect = () => screen.getByText("Project of interest").parentElement!.querySelector("select")!;
+const projectSelect = () => screen.getByLabelText<HTMLSelectElement>("Project or standalone unit");
 
-describe("Lead edit: Project of interest", () => {
+describe("Lead edit: Project or standalone unit", () => {
   it("shows an external lead's project as Project name (External)", async () => {
     lead.current = makeLead({});
     render(<OrgLeadEditPage />);
@@ -68,6 +74,37 @@ describe("Lead edit: Project of interest", () => {
     lead.current = makeLead({ projectId: "p1", project: { id: "p1", name: "Sobha One" } });
     render(<OrgLeadEditPage />);
     await waitFor(() => expect(projectSelect().selectedOptions[0]?.textContent).toBe("Sobha One"));
+  });
+
+  const save = async () => {
+    vi.mocked(updateCrmLead).mockClear();
+    fireEvent.click(screen.getAllByRole("button", { name: /save changes/i })[0]);
+    await waitFor(() => expect(updateCrmLead).toHaveBeenCalled());
+    return vi.mocked(updateCrmLead).mock.calls[0][1];
+  };
+
+  it("moves a project lead to a standalone unit", async () => {
+    lead.current = makeLead({ projectId: "p1", project: { id: "p1", name: "Sobha One" } });
+    render(<OrgLeadEditPage />);
+    await screen.findByRole("option", { name: "1 BHK · A-190" });
+    fireEvent.change(projectSelect(), { target: { value: "unit:u1" } });
+    expect(await save()).toMatchObject({ projectId: null, unitId: "u1", assignedToId: null });
+  });
+
+  it("shows a lead's unit, and moves it to a project", async () => {
+    lead.current = makeLead({ externalEmbed: false, standaloneUnit: { id: "u1", label: "1 BHK · A-190" } });
+    render(<OrgLeadEditPage />);
+    await waitFor(() => expect(projectSelect().selectedOptions[0]?.textContent).toBe("1 BHK · A-190"));
+    await screen.findByRole("option", { name: "Sobha One" });
+    fireEvent.change(projectSelect(), { target: { value: "project:p1" } });
+    expect(await save()).toMatchObject({ projectId: "p1", unitId: null });
+  });
+
+  it("does not send the unit when it was not changed", async () => {
+    lead.current = makeLead({ projectId: "p1", project: { id: "p1", name: "Sobha One" } });
+    render(<OrgLeadEditPage />);
+    await screen.findByRole("option", { name: "Sobha One" });
+    expect(await save()).not.toHaveProperty("unitId");
   });
 });
 

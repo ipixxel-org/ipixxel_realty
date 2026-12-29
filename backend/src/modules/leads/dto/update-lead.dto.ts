@@ -154,6 +154,11 @@ export class UpdateLeadDto {
   @IsUUID()
   projectId?: string | null;
 
+  /** Standalone unit (no project), stored in the `data` blob. Null removes it. */
+  @IsOptional()
+  @IsUUID()
+  unitId?: string | null;
+
   @IsOptional()
   @IsString()
   @MaxLength(120)

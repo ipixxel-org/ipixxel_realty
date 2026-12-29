@@ -41,6 +41,11 @@ export class ListLandingPagesQueryDto {
   @IsIn(LANDING_PAGE_STATUS_VALUES)
   status?: LandingPageStatusValue;
 
+  /** Omit for every page, including the thank-you page behind each landing page. */
+  @IsOptional()
+  @IsIn(['landing', 'thank_you'])
+  pageType?: 'landing' | 'thank_you';
+
   /** Only pages bound to this project (see propertyBinding in content.config). */
   @IsOptional()
   @IsString()

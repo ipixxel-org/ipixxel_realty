@@ -251,10 +251,21 @@ export default function OrgLandingPagesPage() {
 
   const fetchAllPages = useCallback(() => {
     if (!accessToken || !canView) return;
-    apiFetch<OrgLandingPagesListResponse>("/org/landing-pages?page=1&limit=500", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-      .then((res) => setAllPages((res.data ?? []).filter((r) => r.pageType === "landing")))
+    // The API caps a request at 100 rows, so collect every page of results.
+    const loadAll = async () => {
+      const rows: LandingPageRow[] = [];
+      for (let p = 1; ; p += 1) {
+        const res = await apiFetch<OrgLandingPagesListResponse>(
+          `/org/landing-pages?page=${p}&limit=100&pageType=landing`,
+          { headers: { Authorization: `Bearer ${accessToken}` } },
+        );
+        const batch = res.data ?? [];
+        rows.push(...batch);
+        if (batch.length < 100) return rows;
+      }
+    };
+    loadAll()
+      .then((rows) => setAllPages(rows.filter((r) => r.pageType === "landing")))
       .catch(() => setAllPages([]));
   }, [accessToken, canView]);
 
@@ -281,7 +292,7 @@ export default function OrgLandingPagesPage() {
     if (!accessToken || !canView) return;
     setLoading(true);
     setLoadError(null);
-    const params = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
+    const params = new URLSearchParams({ page: String(page), limit: String(LIMIT), pageType: "landing" });
     const status = statusParamFor(tabIndex);
     if (status) params.set("status", status);
     if (tabIndex === OFFLINE_TAB) params.set("offline", "true");
@@ -682,6 +693,12 @@ export default function OrgLandingPagesPage() {
   const draftKpi = dynamicSource.filter((r) => r.status === "draft").length;
   const unpublishedKpi = dynamicSource.filter((r) => r.status === "unpublished").length;
 
+  const now = new Date();
+  const createdThisMonth = dynamicSource.filter((r) => {
+    const created = new Date(r.createdAt);
+    return created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
+  }).length;
+
   const publishedPct = totalKpi > 0 ? Math.round((publishedKpi / totalKpi) * 100) : 0;
   const draftPct = totalKpi > 0 ? Math.round((draftKpi / totalKpi) * 100) : 0;
   const unpublishedPct = totalKpi > 0 ? Math.round((unpublishedKpi / totalKpi) * 100) : 0;
@@ -1062,7 +1079,7 @@ export default function OrgLandingPagesPage() {
             <div className="lp-kpi-val">{totalKpi}</div>
             <div className="lp-kpi-trend lp-kpi-trend-green">
               <span>↑</span>
-              <span>+3 this month</span>
+              <span>+{createdThisMonth} this month</span>
             </div>
           </div>
           <svg className="lp-kpi-wave" width="96" height="42" viewBox="0 0 96 42" fill="none">
@@ -1935,7 +1952,7 @@ function OrgLandingPageVisualCard({
         let v = res.views ?? 0;
         let l = res.leads ?? 0;
 
-        if (v === 0 && l === 0 && (res.groups || res.byType)) {
+        if (res.views == null && res.leads == null && (res.groups || res.byType)) {
           const list = res.groups || res.byType || [];
           for (const g of list as any[]) {
             const count = g._count?._all ?? g.count ?? 0;
@@ -1943,8 +1960,6 @@ function OrgLandingPageVisualCard({
             if (g.eventType === "lead_submit" || g.eventType === "form_submit") l += count;
           }
         }
-        if (v === 0 && res.total && l === 0) v = res.total;
-
         setTrackedStats({
           views: Math.max(v, row.views ?? 0),
           leads: Math.max(l, row.leads ?? 0),

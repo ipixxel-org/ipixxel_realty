@@ -28,6 +28,7 @@ import type {
   CrmLeadStatus,
   OrgCatalogCategory,
   OrgCatalogOption,
+  OrgUnitsListResponse,
   ProjectsListResponse,
   UpdateLeadInput,
 } from "@/lib/types";
@@ -99,6 +100,8 @@ interface FormState {
   parking: string;
   requirementNotes: string;
   projectId: string;
+  /** Standalone unit; never set together with projectId. */
+  unitId: string;
   source: string;
   campaign: string;
   landingPageUrl: string;
@@ -135,6 +138,7 @@ function toForm(lead: CrmLead): FormState {
     parking: lead.parking ?? "",
     requirementNotes: lead.requirementNotes || dataField(data, "requirementNotes", "notes", "Notes") || "",
     projectId: lead.projectId ?? "",
+    unitId: lead.standaloneUnit?.id ?? "",
     source: lead.source ?? "",
     campaign: lead.campaign || dataField(data, "campaign", "Campaign") || "",
     // Same lookup as the lead page (column, then landing_page_url /
@@ -285,6 +289,7 @@ export default function OrgLeadEditPage() {
   const [projects, setProjects] = useState<
     { id: string; name: string; managerId: string | null; managerName: string | null }[]
   >([]);
+  const [units, setUnits] = useState<{ id: string; label: string }[]>([]);
   const [assignees, setAssignees] = useState<{ id: string; name: string }[]>([]);
   // Org option lists. Configuration reads `unit_type`, Facing/Parking read the
   // shared `facing` / `parking` catalogs (same value sets as units); Tags and
@@ -334,6 +339,17 @@ export default function OrgLeadEditPage() {
         ),
       )
       .catch(() => setProjects([]));
+    // Same list and labels as the Add lead picker (InventoryBindFields).
+    apiFetch<OrgUnitsListResponse>("/org/units?page=1&limit=100&standalone=true")
+      .then((res) =>
+        setUnits(
+          (res.data ?? []).map((u) => ({
+            id: u.id,
+            label: [u.configuration, u.variantLabel, u.unitNo].filter(Boolean).join(" · ") || u.unitNo,
+          })),
+        ),
+      )
+      .catch(() => setUnits([]));
     getCrmAssignableUsers()
       .then((res) => setAssignees(res.data.map((a) => ({ id: a.id, name: a.name }))))
       .catch(() => setAssignees([]));
@@ -409,6 +425,9 @@ export default function OrgLeadEditPage() {
         parking: form.parking || null,
         requirementNotes: form.requirementNotes.trim() || null,
         projectId: form.projectId || null,
+        // Only when changed: a project lead can carry its project's own unit
+        // in the capture, which a save must not remove.
+        ...(form.unitId !== (lead.standaloneUnit?.id ?? "") ? { unitId: form.unitId || null } : {}),
         campaign: form.campaign.trim() || null,
         utmSource: form.utmSource.trim() || null,
         utmMedium: form.utmMedium.trim() || null,
@@ -801,13 +820,16 @@ export default function OrgLeadEditPage() {
             {/* Row 1: Project of interest, Lead source, Campaign / Medium */}
             <div className="led-grid-3">
               <div className="field">
-                <label>Project of interest</label>
+                <label htmlFor="led-inventory">Project or standalone unit</label>
                 <select
+                  id="led-inventory"
                   className="inp"
-                  value={form.projectId}
+                  value={form.projectId ? `project:${form.projectId}` : form.unitId ? `unit:${form.unitId}` : ""}
                   onChange={(e) => {
-                    const newProjectId = e.target.value;
+                    const raw = e.target.value;
+                    const newProjectId = raw.startsWith("project:") ? raw.slice("project:".length) : "";
                     set("projectId", newProjectId);
+                    set("unitId", raw.startsWith("unit:") ? raw.slice("unit:".length) : "");
                     // When a project with a manager is selected, default the
                     // lead's assignee to that project's manager so the lead is
                     // owned by the project manager rather than left as
@@ -818,22 +840,41 @@ export default function OrgLeadEditPage() {
                         set("assignedToId", selectedProject.managerId);
                       }
                     } else {
-                      // Project cleared — clear the assignee so the backend
-                      // defaults it to the org admin (no project → org admin).
+                      // Unit picked or project cleared — clear the assignee so
+                      // the backend defaults it to the unit's manager, else the
+                      // org admin.
                       set("assignedToId", "");
                     }
                   }}
                 >
                   {/* A project-less lead from an outside page shows where it
                       came from ("Project name (External)"), as Lead Center does. */}
-                  <option value="">{lead.externalEmbed && !lead.projectId ? externalProjectLabel(lead) : "No project"}</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
+                  <option value="">{lead.externalEmbed && !lead.projectId && !lead.standaloneUnit ? externalProjectLabel(lead) : "No project"}</option>
+                  {projects.length > 0 ? (
+                    <optgroup label="Projects">
+                      {projects.map((p) => (
+                        <option key={p.id} value={`project:${p.id}`}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {units.length > 0 ? (
+                    <optgroup label="Standalone units">
+                      {units.map((u) => (
+                        <option key={u.id} value={`unit:${u.id}`}>
+                          {u.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {/* The lead's own project / unit when the lists above don't
+                      include it (not loaded, or past the first 100). */}
                   {form.projectId && !projects.some((p) => p.id === form.projectId) && lead.project ? (
-                    <option value={form.projectId}>{lead.project.name}</option>
+                    <option value={`project:${form.projectId}`}>{lead.project.name}</option>
+                  ) : null}
+                  {form.unitId && !units.some((u) => u.id === form.unitId) && lead.standaloneUnit ? (
+                    <option value={`unit:${form.unitId}`}>{lead.standaloneUnit.label}</option>
                   ) : null}
                 </select>
               </div>
