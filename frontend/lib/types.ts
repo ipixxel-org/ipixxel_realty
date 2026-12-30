@@ -1651,6 +1651,12 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
   formName: string | null;
   /** Project name from the embed domain, shown in Lead Center for external page leads. */
   embedProjectName: string | null;
+  /**
+   * Set when the lead's project / Form Builder form was deleted: the name it
+   * had. Null while the lead has a project.
+   */
+  deletedProjectName?: string | null;
+  deletedFormName?: string | null;
   source: string | null;
   platform?: string | null;
   data: Record<string, unknown>;

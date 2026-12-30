@@ -12,7 +12,14 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { StorageService } from '../../common/storage/storage.service';
 import type { JwtPayload } from '../../common/types/jwt-payload.interface';
-import { ASSIGNED_EVENT_PREFIX } from '../../common/utils/lead-scope.util';
+import {
+  ASSIGNED_EVENT_PREFIX,
+  hasLeadSource,
+} from '../../common/utils/lead-scope.util';
+import {
+  DELETE_TX_OPTIONS,
+  moveLeadsToOrgAdminTx,
+} from '../../common/utils/deleted-source-leads.util';
 import {
   EXCLUDED_ROLE_KEYS,
   listLeadAssignableUsers,
@@ -680,10 +687,18 @@ export class ProjectsService {
   }
 
   async remove(orgId: string, id: string, actor?: JwtPayload) {
-    await this.getOwnedProject(orgId, id, actor);
+    const project = await this.getOwnedProject(orgId, id, actor);
     // Hard delete — no soft-delete anywhere in this codebase. Child
-    // unit_types and units cascade via the FK ON DELETE CASCADE.
+    // unit_types and units cascade via the FK ON DELETE CASCADE. Its leads
+    // stay and go to the org admin, before the FK clears their projectId.
     await this.prisma.$transaction(async (tx) => {
+      await moveLeadsToOrgAdminTx(tx, {
+        orgId,
+        leads: await this.projectLeadsTx(tx, orgId, project),
+        mark: { deletedProjectName: project.name },
+        reason: `Project "${project.name}" deleted`,
+        actorId: actor?.sub,
+      });
       await tx.project.delete({ where: { id } });
       await tx.auditLog.create({
         data: {
@@ -694,8 +709,60 @@ export class ProjectsService {
           metadata: {},
         },
       });
-    });
+    }, DELETE_TX_OPTIONS);
     return { success: true };
+  }
+
+  /**
+   * Every lead of a project: the linked ones, plus unlinked ones Lead Center
+   * also counts as its own (captured on its landing page, or naming it in the
+   * form). Unlinked leads of an external form or a standalone unit aren't the
+   * project's, nor is a landing page / name another project shares.
+   */
+  private async projectLeadsTx(
+    tx: Prisma.TransactionClient,
+    orgId: string,
+    project: { id: string; name: string; marketing: Prisma.JsonValue },
+  ): Promise<Array<{ id: string; assignedToId: string | null }>> {
+    const marketing = project.marketing as Record<string, unknown> | null;
+    const landingPageId =
+      typeof marketing?.landingPageId === 'string' && marketing.landingPageId
+        ? marketing.landingPageId
+        : null;
+    const others = { orgId, id: { not: project.id } };
+    const [linked, sameName, samePage] = await Promise.all([
+      tx.lead.findMany({
+        where: { orgId, projectId: project.id },
+        select: { id: true, assignedToId: true },
+      }),
+      tx.project.count({ where: { ...others, name: project.name } }),
+      landingPageId
+        ? tx.project.count({
+            where: {
+              ...others,
+              marketing: { path: ['landingPageId'], equals: landingPageId },
+            },
+          })
+        : 0,
+    ]);
+    const match: Prisma.LeadWhereInput[] = [
+      ...(sameName === 0
+        ? [{ data: { path: ['project'], equals: project.name } }]
+        : []),
+      ...(landingPageId && samePage === 0 ? [{ landingPageId }] : []),
+    ];
+    if (match.length === 0) return linked;
+    const unlinked = await tx.lead.findMany({
+      where: {
+        orgId,
+        projectId: null,
+        // Already left behind by an earlier delete: not this project's.
+        deletedProjectName: null,
+        OR: match,
+      },
+      select: { id: true, assignedToId: true, data: true },
+    });
+    return [...linked, ...unlinked.filter((l) => !hasLeadSource(l.data))];
   }
 
   // -------------------------------------------------------------------------

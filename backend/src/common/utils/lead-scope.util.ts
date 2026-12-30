@@ -30,7 +30,7 @@ function landingPageIdOf(
 }
 
 /** A lead captured by an external form or about a standalone unit. */
-function hasLeadSource(data: Prisma.JsonValue | null | undefined): boolean {
+export function hasLeadSource(data: Prisma.JsonValue | null | undefined): boolean {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
   const d = data as Record<string, unknown>;
   return (
@@ -38,6 +38,14 @@ function hasLeadSource(data: Prisma.JsonValue | null | undefined): boolean {
     (typeof d.unitId === 'string' && d.unitId.length > 0)
   );
 }
+
+/**
+ * A deleted project's leads belong to the org admin: a new project reusing
+ * its name or landing page, or the external form they came through, must not
+ * bring them into its manager's Lead Center. (The marker stays when the lead is
+ * linked to another project, whose manager sees it through its projectId.)
+ */
+const NOT_LEFT_BY_DELETED_PROJECT = { deletedProjectName: null };
 
 /**
  * The OR clauses that define which leads a non-admin user may see.
@@ -103,10 +111,16 @@ export async function actorLeadOrClauses(
     orClauses.push({ projectId: { in: managedProjectIds } });
   }
   if (managedLandingPageIds.length > 0) {
-    orClauses.push({ landingPageId: { in: managedLandingPageIds } });
+    orClauses.push({
+      landingPageId: { in: managedLandingPageIds },
+      ...NOT_LEFT_BY_DELETED_PROJECT,
+    });
   }
   for (const name of managedProjectNames) {
-    orClauses.push({ data: { path: ['project'], equals: name } });
+    orClauses.push({
+      data: { path: ['project'], equals: name },
+      ...NOT_LEFT_BY_DELETED_PROJECT,
+    });
   }
 
   // Sales-agent projects — only leads with no individual assignee.
@@ -154,6 +168,7 @@ export async function actorLeadOrClauses(
     orClauses.push({
       projectId: null,
       data: { path: ['embedFormId'], equals: f.id },
+      ...NOT_LEFT_BY_DELETED_PROJECT,
     });
   }
 
@@ -177,7 +192,13 @@ export async function actorLeadOrClauses(
       distinct: ['leadId'],
       select: {
         lead: {
-          select: { id: true, projectId: true, landingPageId: true, data: true },
+          select: {
+            id: true,
+            projectId: true,
+            landingPageId: true,
+            data: true,
+            deletedProjectName: true,
+          },
         },
       },
     });
@@ -185,7 +206,12 @@ export async function actorLeadOrClauses(
       .map((e) => e.lead)
       .filter(
         (l): l is NonNullable<typeof l> =>
-          !!l && !l.projectId && !l.landingPageId && !hasLeadSource(l.data),
+          !!l &&
+          !l.projectId &&
+          !l.landingPageId &&
+          // A deleted project's lead has no project either, but isn't manual.
+          !l.deletedProjectName &&
+          !hasLeadSource(l.data),
       )
       .map((l) => l.id);
     if (manualLeadIds.length > 0) {

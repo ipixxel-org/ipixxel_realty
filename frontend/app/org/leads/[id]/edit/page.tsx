@@ -22,7 +22,7 @@ import {
 } from "@/lib/api";
 import { LeadTypeSelect } from "@/components/org/lead-temperature-filter";
 import { leadAttributionValue } from "@/lib/lead-attribution";
-import { externalProjectLabel } from "@/lib/external-lead-label";
+import { deletedProjectLabel, externalProjectLabel } from "@/lib/external-lead-label";
 import type {
   CrmLead,
   CrmLeadStatus,
@@ -849,7 +849,7 @@ export default function OrgLeadEditPage() {
                 >
                   {/* A project-less lead from an outside page shows where it
                       came from ("Project name (External)"), as Lead Center does. */}
-                  <option value="">{lead.externalEmbed && !lead.projectId && !lead.standaloneUnit ? externalProjectLabel(lead) : "No project"}</option>
+                  <option value="">{!lead.standaloneUnit && deletedProjectLabel(lead) ? deletedProjectLabel(lead) : lead.externalEmbed && !lead.projectId && !lead.standaloneUnit ? externalProjectLabel(lead) : "No project"}</option>
                   {projects.length > 0 ? (
                     <optgroup label="Projects">
                       {projects.map((p) => (

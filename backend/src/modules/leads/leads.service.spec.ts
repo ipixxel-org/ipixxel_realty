@@ -354,6 +354,53 @@ describe('LeadsService', () => {
       });
     });
 
+    it("gives a deleted project's lead moved to a standalone unit that unit's team", async () => {
+      prisma.lead.findMany.mockResolvedValue([
+        { id: 'l1', orgId: 'org-1', status: 'new', createdAt: new Date(), assignedTo: null, project: null, projectId: null, deletedProjectName: 'Saritha', data: { unitId: 'unit-1' } },
+      ]);
+      prisma.lead.count.mockResolvedValue(1);
+      Object.assign(prisma, {
+        unit: { ...prisma.unit, findMany: jest.fn().mockResolvedValue([{ id: 'unit-1', unitNo: 'C-209', configuration: 'Villas' }]) },
+        user: { ...prisma.user, findMany: jest.fn().mockResolvedValue([]) },
+        unitSalesAgent: { findMany: jest.fn().mockResolvedValue([]) },
+      });
+      const result = await service.list('org-1', actor());
+      expect(result.data[0].standaloneUnit).toEqual({ id: 'unit-1', label: 'Villas · C-209' });
+      expect(result.data[0].assignableAgents).toEqual([]);
+    });
+
+    it('offers every active non-manager user once the project / form was deleted, lead view permission or not', async () => {
+      const row = (id: string, extra: object) => ({
+        id, orgId: 'org-1', status: 'won', temperature: 'hot', createdAt: new Date(), assignedTo: null, project: null, projectId: null, data: {}, ...extra,
+      });
+      prisma.lead.findMany.mockResolvedValue([
+        row('project-gone', { deletedProjectName: 'Saritha' }),
+        row('form-gone', { deletedFormName: 'Get Price', data: { embedFormId: 'form-gone' } }),
+        row('moved-on', { deletedProjectName: 'Saritha', projectId: 'proj-1' }),
+        row('manual', {}),
+      ]);
+      prisma.lead.count.mockResolvedValue(4);
+      const u = (id: string, key: string, status = 'active') => ({
+        id, firstName: id, lastName: null, email: `${id}@x.com`, userRoles: [{ role: { key, name: key, status } }],
+      });
+      prisma.user.findMany.mockResolvedValue([
+        u('boss', 'admin'), u('mgr', 'manager'), u('ravi', 'sales'), u('noview', 'custom'), u('off', 'custom2', 'inactive'),
+      ]);
+
+      const result = await service.list('org-1', actor());
+      const byId = Object.fromEntries(result.data.map((l) => [l.id, l]));
+      const everyone = [
+        { id: 'ravi', name: 'ravi', role: { key: 'sales', name: 'sales' } },
+        { id: 'noview', name: 'noview', role: { key: 'custom', name: 'custom' } },
+      ];
+      expect(byId['project-gone'].assignableAgents).toEqual(everyone);
+      expect(byId['project-gone']).toMatchObject({ deletedProjectName: 'Saritha', status: 'won', temperature: 'hot' });
+      expect(byId['form-gone'].assignableAgents).toEqual(everyone);
+      expect(byId['moved-on'].assignableAgents).toEqual([]);
+      expect(byId['moved-on'].deletedProjectName).toBeNull();
+      expect(byId['manual'].assignableAgents).toBeNull();
+    });
+
     it("offers a form Agent with a custom role (made under Roles & permissions), never an Admin", async () => {
       prisma.lead.findMany.mockResolvedValue([
         { id: 'team', orgId: 'org-1', status: 'new', createdAt: new Date(), assignedTo: null, project: null, projectId: null, data: { embedFormId: 'form-team' } },
@@ -1748,6 +1795,8 @@ describe('LeadsService', () => {
         prisma.user.findFirst.mockResolvedValue({ id: 'mgr-1', firstName: 'Meera', lastName: null, email: 'm@x.com' });
 
         await service.update('org-1', 'lead-1', actor(), dtoOf({ projectId: null, unitId: 'unit-1', assignedToId: null }));
+        // A deleted project's name is kept, for when the unit / project is cleared again.
+        expect(prisma.lead.update.mock.calls[0][0].data).not.toHaveProperty('deletedProjectName');
 
         expect(prisma.unit.findFirst).toHaveBeenCalledWith(
           expect.objectContaining({ where: { id: 'unit-1', orgId: 'org-1', projectId: null } }),
