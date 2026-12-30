@@ -1528,7 +1528,7 @@ export default function OrgProjectEditPage() {
         message={
           <>
             <strong>&quot;{projectName}&quot;</strong> and all its unit types and units will be
-            permanently deleted. This cannot be undone.
+            permanently deleted. Its leads are kept and move to the org admin. This cannot be undone.
           </>
         }
         confirmLabel="Delete project"

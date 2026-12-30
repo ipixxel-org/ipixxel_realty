@@ -12,7 +12,7 @@ import { LEAD_CENTER_ACTIONS } from "@/lib/permissions";
 import { isOrgAdmin } from "@/lib/session";
 import { addCrmLeadNote, assignCrmLead, getCrmLead, getLeadTemperatureOptions, getOrgAttributionLabels, markCrmLeadAuditSeen, updateCrmLead, updateCrmLeadNextAction, type LeadTemperatureTier } from "@/lib/api";
 import type { AttributionLabel, CrmLead, CrmLeadStatus } from "@/lib/types";
-import { externalProjectLabel } from "@/lib/external-lead-label";
+import { deletedProjectLabel, externalProjectLabel } from "@/lib/external-lead-label";
 import { leadField, leadDisplaySource } from "@/lib/lead-display";
 import { attributionRows as allAttributionRows } from "@/lib/lead-attribution";
 import { LeadSubmissionAudit } from "@/components/org/lead-submission-audit";
@@ -324,13 +324,16 @@ export default function OrgLeadDetailPage() {
   // A linked project always wins. A project-less lead from a form embedded on
   // an outside page reads "Project name (External)", or "External
   // (form name)" when the form's website has no project name.
+  // One whose project / external form was deleted reads "Name (Deleted)".
   const project = lead.project?.name
     ? lead.project.name
-    : lead.externalEmbed
-      ? externalProjectLabel(lead)
-      : lead.standaloneUnit
-        ? "—"
-        : field(lead.data, "Project", "project");
+    : !lead.standaloneUnit && deletedProjectLabel(lead)
+      ? deletedProjectLabel(lead)
+      : lead.externalEmbed
+        ? externalProjectLabel(lead)
+        : lead.standaloneUnit
+          ? "—"
+          : field(lead.data, "Project", "project");
   const unit = lead.standaloneUnit?.label ?? field(lead.data, "Unit", "unit");
 
   const avatarInitials = name

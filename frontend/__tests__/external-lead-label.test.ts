@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { externalProjectLabel } from "@/lib/external-lead-label";
+import { deletedProjectLabel, externalProjectLabel } from "@/lib/external-lead-label";
 import { assigneeOptionLabel } from "@/lib/assignee-label";
 
 describe("externalProjectLabel", () => {
@@ -33,5 +33,23 @@ describe("assigneeOptionLabel", () => {
   it("keeps the org admin tag, and a bare name without a role", () => {
     expect(assigneeOptionLabel({ name: "Rakesh", role: { key: "admin", name: "Admin" } })).toBe("Rakesh (orgadmin)");
     expect(assigneeOptionLabel({ name: "Kiran", role: null })).toBe("Kiran");
+  });
+});
+
+describe("deletedProjectLabel", () => {
+  const base = { project: null, embedProjectName: null, formName: "Get Price" };
+  it("adds (Deleted) to a deleted project's name", () => {
+    expect(deletedProjectLabel({ ...base, deletedProjectName: "Saritha" })).toBe("Saritha (Deleted)");
+  });
+  it("adds (Deleted) to an external lead whose form was deleted", () => {
+    expect(
+      deletedProjectLabel({ ...base, embedProjectName: "Sobha", externalEmbed: true, deletedFormName: "Get Price" }),
+    ).toBe("Sobha (External) (Deleted)");
+  });
+  it("is null for every other lead, or once linked to another project", () => {
+    expect(deletedProjectLabel(base)).toBeNull();
+    expect(
+      deletedProjectLabel({ ...base, project: { id: "p2", name: "Sobha" }, deletedProjectName: "Saritha" }),
+    ).toBeNull();
   });
 });

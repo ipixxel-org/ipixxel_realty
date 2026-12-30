@@ -48,6 +48,10 @@ import {
   isFormAgent,
   leadEmbedFormId,
 } from '../../common/utils/form-assignment.util';
+import {
+  isDeletedSourceLead,
+  listDeletedSourceAssignees,
+} from '../../common/utils/deleted-source-leads.util';
 import { planLockedError } from '../../common/utils/plan-lock.util';
 import {
   authorizeEmbedSubmission,
@@ -1247,6 +1251,7 @@ export class LeadsService implements OnModuleInit {
       id: string;
       projectId?: string | null;
       data: unknown;
+      deletedProjectName?: string | null;
       assignedToId?: string | null;
       assignedTo?: {
         id: string;
@@ -1262,7 +1267,9 @@ export class LeadsService implements OnModuleInit {
           (MANAGER_ROLE_KEYS as readonly string[]).includes(r.role.key),
       );
     const candidates = leads.filter(
-      (l) => l.assignedTo && isAgentAssignee(l.assignedTo.userRoles),
+      (l) =>
+        l.assignedTo &&
+        isAgentAssignee(l.assignedTo.userRoles),
     );
     if (candidates.length === 0) return result;
 
@@ -1322,7 +1329,10 @@ export class LeadsService implements OnModuleInit {
     const managerIdFor = (l: (typeof candidates)[number]) =>
       l.projectId
         ? (managerByProject.get(l.projectId) ?? null)
-        : (managerByForm.get(leadEmbedFormId(l.data) ?? '') ??
+        : // A deleted project's lead isn't its form's: no form Manager over it.
+          ((l.deletedProjectName
+            ? null
+            : managerByForm.get(leadEmbedFormId(l.data) ?? '')) ??
           managerByUnit.get(leadUnitId(l.data) ?? '') ??
           null);
 
@@ -1578,7 +1588,7 @@ export class LeadsService implements OnModuleInit {
     const statusCount = (status: string) =>
       byStatus.find((row) => row.status === status)?._count._all ?? 0;
 
-    const [teams, projectAgents, unitAgents, unitLabels, formAgents, embedNames, assigneeManagers] = await Promise.all([
+    const [teams, projectAgents, unitAgents, unitLabels, formAgents, embedNames, assigneeManagers, deletedSourceAgents] = await Promise.all([
       this.projectTeamsByProject(
         leads.filter((l) => !l.assignedToId).map((l) => l.projectId),
       ),
@@ -1603,6 +1613,9 @@ export class LeadsService implements OnModuleInit {
         leads.map((l) => leadEmbedFormId(l.data)),
       ),
       this.assigneeManagersByLead(orgId, leads),
+      leads.some(isDeletedSourceLead)
+        ? listDeletedSourceAssignees(this.prisma, orgId)
+        : [],
     ]);
 
     return {
@@ -1612,12 +1625,18 @@ export class LeadsService implements OnModuleInit {
         standaloneUnit: this.standaloneUnitFor(lead, unitLabels),
         projectTeam: this.projectTeamFor(lead, teams),
         assigneeManager: assigneeManagers.get(lead.id) ?? null,
-        assignableAgents: this.assignableAgentsFor(
-          lead,
-          projectAgents,
-          unitAgents,
-          formAgents,
-        ),
+        // Its project / form was deleted: any active non-manager user. Once
+        // moved to a standalone unit, a deleted project's lead has its team.
+        assignableAgents:
+          isDeletedSourceLead(lead) &&
+          !(lead.deletedProjectName && this.standaloneUnitFor(lead, unitLabels))
+          ? deletedSourceAgents
+          : this.assignableAgentsFor(
+              lead,
+              projectAgents,
+              unitAgents,
+              formAgents,
+            ),
       })),
       total,
       page,
@@ -2584,6 +2603,8 @@ export class LeadsService implements OnModuleInit {
     project?: { id: string; name: string } | null;
     formName: string | null;
     embedProjectName: string | null;
+    deletedProjectName?: string | null;
+    deletedFormName?: string | null;
     source: string | null;
     platform?: string | null;
     medium?: string | null;
@@ -2625,6 +2646,9 @@ export class LeadsService implements OnModuleInit {
       project: lead.project ?? null,
       formName: lead.formName,
       embedProjectName: lead.embedProjectName ?? null,
+      // Only while the lead has no project of its own.
+      deletedProjectName: lead.projectId ? null : (lead.deletedProjectName ?? null),
+      deletedFormName: lead.projectId ? null : (lead.deletedFormName ?? null),
       source: lead.source,
       platform: lead.platform ?? null,
       medium: lead.medium ?? null,

@@ -1943,6 +1943,9 @@ model Lead {
   formName       String?    @map("form_name")
   /** Project name from the embed domain, shown in Lead Center for external page leads. */
   embedProjectName String? @map("embed_project_name")
+  /** Set when the lead's project / Form Builder form was deleted (projectId is null by then). */
+  deletedProjectName String? @map("deleted_project_name")
+  deletedFormName    String? @map("deleted_form_name")
   source         String?    @default("website") // website | popup | floorplan | preview | project-widget
   data           Json
   status         LeadStatus @default(new)

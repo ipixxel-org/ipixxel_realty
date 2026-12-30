@@ -854,7 +854,7 @@ export default function OrgFormsPage() {
       <ConfirmModal
         open={!!deleteFor}
         title="Delete Lead Form?"
-        message={deleteFor ? `Are you sure you want to delete "${deleteFor.name}"? Any landing pages relying on this embed ID will stop capturing leads.` : undefined}
+        message={deleteFor ? `Are you sure you want to delete "${deleteFor.name}"? Any landing pages relying on this embed ID will stop capturing leads. Its existing leads are kept and move to the org admin.` : undefined}
         confirmLabel="Delete Form"
         destructive
         onConfirm={() => deleteFor && remove(deleteFor)}

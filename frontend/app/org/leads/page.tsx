@@ -21,7 +21,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { LEAD_CENTER_ACTIONS } from "@/lib/permissions";
 import type { CrmAssignableUser, CrmLead, CrmLeadStatus } from "@/lib/types";
-import { externalProjectLabel } from "@/lib/external-lead-label";
+import { deletedProjectLabel, externalProjectLabel } from "@/lib/external-lead-label";
 import { assigneeOptionLabel } from "@/lib/assignee-label";
 import { leadDisplayName, leadDisplayPhone, leadDisplaySource, leadField } from "@/lib/lead-display";
 import { LEADS_FLASH_KEY } from "@/components/org/add-lead-form";
@@ -343,6 +343,11 @@ export default function OrgLeadsPage() {
   function rowAssigneeOptions(lead: CrmLead) {
     const base = lead.assignableAgents ?? assigneeOptions;
     const current = lead.assignedTo;
+    // Its project / form was deleted: the current owner (the org admin) first,
+    // then every active user it can go to.
+    if (current && (lead.deletedProjectName || lead.deletedFormName)) {
+      return [current, ...base.filter((a) => a.id !== current.id)];
+    }
     return current && !base.some((a) => a.id === current.id) ? [...base, current] : base;
   }
 
@@ -729,6 +734,7 @@ export default function OrgLeadsPage() {
                     const phone = leadPhone(lead);
                     const isSelected = selectedLeads.has(lead.id);
                     const project = leadProject(lead);
+                    const deletedProject = lead.standaloneUnit ? null : deletedProjectLabel(lead);
                     const created = leadDate(lead.createdAt);
 
                     return (
@@ -783,7 +789,9 @@ export default function OrgLeadsPage() {
                           </div>
                         </td>
                         <td>
-                          {lead.externalEmbed && !lead.standaloneUnit ? (
+                          {deletedProject ? (
+                            <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{deletedProject}</span>
+                          ) : lead.externalEmbed && !lead.standaloneUnit ? (
                             // Show the embed domain's project name (set in the Embed modal)
                             // instead of just the form name, so Lead Center displays
                             // e.g. "mohona" instead of "External (Get Price, ...)"

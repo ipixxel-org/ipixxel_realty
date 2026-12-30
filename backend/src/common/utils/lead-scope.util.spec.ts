@@ -5,6 +5,7 @@ type HandedOffLead = {
   projectId: string | null;
   landingPageId: string | null;
   data: unknown;
+  deletedProjectName?: string | null;
 };
 
 function prismaWith(
@@ -71,6 +72,16 @@ describe('actorLeadOrClauses', () => {
     expect(clauses).toEqual([{ assignedToId: 'mgr-1' }]);
   });
 
+  it("drops a deleted project's leads, which have no project but aren't manual", async () => {
+    const clauses = await actorLeadOrClauses(
+      prismaWith([], { handedOff: [lead('left', { deletedProjectName: 'Saritha' })] }),
+      'org-1',
+      'mgr-1',
+      ['manager'],
+    );
+    expect(clauses).toEqual([{ assignedToId: 'mgr-1' }]);
+  });
+
   it('keeps the managed-project clause alongside it', async () => {
     const clauses = await actorLeadOrClauses(
       prismaWith([{ id: 'p1', name: 'Sobha' }], { handedOff: [lead('manual-1')] }),
@@ -96,6 +107,7 @@ describe('actorLeadOrClauses', () => {
     expect(clauses).toContainEqual({
       projectId: null,
       data: { path: ['embedFormId'], equals: 'f1' },
+      deletedProjectName: null,
     });
   });
 

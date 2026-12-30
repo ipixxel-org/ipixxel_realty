@@ -14,6 +14,10 @@ import {
   formAssignmentOf,
   publicFormContent,
 } from '../../common/utils/form-assignment.util';
+import {
+  DELETE_TX_OPTIONS,
+  moveLeadsToOrgAdminTx,
+} from '../../common/utils/deleted-source-leads.util';
 
 // A form row is either:
 //   * owner == null  -> platform-wide (Super Admin console) form, or
@@ -342,15 +346,55 @@ export class FormsService {
         orgId,
         projectId: null,
         data: { path: ['embedFormId'], equals: formId },
+        // A deleted project's leads stay where the org admin put them.
+        deletedProjectName: null,
         ...held,
       },
       data: { assignedToId: target },
     });
   }
 
-  async remove(owner: string | null, id: string) {
-    await this.get(owner, id);
-    await this.prisma.leadForm.delete({ where: { id } });
+  /**
+   * Deletes a form. An org form's existing leads stay and go to the org admin
+   * with their status, lead type and history as they were. Leads with a
+   * project keep following the project's team.
+   */
+  async remove(owner: string | null, id: string, actorId?: string) {
+    const form = await this.get(owner, id);
+    if (!owner) {
+      await this.prisma.leadForm.delete({ where: { id } });
+      return { deleted: true };
+    }
+    await this.prisma.$transaction(async (tx) => {
+      const ofForm: Prisma.LeadWhereInput = {
+        orgId: owner,
+        data: { path: ['embedFormId'], equals: id },
+      };
+      // The website's project name goes with the form: keep the current one
+      // on its leads, which is what Lead Center shows from now on.
+      const site = await tx.formEmbedDomain.findFirst({
+        where: { formId: id },
+        select: { projectName: true },
+      });
+      if (site) {
+        await tx.lead.updateMany({
+          where: ofForm,
+          data: { embedProjectName: site.projectName?.trim() || null },
+        });
+      }
+      const leads = await tx.lead.findMany({
+        where: { ...ofForm, projectId: null, deletedProjectName: null },
+        select: { id: true, assignedToId: true },
+      });
+      await moveLeadsToOrgAdminTx(tx, {
+        orgId: owner,
+        leads,
+        mark: { deletedFormName: form.name },
+        reason: `Form "${form.name}" deleted`,
+        actorId,
+      });
+      await tx.leadForm.delete({ where: { id } });
+    }, DELETE_TX_OPTIONS);
     return { deleted: true };
   }
 

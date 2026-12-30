@@ -95,6 +95,6 @@ export class OrgFormsController {
   @RequirePermission('forms', 'delete', ENFORCE)
   @Delete(':id')
   remove(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
-    return this.service.remove(user.orgId as string, id);
+    return this.service.remove(user.orgId as string, id, user.sub);
   }
 }
