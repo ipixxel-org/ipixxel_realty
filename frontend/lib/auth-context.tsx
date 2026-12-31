@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiFetch } from "./api";
+import { apiFetch, getProfile } from "./api";
 import type {
   AuthTokens,
   LoginInput,
@@ -28,7 +28,7 @@ import {
   dashboardPathFor,
   findMockAccount,
 } from "./mock/sessions";
-import { isOrgAdmin as isOrgAdminSession } from "./session";
+import { decodeAccessToken, isOrgAdmin as isOrgAdminSession, reloadPage } from "./session";
 import { isBuiltInRoleKey, sessionRoleFromKeys, sessionRoleFromStoredToken } from "./role-session";
 
 const STORAGE_KEYS = {
@@ -94,6 +94,38 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Whether the stored login still belongs to this user. All tabs of a browser
+ * share one login, so signing in as someone else in another tab changes whose
+ * token this tab sends. True when it can't be told (no token, mock sessions).
+ */
+function ownsStoredLogin(user: Pick<SessionUser, "id">): boolean {
+  const signedInId = decodeAccessToken()?.sub;
+  return !signedInId || signedInId === user.id;
+}
+
+/** Saves the user, but never over another account's login. */
+function storeUser(user: SessionUser) {
+  if (!ownsStoredLogin(user)) return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Another tab signed in as someone else: reload, so this tab shows that
+ * account instead of one person's name over another's data.
+ */
+function reloadIfAccountSwitched(user: SessionUser | null): boolean {
+  if (!user || ownsStoredLogin(user)) return false;
+  const stored = readStoredSession().user;
+  if (!stored || stored.id === user.id || !ownsStoredLogin(stored)) return false;
+  reloadPage();
+  return true;
+}
 
 function readStoredSession(): {
   accessToken: string | null;
@@ -443,11 +475,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshPermissions = useCallback(async (): Promise<Permissions | null> => {
-    const currentUser = userRef.current;
+    let currentUser = userRef.current;
+    if (reloadIfAccountSwitched(currentUser)) return null;
     if (currentUser?.onboarding_step && currentUser.onboarding_step !== "completed") return null;
 
     const token = accessToken ?? (typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEYS.accessToken) : null);
     if (!token || token.startsWith("mock-access-")) return null;
+
+    // The saved name is not the signed-in account's (left by an older version,
+    // which could mix two accounts): load the right one.
+    if (currentUser && !ownsStoredLogin(currentUser)) {
+      try {
+        const { user: actual } = await getProfile();
+        if (!ownsStoredLogin(actual)) return null;
+        const roleKeys = decodeAccessToken()?.roles ?? [];
+        const healed: SessionUser = {
+          ...currentUser,
+          ...actual,
+          ...sessionRoleFromKeys(roleKeys, actual.org_id, actual.onboarding_step),
+          roleKeys,
+          platformUnrestricted: roleKeys.includes("super_admin"),
+          organisation: null,
+        };
+        if (healed.role !== "super_admin") healed.onboarding_step = "completed";
+        storeUser(healed);
+        setUser(healed);
+        currentUser = healed;
+      } catch {
+        return null;
+      }
+    }
 
     const applyPermissions = (
       next: Permissions,
@@ -455,6 +512,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ) => {
       setUser((prev) => {
         if (!prev) return null;
+        // These are another account's permissions (see reloadIfAccountSwitched).
+        if (!ownsStoredLogin(prev)) return prev;
         const nextUnrestricted =
           extras?.unrestricted ??
           extras?.roleKeys?.includes("super_admin") ??
@@ -473,11 +532,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           platformUnrestricted: nextUnrestricted,
           roleKeys: nextKeys,
         };
-        try {
-          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(updated));
-        } catch {
-          /* ignore */
-        }
+        storeUser(updated);
         return updated;
       });
       return next;
@@ -515,6 +570,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (meRes?.permissions) {
         setUser((prev) => {
           if (!prev) return null;
+          if (!ownsStoredLogin(prev)) return prev;
           const mapped = sessionRoleFromStoredToken(prev.org_id, prev.onboarding_step);
           // A custom role (Roles & permissions) shows its own name, e.g. "xyz",
           // and follows a rename. Built-in roles keep their fixed labels.
@@ -535,11 +591,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             role: mapped.role,
             roleLabel,
           };
-          try {
-            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(updated));
-          } catch {
-            /* ignore */
-          }
+          storeUser(updated);
           return updated;
         });
         return meRes.permissions;
@@ -561,6 +613,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", onVisibilityChange);
+    // Fires when another tab changes the login.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEYS.accessToken) reloadIfAccountSwitched(userRef.current);
+    };
+    window.addEventListener("storage", onStorage);
 
     const interval = setInterval(() => {
       void refreshPermissions();
@@ -569,6 +626,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("focus", onVisibilityChange);
+      window.removeEventListener("storage", onStorage);
       clearInterval(interval);
     };
   }, [accessToken, refreshPermissions]);
@@ -590,11 +648,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ...prev,
           organisation: updatedOrg,
         };
-        try {
-          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(updatedUser));
-        } catch {
-          /* ignore */
-        }
+        storeUser(updatedUser);
         return updatedUser;
       });
     },
@@ -606,11 +660,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser((prev) => {
         if (!prev) return null;
         const updatedUser: SessionUser = { ...prev, ...profile };
-        try {
-          localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(updatedUser));
-        } catch {
-          /* ignore */
-        }
+        storeUser(updatedUser);
         return updatedUser;
       });
     },
