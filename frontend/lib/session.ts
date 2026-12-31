@@ -51,6 +51,11 @@ export function isOrgAdmin(): boolean {
   return hasRole("admin");
 }
 
+/** Reloads the page, e.g. when another tab signed in as someone else. */
+export function reloadPage(): void {
+  window.location.reload();
+}
+
 function decodeBase64Url(input: string): string {
   const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
