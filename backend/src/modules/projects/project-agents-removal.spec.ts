@@ -240,3 +240,45 @@ describe('ProjectsService — old leads follow the manager', () => {
     expect(prisma.lead.findMany).not.toHaveBeenCalled();
   });
 });
+
+describe('ProjectsService.removeStandaloneUnit', () => {
+  it("moves the unit's leads to the org admin before deleting it, changing only owner and marker", async () => {
+    const prisma = {
+      unit: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'u1', orgId: 'org-1', projectId: null, configuration: 'Villas', unitNo: 'C-209',
+        }),
+        delete: jest.fn(),
+      },
+      user: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'admin-1', firstName: 'Boss', lastName: null, email: 'b@x.test' }),
+      },
+      lead: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'l1', assignedToId: 'ravi' }]),
+        updateMany: jest.fn(),
+      },
+      activityEvent: { createMany: jest.fn() },
+      auditLog: { create: jest.fn() },
+      $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+    };
+    const service = new ProjectsService(prisma as never, {} as never);
+    await service.removeStandaloneUnit('org-1', 'u1', 'actor-1');
+
+    expect(prisma.lead.findMany).toHaveBeenCalledWith({
+      where: { orgId: 'org-1', projectId: null, data: { path: ['unitId'], equals: 'u1' } },
+      select: { id: true, assignedToId: true },
+    });
+    expect(prisma.lead.updateMany).toHaveBeenCalledWith({
+      where: { orgId: 'org-1', id: { in: ['l1'] } },
+      data: { deletedProjectName: 'Villas · C-209', deletedSourceIsUnit: true, assignedToId: 'admin-1' },
+    });
+    expect(prisma.activityEvent.createMany.mock.calls[0][0].data[0]).toMatchObject({
+      agentId: 'actor-1',
+      text: 'Assigned to Boss · Standalone unit "Villas · C-209" deleted',
+    });
+    expect(prisma.unit.delete).toHaveBeenCalledWith({ where: { id: 'u1' } });
+    expect(prisma.lead.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.unit.delete.mock.invocationCallOrder[0],
+    );
+  });
+});

@@ -645,8 +645,8 @@ export default function StandaloneUnitPage() {
         title="Delete standalone unit?"
         message={
           <>
-            <strong>{unit.unitNo}</strong> will be permanently deleted. This
-            can&apos;t be undone.
+            <strong>{unit.unitNo}</strong> will be permanently deleted.
+            Its leads are kept and move to the org admin. This can&apos;t be undone.
           </>
         }
         confirmLabel="Delete"

@@ -2605,6 +2605,7 @@ export class LeadsService implements OnModuleInit {
     embedProjectName: string | null;
     deletedProjectName?: string | null;
     deletedFormName?: string | null;
+    deletedSourceIsUnit?: boolean;
     source: string | null;
     platform?: string | null;
     medium?: string | null;
@@ -2649,6 +2650,7 @@ export class LeadsService implements OnModuleInit {
       // Only while the lead has no project of its own.
       deletedProjectName: lead.projectId ? null : (lead.deletedProjectName ?? null),
       deletedFormName: lead.projectId ? null : (lead.deletedFormName ?? null),
+      deletedSourceIsUnit: !lead.projectId && !!lead.deletedSourceIsUnit,
       source: lead.source,
       platform: lead.platform ?? null,
       medium: lead.medium ?? null,

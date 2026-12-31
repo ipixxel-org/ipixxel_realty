@@ -1946,6 +1946,8 @@ model Lead {
   /** Set when the lead's project / Form Builder form was deleted (projectId is null by then). */
   deletedProjectName String? @map("deleted_project_name")
   deletedFormName    String? @map("deleted_form_name")
+  /** deletedProjectName is the name of a deleted standalone unit, not of a project. */
+  deletedSourceIsUnit Boolean @default(false) @map("deleted_source_is_unit")
   source         String?    @default("website") // website | popup | floorplan | preview | project-widget
   data           Json
   status         LeadStatus @default(new)
