@@ -47,7 +47,7 @@ import { DynamicLeadForm } from "@/components/openpage/dynamic-lead-form";
 import { FIELD_LOGIC_ACTIONS, FIELD_LOGIC_OPS } from "@/lib/openpage/form-logic";
 import { defaultField, FIELD_TYPE_HINT, FIELD_TYPE_LABEL, PALETTE_TYPES } from "@/lib/openpage/form-fields";
 import type { FormDefinition } from "@/lib/openpage/forms-store";
-import type { FieldLogic, FormFieldType, FormLeadField } from "@/lib/openpage/types";
+import type { FieldLogic, FormFieldType, FormFieldWidth, FormLeadField } from "@/lib/openpage/types";
 
 function slugKey(label: string) {
   const s = label.replace(/[^a-zA-Z0-9]+/g, " ").trim().split(" ");
@@ -142,6 +142,7 @@ export function FormDesigner({
     if (!form.multiStep || stepFilter === "all") return fields;
     return (fields).filter((f) => (f.step ?? 0) === stepFilter);
   }, [fields, form.multiStep, stepFilter]);
+  const hasNarrowField = canvasFields.some((f) => f.width === "half" || f.width === "third");
 
   function patch(partial: Partial<FormDefinition>) {
     onChange({ ...form, ...partial, updatedAt: new Date().toISOString() });
@@ -472,12 +473,13 @@ export function FormDesigner({
                   </p>
                 </div>
               ) : (
-                canvasFields.map((field) => {
+                <div className={hasNarrowField ? "fb-canvas-rows" : undefined}>
+                {canvasFields.map((field) => {
                   const isSelected = selectedId === field.id;
                   return (
                     <div
                       key={field.id}
-                      className={`fb-canvas-field ${isSelected ? "is-on" : ""}`}
+                      className={`fb-canvas-field ${isSelected ? "is-on" : ""} ${field.width === "half" || field.width === "third" ? `is-${field.width}` : ""}`}
                       onClick={() => {
                         setSelectedId(field.id);
                         setRightTab("field");
@@ -626,7 +628,8 @@ export function FormDesigner({
                       {field.helpText ? <div className="fb-mock-help">{field.helpText}</div> : null}
                     </div>
                   );
-                })
+                })}
+                </div>
               )}
 
               {/* Dropzone notice at bottom of form */}
@@ -804,6 +807,20 @@ export function FormDesigner({
                     onChange={(e) => patchField(selected.id, { ...selected, helpText: e.target.value })}
                     placeholder="Displayed beneath the input"
                   />
+                </div>
+
+                <div className="fb-prop-group">
+                  <label htmlFor="fb-field-width">Field Width</label>
+                  <select
+                    id="fb-field-width"
+                    value={selected.width ?? "full"}
+                    onChange={(e) => patchField(selected.id, { ...selected, width: e.target.value as FormFieldWidth })}
+                  >
+                    <option value="full">Full width</option>
+                    <option value="half">Half width</option>
+                    {/* Not offered here, but a form that already has it must show it correctly. */}
+                    {selected.width === "third" ? <option value="third">One third</option> : null}
+                  </select>
                 </div>
 
                 <div className="fb-prop-group">
