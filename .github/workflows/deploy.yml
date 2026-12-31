@@ -134,6 +134,24 @@ jobs:
           echo "=== Database migrations ==="
           docker compose -f "$COMPOSE" exec -T api npx prisma migrate deploy < /dev/null
 
+          # One time only: leads of projects / units / external forms deleted
+          # before deletes moved leads to the org admin. Backs up the database
+          # first; without a backup nothing is changed. A failure here never
+          # stops the deploy, and is tried again on the next one.
+          OLD_LEADS_DONE="$HOME/.old-deleted-leads-done"
+          OLD_LEADS_BACKUP="$HOME/before-old-deleted-leads-$(date +%Y%m%d-%H%M%S).dump"
+          if [ ! -f "$OLD_LEADS_DONE" ]; then
+            echo "=== Old leads of deleted projects / units (one time) ==="
+            if (umask 077; docker compose -f "$COMPOSE" exec -T postgres pg_dump -U postgres -Fc realestate < /dev/null > "$OLD_LEADS_BACKUP") \
+              && [ -s "$OLD_LEADS_BACKUP" ] \
+              && docker compose -f "$COMPOSE" exec -T api node dist/prisma/backfill-deleted-source-leads.js --apply < /dev/null; then
+              touch "$OLD_LEADS_DONE"
+              echo "Old leads updated. Backup: $OLD_LEADS_BACKUP"
+            else
+              echo "WARNING: old leads were not fully updated; the deploy continues."
+            fi
+          fi
+
           echo "=== Frontend: stop to free memory ==="
           pm2 stop "$PM2_APP" 2>/dev/null || echo "(not running yet)"
 
