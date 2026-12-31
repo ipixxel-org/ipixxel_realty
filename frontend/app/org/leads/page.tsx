@@ -790,7 +790,12 @@ export default function OrgLeadsPage() {
                         </td>
                         <td>
                           {deletedProject ? (
-                            <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{deletedProject}</span>
+                            <>
+                              <span style={{ fontWeight: 500, color: "#0f172a", fontSize: 13.5 }}>{deletedProject}</span>
+                              {lead.deletedSourceIsUnit ? (
+                                <div style={{ color: "#64748b", fontSize: 12.5, marginTop: 2 }}>Standalone unit</div>
+                              ) : null}
+                            </>
                           ) : lead.externalEmbed && !lead.standaloneUnit ? (
                             // Show the embed domain's project name (set in the Embed modal)
                             // instead of just the form name, so Lead Center displays

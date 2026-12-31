@@ -325,16 +325,19 @@ export default function OrgLeadDetailPage() {
   // an outside page reads "Project name (External)", or "External
   // (form name)" when the form's website has no project name.
   // One whose project / external form was deleted reads "Name (Deleted)".
+  // A deleted standalone unit's name goes under Unit, as while it existed.
+  const deletedLabel = lead.standaloneUnit ? null : deletedProjectLabel(lead);
+  const deletedUnit = lead.deletedSourceIsUnit ? deletedLabel : null;
   const project = lead.project?.name
     ? lead.project.name
-    : !lead.standaloneUnit && deletedProjectLabel(lead)
-      ? deletedProjectLabel(lead)
+    : deletedLabel
+      ? (deletedUnit ? "—" : deletedLabel)
       : lead.externalEmbed
         ? externalProjectLabel(lead)
         : lead.standaloneUnit
           ? "—"
           : field(lead.data, "Project", "project");
-  const unit = lead.standaloneUnit?.label ?? field(lead.data, "Unit", "unit");
+  const unit = lead.standaloneUnit?.label ?? deletedUnit ?? field(lead.data, "Unit", "unit");
 
   const avatarInitials = name
     .trim()

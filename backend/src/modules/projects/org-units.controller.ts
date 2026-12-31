@@ -70,6 +70,6 @@ export class OrgUnitsController {
   @RequirePermission('projects', PROJECT_UNIT_ACTIONS.delete, ENFORCE)
   @Delete(':id')
   removeStandalone(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
-    return this.service.removeStandaloneUnit(user.orgId as string, id);
+    return this.service.removeStandaloneUnit(user.orgId as string, id, user.sub);
   }
 }

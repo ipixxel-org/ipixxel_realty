@@ -1,4 +1,5 @@
-// Leads left behind when their project or Form Builder form is deleted.
+// Leads left behind when their project, standalone unit or Form Builder form
+// is deleted.
 //
 // Only the owner changes: every such lead (won, follow-up, … alike) goes to
 // the org admin, and remembers the deleted name. Its status, lead type
@@ -15,7 +16,10 @@ const BATCH = 1000;
 export const DELETE_TX_OPTIONS = { maxWait: 10_000, timeout: 60_000 };
 
 export interface DeletedLeadMarker {
+  /** The deleted project's name, or the deleted standalone unit's label. */
   deletedProjectName?: string | null;
+  /** Whether deletedProjectName is a standalone unit's. */
+  deletedSourceIsUnit?: boolean;
   deletedFormName?: string | null;
 }
 

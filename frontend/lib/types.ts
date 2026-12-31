@@ -1657,6 +1657,8 @@ export interface CrmLead extends Partial<CrmLeadEditFields> {
    */
   deletedProjectName?: string | null;
   deletedFormName?: string | null;
+  /** deletedProjectName is a deleted standalone unit's label, not a project's. */
+  deletedSourceIsUnit?: boolean;
   source: string | null;
   platform?: string | null;
   data: Record<string, unknown>;

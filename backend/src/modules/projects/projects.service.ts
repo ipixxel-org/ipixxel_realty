@@ -695,7 +695,7 @@ export class ProjectsService {
       await moveLeadsToOrgAdminTx(tx, {
         orgId,
         leads: await this.projectLeadsTx(tx, orgId, project),
-        mark: { deletedProjectName: project.name },
+        mark: { deletedProjectName: project.name, deletedSourceIsUnit: false },
         reason: `Project "${project.name}" deleted`,
         actorId: actor?.sub,
       });
@@ -1787,9 +1787,26 @@ export class ProjectsService {
     );
   }
 
-  async removeStandaloneUnit(orgId: string, id: string) {
-    await this.getOwnedStandaloneUnit(orgId, id);
+  /** Its leads stay and go to the org admin, as a deleted project's do. */
+  async removeStandaloneUnit(orgId: string, id: string, actorId?: string) {
+    const unit = await this.getOwnedStandaloneUnit(orgId, id);
+    // Same label Lead Center shows while the unit exists ("Villas · C-209").
+    const label = [unit.configuration, unit.unitNo].filter(Boolean).join(' · ');
     await this.prisma.$transaction(async (tx) => {
+      await moveLeadsToOrgAdminTx(tx, {
+        orgId,
+        leads: await tx.lead.findMany({
+          where: {
+            orgId,
+            projectId: null,
+            data: { path: ['unitId'], equals: id },
+          },
+          select: { id: true, assignedToId: true },
+        }),
+        mark: { deletedProjectName: label, deletedSourceIsUnit: true },
+        reason: `Standalone unit "${label}" deleted`,
+        actorId,
+      });
       await tx.unit.delete({ where: { id } });
       await tx.auditLog.create({
         data: {
@@ -1800,7 +1817,7 @@ export class ProjectsService {
           metadata: {},
         },
       });
-    });
+    }, DELETE_TX_OPTIONS);
     return { success: true };
   }
 
