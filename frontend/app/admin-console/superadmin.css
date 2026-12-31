@@ -3836,6 +3836,46 @@
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
 }
 
+/* Rows of the canvas when a field is narrower than full, laid out like the live form. */
+.superadmin .fb-canvas-rows {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+
+.superadmin .fb-canvas-rows .fb-canvas-field {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.superadmin .fb-canvas-rows .fb-canvas-field.is-half {
+  flex-basis: calc(50% - 5px);
+}
+
+.superadmin .fb-canvas-rows .fb-canvas-field.is-third {
+  flex-basis: calc(33.33% - 7px);
+}
+
+.superadmin .fb-canvas-field.is-half .fb-field-topbar,
+.superadmin .fb-canvas-field.is-third .fb-field-topbar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.superadmin .fb-canvas-field.is-half .fb-field-badge-group,
+.superadmin .fb-canvas-field.is-third .fb-field-badge-group {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.superadmin .fb-canvas-field.is-half .fb-field-key-chip,
+.superadmin .fb-canvas-field.is-third .fb-field-key-chip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .superadmin .fb-field-topbar {
   display: flex;
   justify-content: space-between;
